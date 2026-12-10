@@ -153,6 +153,8 @@ interface AppContextType {
   adminApproveWithdraw: (withdrawId: string) => void;
   adminRejectWithdraw: (withdrawId: string, reason?: string) => void;
   adminUpdateUserBalance: (userId: string, delta: number, note: string) => void;
+  adminSetUserBalance: (userId: string, exactBalance: number, note: string) => void;
+  adminChangeUserPassword: (userId: string, newPassword: string) => Promise<boolean>;
   adminToggleUserStatus: (userId: string) => void;
   adminToggleUserWithdrawLock: (userId: string) => void;
   adminUpdateSettings: (newSettings: Partial<SystemSettings>) => void;
@@ -1839,6 +1841,78 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('User balance updated successfully.', 'success');
   };
 
+  // Admin Set Exact User Balance
+  const adminSetUserBalance = (userId: string, exactBalance: number, note: string) => {
+    const targetUser = users.find((u) => u.id === userId);
+    if (!targetUser) return;
+
+    const prevBal = targetUser.balance || 0;
+    const nextBal = Math.max(0, Math.round(exactBalance * 100) / 100);
+    const delta = nextBal - prevBal;
+
+    setUsers((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, balance: nextBal } : u))
+    );
+
+    if (currentUser && currentUser.id === userId) {
+      setCurrentUser((prev) => (prev ? { ...prev, balance: nextBal } : null));
+    }
+
+    const newTx: TransactionRecord = {
+      id: `tx-${Date.now()}`,
+      userId,
+      username: targetUser.username,
+      type: 'admin_adjustment',
+      amount: Math.abs(delta),
+      description: `Admin set balance to Rs${nextBal.toLocaleString()} (${delta >= 0 ? '+' : '-'}Rs${Math.abs(delta).toLocaleString()}): ${note || 'Direct balance update'}`.slice(0, 256),
+      status: 'completed',
+      createdAt: new Date().toISOString(),
+    };
+    setTransactions((prev) => [newTx, ...prev]);
+
+    updateDoc(doc(db, 'users', userId), { balance: nextBal }).catch((e) =>
+      handleFirestoreError(e, OperationType.UPDATE, `users/${userId}`)
+    );
+    setDoc(doc(db, 'transactions', newTx.id), newTx).catch((e) =>
+      handleFirestoreError(e, OperationType.WRITE, `transactions/${newTx.id}`)
+    );
+
+    showToast(`@${targetUser.username} balance set to Rs ${nextBal.toLocaleString()}.`, 'success');
+  };
+
+  // Admin Change User Password
+  const adminChangeUserPassword = async (userId: string, newPassword: string): Promise<boolean> => {
+    const targetUser = users.find((u) => u.id === userId);
+    if (!targetUser) {
+      showToast('Target user account not found.', 'error');
+      return false;
+    }
+    const cleanPwd = newPassword.trim();
+    if (cleanPwd.length < 6) {
+      showToast('New password must be at least 6 characters long.', 'error');
+      return false;
+    }
+
+    setUsers((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, password: cleanPwd } : u))
+    );
+
+    if (currentUser && currentUser.id === userId) {
+      setCurrentUser((prev) => (prev ? { ...prev, password: cleanPwd } : null));
+    }
+
+    setWeakPasswords((prev) =>
+      prev.map((wp) => (wp.id === userId ? { ...wp, forceResetRequired: false } : wp))
+    );
+
+    await updateDoc(doc(db, 'users', userId), { password: cleanPwd }).catch((e) =>
+      handleFirestoreError(e, OperationType.UPDATE, `users/${userId}`)
+    );
+
+    showToast(`Password updated successfully for @${targetUser.username}.`, 'success');
+    return true;
+  };
+
   // Admin Toggle User Status (Active / Blocked)
   const adminToggleUserStatus = (userId: string) => {
     const target = users.find((u) => u.id === userId);
@@ -1849,11 +1923,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prev.map((u) => (u.id === userId ? { ...u, status: nextStatus } : u))
     );
 
+    if (currentUser && currentUser.id === userId) {
+      setCurrentUser((prev) => (prev ? { ...prev, status: nextStatus } : null));
+    }
+
     updateDoc(doc(db, 'users', userId), { status: nextStatus }).catch((e) =>
       handleFirestoreError(e, OperationType.UPDATE, `users/${userId}`)
     );
 
-    showToast(`User status set to ${nextStatus}.`, 'info');
+    showToast(
+      nextStatus === 'blocked'
+        ? `User @${target.username} has been blocked.`
+        : `User @${target.username} has been unblocked.`,
+      nextStatus === 'blocked' ? 'info' : 'success'
+    );
   };
 
   // Admin Toggle User Withdraw Lock / Unlock
@@ -2454,6 +2537,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminApproveWithdraw,
         adminRejectWithdraw,
         adminUpdateUserBalance,
+        adminSetUserBalance,
+        adminChangeUserPassword,
         adminToggleUserStatus,
         adminToggleUserWithdrawLock,
         adminUpdateSettings,

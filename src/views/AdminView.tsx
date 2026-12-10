@@ -30,6 +30,13 @@ import {
   UserCheck,
   ArrowLeft,
   LogIn,
+  Ban,
+  Wallet,
+  User as UserIcon,
+  Phone,
+  Mail,
+  Calendar,
+  Globe,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { InvestmentPlan, SystemSettings, User } from '../types';
@@ -57,6 +64,7 @@ export function AdminView() {
     withdrawals,
     users,
     plans,
+    userPlans,
     transactions,
     settings,
     adminApproveDeposit,
@@ -64,6 +72,8 @@ export function AdminView() {
     adminApproveWithdraw,
     adminRejectWithdraw,
     adminUpdateUserBalance,
+    adminSetUserBalance,
+    adminChangeUserPassword,
     adminToggleUserStatus,
     adminToggleUserWithdrawLock,
     adminUpdateSettings,
@@ -114,8 +124,11 @@ export function AdminView() {
   const [adminPassword, setAdminPassword] = useState('');
   const [showAdminPassword, setShowAdminPassword] = useState(false);
 
-  // Tables Search
+  // Tables Search & Filters
   const [searchUser, setSearchUser] = useState('');
+  const [userStatusFilter, setUserStatusFilter] = useState<
+    'ALL' | 'ACTIVE' | 'BLOCKED' | 'WD_LOCKED'
+  >('ALL');
   const [searchTx, setSearchTx] = useState('');
 
   // Modals state
@@ -124,8 +137,14 @@ export function AdminView() {
   const [rejectionReason, setRejectionReason] = useState('');
   const [balanceModalUser, setBalanceModalUser] = useState<User | null>(null);
   const [balanceAmount, setBalanceAmount] = useState('');
-  const [balanceType, setBalanceType] = useState<'add' | 'deduct'>('add');
+  const [balanceType, setBalanceType] = useState<'add' | 'deduct' | 'set'>('add');
   const [balanceNote, setBalanceNote] = useState('');
+  const [profileModalUser, setProfileModalUser] = useState<User | null>(null);
+  const [passwordModalUser, setPasswordModalUser] = useState<User | null>(null);
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [showNewUserPwd, setShowNewUserPwd] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
 
   // Settings form state
   const [editSettings, setEditSettings] = useState<SystemSettings>(settings);
@@ -346,9 +365,34 @@ export function AdminView() {
     );
   }
 
-  // Operational action queues
+  // Operational action queues & live modal references
   const pendingDeposits = deposits.filter((d) => d.status === 'pending');
   const pendingWithdrawals = withdrawals.filter((w) => w.status === 'pending');
+
+  const inspectedUser = profileModalUser
+    ? users.find((u) => u.id === profileModalUser.id) || profileModalUser
+    : null;
+  const activeBalanceUser = balanceModalUser
+    ? users.find((u) => u.id === balanceModalUser.id) || balanceModalUser
+    : null;
+  const activePasswordUser = passwordModalUser
+    ? users.find((u) => u.id === passwordModalUser.id) || passwordModalUser
+    : null;
+
+  const filteredRegistryUsers = users.filter((u) => {
+    const q = searchUser.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      u.username.toLowerCase().includes(q) ||
+      (u.email && u.email.toLowerCase().includes(q)) ||
+      (u.mobile && u.mobile.toLowerCase().includes(q)) ||
+      (`${u.firstName} ${u.lastName}`.toLowerCase().includes(q));
+    if (!matchesSearch) return false;
+    if (userStatusFilter === 'ACTIVE') return u.status === 'active';
+    if (userStatusFilter === 'BLOCKED') return u.status === 'blocked';
+    if (userStatusFilter === 'WD_LOCKED') return Boolean(u.withdrawLocked);
+    return true;
+  });
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -357,21 +401,71 @@ export function AdminView() {
 
   const handleAdjustBalance = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!balanceModalUser) return;
+    if (!activeBalanceUser) return;
     const num = parseFloat(balanceAmount);
-    if (isNaN(num) || num <= 0) {
-      showToast('Enter a valid amount', 'error');
-      return;
+    if (balanceType === 'set') {
+      if (isNaN(num) || num < 0) {
+        showToast('Enter a valid non-negative balance amount', 'error');
+        return;
+      }
+      adminSetUserBalance(
+        activeBalanceUser.id,
+        num,
+        balanceNote.trim() || 'Admin direct balance update'
+      );
+    } else {
+      if (isNaN(num) || num <= 0) {
+        showToast('Enter a valid positive amount', 'error');
+        return;
+      }
+      const delta = balanceType === 'add' ? num : -num;
+      adminUpdateUserBalance(
+        activeBalanceUser.id,
+        delta,
+        balanceNote.trim() || 'Admin manual balance adjustment'
+      );
     }
-    const delta = balanceType === 'add' ? num : -num;
-    adminUpdateUserBalance(
-      balanceModalUser.id,
-      delta,
-      balanceNote || 'Admin manual balance adjustment'
-    );
     setBalanceModalUser(null);
     setBalanceAmount('');
     setBalanceNote('');
+  };
+
+  const handleGenerateUserPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
+    let generated = '';
+    for (let i = 0; i < 10; i++) {
+      generated += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setNewPasswordInput(generated);
+    setConfirmPasswordInput(generated);
+    setShowNewUserPwd(true);
+  };
+
+  const handleChangeUserPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activePasswordUser) return;
+    const cleanNew = newPasswordInput.trim();
+    const cleanConfirm = confirmPasswordInput.trim();
+    if (cleanNew.length < 6) {
+      showToast('New password must be at least 6 characters long.', 'error');
+      return;
+    }
+    if (cleanNew !== cleanConfirm) {
+      showToast('Passwords do not match. Please re-enter.', 'error');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const ok = await adminChangeUserPassword(activePasswordUser.id, cleanNew);
+      if (ok) {
+        setPasswordModalUser(null);
+        setNewPasswordInput('');
+        setConfirmPasswordInput('');
+        setShowNewUserPwd(false);
+      }
+    } finally {
+      setSavingPassword(false);
+    }
   };
 
   const handleExecuteReset = async () => {
@@ -1561,296 +1655,417 @@ export function AdminView() {
           )}
 
           {/* ========================================================================= */}
-          {/* TAB 18: INVESTOR ACCOUNTS (WITHDRAW LOCK / UNLOCK)                        */}
+          {/* TAB 18: INVESTOR ACCOUNTS (PROFILE, BALANCE, PASSWORD, BLOCK, WD LOCK)    */}
           {/* ========================================================================= */}
           {currentTab === 'USERS' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white flex items-center justify-center shadow-md flex-shrink-0">
-                    <Users className="w-5 sm:w-6 h-5 sm:h-6" />
-                  </div>
-                  <div>
-                    <h2 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A]">
-                      Investor Member Registry
-                    </h2>
-                    <p className="text-xs text-[#475569]">
-                      Audit user wallets, lock/unlock withdrawals per user, adjust balances, and manage accounts.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-4 h-4 text-[#0284C7] absolute left-3 top-3" />
-                  <input
-                    type="text"
-                    placeholder="Search by username/mobile..."
-                    value={searchUser}
-                    onChange={(e) => setSearchUser(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
-                  />
-                </div>
-              </div>
-
-              {/* Mobile Cards View (< md) */}
-              <div className="grid grid-cols-1 gap-3 md:hidden">
-                {users
-                  .filter(
-                    (u) =>
-                      u.username.toLowerCase().includes(searchUser.toLowerCase()) ||
-                      u.email.toLowerCase().includes(searchUser.toLowerCase()) ||
-                      (u.mobile && u.mobile.includes(searchUser))
-                  )
-                  .map((usr) => (
-                    <div
-                      key={usr.id}
-                      className="p-4 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white shadow-[0_8px_20px_rgba(2,132,199,0.1)] space-y-3"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <span className="font-bold text-[#0F172A] text-sm block">
-                            {usr.username}
-                          </span>
-                          <span className="text-[10px] text-[#64748B] font-mono">{usr.id}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                              usr.withdrawLocked
-                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                : 'bg-sky-100 text-sky-700 border border-sky-200'
-                            }`}
-                          >
-                            {usr.withdrawLocked ? 'Withdraw Locked' : 'Withdraw Open'}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                              usr.status === 'active'
-                                ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                                : 'bg-rose-100 text-rose-700 border border-rose-200'
-                            }`}
-                          >
-                            {usr.status}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-xs bg-white p-3 rounded-xl border border-[#BAE6FD]">
-                        <div>
-                          <span className="text-[10px] text-[#64748B] block">Wallet Balance</span>
-                          <span className="font-mono font-bold tabular-nums text-[#15803D]">
-                            Rs {(usr.balance || 0).toLocaleString()}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-[#64748B] block">Contact</span>
-                          <span className="text-[#0F172A] font-semibold truncate block">
-                            {usr.mobile || usr.email}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2 pt-1">
-                        <span className="text-[11px] text-[#0284C7] font-mono font-bold block">
-                          Ref: {usr.referralBy || 'Direct'}
-                        </span>
-
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <button
-                            onClick={() => adminToggleUserWithdrawLock(usr.id)}
-                            className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1 active:scale-95 transition shadow-xs ${
-                              usr.withdrawLocked
-                                ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
-                                : 'bg-gradient-to-b from-[#FB923C] to-[#D97706]'
-                            }`}
-                            title={
-                              usr.withdrawLocked
-                                ? 'Unlock user withdrawals'
-                                : 'Lock user withdrawals'
-                            }
-                          >
-                            {usr.withdrawLocked ? (
-                              <Unlock className="w-3.5 h-3.5" />
-                            ) : (
-                              <Lock className="w-3.5 h-3.5" />
-                            )}
-                            <span>{usr.withdrawLocked ? 'Unlock Withdraw' : 'Lock Withdraw'}</span>
-                          </button>
-                          <button
-                            onClick={() => adminLoginAsUser(usr.id)}
-                            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white text-xs font-bold flex items-center gap-1 active:scale-95 transition shadow-xs"
-                            title="Login as this investor"
-                          >
-                            <UserCheck className="w-3.5 h-3.5" />
-                            <span>Login As</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              setEditRefUser(usr);
-                              setNewRefInput(usr.referralBy || '');
-                            }}
-                            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] text-xs font-bold active:scale-95"
-                          >
-                            Edit Sponsor
-                          </button>
-                          <button
-                            onClick={() => {
-                              setBalanceModalUser(usr);
-                              setBalanceAmount('');
-                              setBalanceNote('');
-                            }}
-                            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white text-xs font-bold active:scale-95"
-                          >
-                            &plusmn; Balance
-                          </button>
-                          <button
-                            onClick={() => adminToggleUserStatus(usr.id)}
-                            className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold text-white active:scale-95 transition ${
-                              usr.status === 'active'
-                                ? 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C]'
-                                : 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
-                            }`}
-                          >
-                            {usr.status === 'active' ? 'Block' : 'Unblock'}
-                          </button>
-                        </div>
-                      </div>
+              <div className="bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                      <Users className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
-                  ))}
-              </div>
+                    <div>
+                      <h2 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A]">
+                        Investor Member Registry
+                      </h2>
+                      <p className="text-xs text-[#475569]">
+                        View full profiles, manage balances, change passwords, lock withdrawals, and block or unblock accounts.
+                      </p>
+                    </div>
+                  </div>
 
-              {/* Desktop Table View (>= md) */}
-              <div className="hidden md:block bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#475569]">
-                    <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
-                      <tr>
-                        <th className="px-4 py-3">Member</th>
-                        <th className="px-4 py-3">Contact</th>
-                        <th className="px-4 py-3">Wallet Balance</th>
-                        <th className="px-4 py-3">Referral By</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E0F2FE]">
-                      {users
-                        .filter(
-                          (u) =>
-                            u.username.toLowerCase().includes(searchUser.toLowerCase()) ||
-                            u.email.toLowerCase().includes(searchUser.toLowerCase()) ||
-                            (u.mobile && u.mobile.includes(searchUser))
-                        )
-                        .map((usr) => (
-                          <tr key={usr.id} className="hover:bg-[#F0F9FF] transition">
-                            <td className="px-4 py-3.5">
-                              <div className="font-bold text-[#0F172A] text-xs">{usr.username}</div>
-                              <span className="text-[10px] text-[#64748B] font-mono">{usr.id}</span>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <span className="text-[#0F172A] font-medium block">
-                                {usr.mobile || usr.email}
-                              </span>
-                              {usr.email && usr.mobile && (
-                                <span className="text-[10px] text-[#64748B] font-mono">
-                                  {usr.email}
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
-                              Rs {(usr.balance || 0).toLocaleString()}
-                            </td>
-                            <td className="px-4 py-3.5 font-mono font-bold text-xs text-[#0284C7]">
-                              {usr.referralBy || 'Direct'}
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                    usr.status === 'active'
-                                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                                      : 'bg-rose-100 text-rose-700 border border-rose-200'
-                                  }`}
-                                >
-                                  {usr.status}
-                                </span>
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                    usr.withdrawLocked
-                                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                      : 'bg-sky-100 text-sky-700 border border-sky-200'
-                                  }`}
-                                >
-                                  {usr.withdrawLocked ? 'WD Locked' : 'WD Open'}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
-                              <button
-                                onClick={() => adminToggleUserWithdrawLock(usr.id)}
-                                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold text-white transition inline-flex items-center gap-1 shadow-xs cursor-pointer ${
-                                  usr.withdrawLocked
-                                    ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
-                                    : 'bg-gradient-to-b from-[#FB923C] to-[#D97706]'
-                                }`}
-                                title={
-                                  usr.withdrawLocked
-                                    ? 'Unlock user withdrawals'
-                                    : 'Lock user withdrawals'
-                                }
-                              >
-                                {usr.withdrawLocked ? (
-                                  <Unlock className="w-3.5 h-3.5" />
-                                ) : (
-                                  <Lock className="w-3.5 h-3.5" />
-                                )}
-                                <span>{usr.withdrawLocked ? 'Unlock WD' : 'Lock WD'}</span>
-                              </button>
-                              <button
-                                onClick={() => adminLoginAsUser(usr.id)}
-                                className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
-                                title="Login as this investor"
-                              >
-                                <UserCheck className="w-3.5 h-3.5" />
-                                <span>Login As</span>
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setEditRefUser(usr);
-                                  setNewRefInput(usr.referralBy || '');
-                                }}
-                                className="px-2.5 py-1.5 rounded-xl bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] text-xs font-bold transition cursor-pointer"
-                                title="Edit Referral Sponsor"
-                              >
-                                Sponsor
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setBalanceModalUser(usr);
-                                  setBalanceAmount('');
-                                  setBalanceNote('');
-                                }}
-                                className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white text-xs font-bold transition cursor-pointer"
-                              >
-                                &plusmn; Balance
-                              </button>
-                              <button
-                                onClick={() => adminToggleUserStatus(usr.id)}
-                                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold text-white transition cursor-pointer ${
-                                  usr.status === 'active'
-                                    ? 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C]'
-                                    : 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
-                                }`}
-                              >
-                                {usr.status === 'active' ? 'Block' : 'Unblock'}
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
+                  <div className="relative w-full sm:w-72">
+                    <Search className="w-4 h-4 text-[#0284C7] absolute left-3 top-3" />
+                    <input
+                      type="text"
+                      placeholder="Search username, name, or mobile..."
+                      value={searchUser}
+                      onChange={(e) => setSearchUser(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
+                    />
+                  </div>
+                </div>
+
+                {/* Status Filter Bar */}
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#BAE6FD]/60">
+                  {[
+                    { id: 'ALL' as const, label: 'All Investors', count: users.length },
+                    {
+                      id: 'ACTIVE' as const,
+                      label: 'Active',
+                      count: users.filter((u) => u.status === 'active').length,
+                    },
+                    {
+                      id: 'BLOCKED' as const,
+                      label: 'Blocked',
+                      count: users.filter((u) => u.status === 'blocked').length,
+                    },
+                    {
+                      id: 'WD_LOCKED' as const,
+                      label: 'Withdraw Locked',
+                      count: users.filter((u) => u.withdrawLocked).length,
+                    },
+                  ].map((chip) => {
+                    const active = userStatusFilter === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => setUserStatusFilter(chip.id)}
+                        className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer ${
+                          active
+                            ? 'bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white shadow-sm'
+                            : 'bg-white text-[#0369A1] border border-[#BAE6FD] hover:bg-[#F0F9FF]'
+                        }`}
+                      >
+                        <span>{chip.label}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                            active ? 'bg-white/25 text-white' : 'bg-[#E0F2FE] text-[#0369A1]'
+                          }`}
+                        >
+                          {chip.count}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+
+              {filteredRegistryUsers.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white text-center space-y-2 shadow-[0_8px_20px_rgba(2,132,199,0.08)]">
+                  <Users className="w-8 h-8 text-[#0284C7] mx-auto opacity-70" />
+                  <p className="text-sm font-bold text-[#0F172A]">No matching investors found</p>
+                  <p className="text-xs text-[#64748B]">
+                    Try clearing the search query or switching the status filter above.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Mobile Cards View (< md) */}
+                  <div className="grid grid-cols-1 gap-3 md:hidden">
+                    {filteredRegistryUsers.map((usr) => (
+                      <div
+                        key={usr.id}
+                        className="p-4 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white shadow-[0_8px_20px_rgba(2,132,199,0.1)] space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span className="font-bold text-[#0F172A] text-sm block">
+                              @{usr.username}
+                            </span>
+                            <span className="text-[10px] text-[#64748B] font-mono">{usr.id}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                usr.withdrawLocked
+                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  : 'bg-sky-100 text-sky-700 border border-sky-200'
+                              }`}
+                            >
+                              {usr.withdrawLocked ? 'Withdraw Locked' : 'Withdraw Open'}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                usr.status === 'active'
+                                  ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                                  : 'bg-rose-100 text-rose-700 border border-rose-200'
+                              }`}
+                            >
+                              {usr.status}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs bg-white p-3 rounded-xl border border-[#BAE6FD]">
+                          <div>
+                            <span className="text-[10px] text-[#64748B] block">Wallet Balance</span>
+                            <span className="font-mono font-bold tabular-nums text-[#15803D]">
+                              Rs {(usr.balance || 0).toLocaleString()}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-[#64748B] block">Contact</span>
+                            <span className="text-[#0F172A] font-semibold truncate block">
+                              {usr.mobile || usr.email}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2 pt-1">
+                          <span className="text-[11px] text-[#0284C7] font-mono font-bold block">
+                            Ref: {usr.referralBy || 'Direct'}
+                          </span>
+
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <button
+                              type="button"
+                              onClick={() => setProfileModalUser(usr)}
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View Profile</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBalanceModalUser(usr);
+                                setBalanceType('add');
+                                setBalanceAmount('');
+                                setBalanceNote('');
+                              }}
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
+                            >
+                              <Wallet className="w-3.5 h-3.5" />
+                              <span>Manage Balance</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPasswordModalUser(usr);
+                                setNewPasswordInput('');
+                                setConfirmPasswordInput('');
+                                setShowNewUserPwd(false);
+                              }}
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#6366F1] to-[#4338CA] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
+                            >
+                              <KeyRound className="w-3.5 h-3.5" />
+                              <span>Change Password</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => adminToggleUserStatus(usr.id)}
+                              className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs ${
+                                usr.status === 'active'
+                                  ? 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C]'
+                                  : 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
+                              }`}
+                            >
+                              {usr.status === 'active' ? (
+                                <Ban className="w-3.5 h-3.5" />
+                              ) : (
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                              )}
+                              <span>{usr.status === 'active' ? 'Block User' : 'Unblock User'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => adminToggleUserWithdrawLock(usr.id)}
+                              className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs ${
+                                usr.withdrawLocked
+                                  ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
+                                  : 'bg-gradient-to-b from-[#FB923C] to-[#D97706]'
+                              }`}
+                            >
+                              {usr.withdrawLocked ? (
+                                <Unlock className="w-3.5 h-3.5" />
+                              ) : (
+                                <Lock className="w-3.5 h-3.5" />
+                              )}
+                              <span>{usr.withdrawLocked ? 'Unlock WD' : 'Lock WD'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditRefUser(usr);
+                                setNewRefInput(usr.referralBy || '');
+                              }}
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] text-xs font-bold active:scale-95"
+                            >
+                              Edit Sponsor
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => adminLoginAsUser(usr.id)}
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
+                            >
+                              <UserCheck className="w-3.5 h-3.5" />
+                              <span>Login As</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View (>= md) */}
+                  <div className="hidden md:block bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs text-[#475569]">
+                        <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
+                          <tr>
+                            <th className="px-4 py-3">Member</th>
+                            <th className="px-4 py-3">Contact</th>
+                            <th className="px-4 py-3">Wallet Balance</th>
+                            <th className="px-4 py-3">Referral By</th>
+                            <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3 text-right">Account Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E0F2FE]">
+                          {filteredRegistryUsers.map((usr) => (
+                            <tr key={usr.id} className="hover:bg-[#F0F9FF] transition">
+                              <td className="px-4 py-3.5">
+                                <div className="font-bold text-[#0F172A] text-xs">
+                                  @{usr.username}
+                                </div>
+                                <span className="text-[10px] text-[#64748B] font-mono">
+                                  {usr.firstName || usr.lastName
+                                    ? `${usr.firstName} ${usr.lastName}`.trim()
+                                    : usr.id}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span className="text-[#0F172A] font-medium block">
+                                  {usr.mobile || usr.email}
+                                </span>
+                                {usr.email && usr.mobile && (
+                                  <span className="text-[10px] text-[#64748B] font-mono">
+                                    {usr.email}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs whitespace-nowrap">
+                                Rs {(usr.balance || 0).toLocaleString()}
+                              </td>
+                              <td className="px-4 py-3.5 font-mono font-bold text-xs text-[#0284C7]">
+                                {usr.referralBy || 'Direct'}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                      usr.status === 'active'
+                                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                                        : 'bg-rose-100 text-rose-700 border border-rose-200'
+                                    }`}
+                                  >
+                                    {usr.status}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                      usr.withdrawLocked
+                                        ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                        : 'bg-sky-100 text-sky-700 border border-sky-200'
+                                    }`}
+                                  >
+                                    {usr.withdrawLocked ? 'WD Locked' : 'WD Open'}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <div className="flex items-center justify-end gap-1.5 flex-wrap min-w-[300px]">
+                                  <button
+                                    type="button"
+                                    onClick={() => setProfileModalUser(usr)}
+                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
+                                    title="View full investor profile"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>Profile</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setBalanceModalUser(usr);
+                                      setBalanceType('add');
+                                      setBalanceAmount('');
+                                      setBalanceNote('');
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
+                                    title="Credit, deduct, or set exact balance"
+                                  >
+                                    <Wallet className="w-3.5 h-3.5" />
+                                    <span>Balance</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPasswordModalUser(usr);
+                                      setNewPasswordInput('');
+                                      setConfirmPasswordInput('');
+                                      setShowNewUserPwd(false);
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#6366F1] to-[#4338CA] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
+                                    title="Change user login password"
+                                  >
+                                    <KeyRound className="w-3.5 h-3.5" />
+                                    <span>Password</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => adminToggleUserStatus(usr.id)}
+                                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold text-white transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer ${
+                                      usr.status === 'active'
+                                        ? 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C]'
+                                        : 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
+                                    }`}
+                                    title={
+                                      usr.status === 'active'
+                                        ? 'Block this user account'
+                                        : 'Unblock this user account'
+                                    }
+                                  >
+                                    {usr.status === 'active' ? (
+                                      <Ban className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <ShieldCheck className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>{usr.status === 'active' ? 'Block' : 'Unblock'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => adminToggleUserWithdrawLock(usr.id)}
+                                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold text-white transition inline-flex items-center gap-1 shadow-xs cursor-pointer ${
+                                      usr.withdrawLocked
+                                        ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
+                                        : 'bg-gradient-to-b from-[#FB923C] to-[#D97706]'
+                                    }`}
+                                    title={
+                                      usr.withdrawLocked
+                                        ? 'Unlock user withdrawals'
+                                        : 'Lock user withdrawals'
+                                    }
+                                  >
+                                    {usr.withdrawLocked ? (
+                                      <Unlock className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <Lock className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>{usr.withdrawLocked ? 'Unlock WD' : 'Lock WD'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditRefUser(usr);
+                                      setNewRefInput(usr.referralBy || '');
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-xl bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] text-xs font-bold transition cursor-pointer"
+                                    title="Edit Referral Sponsor"
+                                  >
+                                    Sponsor
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => adminLoginAsUser(usr.id)}
+                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
+                                    title="Login as this investor"
+                                  >
+                                    <UserCheck className="w-3.5 h-3.5" />
+                                    <span>Login As</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -2075,66 +2290,102 @@ export function AdminView() {
         </div>
       )}
 
-      {/* Adjust User Balance Modal */}
-      {balanceModalUser && (
+      {/* Manage User Balance Modal */}
+      {activeBalanceUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white border border-[#BAE6FD] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(2,132,199,0.22)]">
             <button
+              type="button"
               onClick={() => setBalanceModalUser(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] hover:bg-[#E0F2FE]"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] hover:bg-[#E0F2FE] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
-              Adjust Balance: {balanceModalUser.username}
-            </h3>
-            <p className="text-xs text-[#475569] mb-4">
-              Current Available Balance:{' '}
-              <span className="font-mono text-[#15803D] font-bold">
-                Rs {(balanceModalUser.balance || 0).toLocaleString()}
-              </span>
-            </p>
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white flex items-center justify-center shadow-sm">
+                <Wallet className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
+                  Manage Balance: @{activeBalanceUser.username}
+                </h3>
+                <p className="text-xs text-[#475569]">
+                  Current Balance:{' '}
+                  <span className="font-mono text-[#15803D] font-bold">
+                    Rs {(activeBalanceUser.balance || 0).toLocaleString()}
+                  </span>
+                </p>
+              </div>
+            </div>
 
             <form onSubmit={handleAdjustBalance} className="space-y-3.5">
-              <div className="flex gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => setBalanceType('add')}
-                  className={`flex-1 min-h-[40px] py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                  className={`min-h-[40px] py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                     balanceType === 'add'
                       ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white border-transparent shadow-sm'
                       : 'bg-[#F0F9FF] text-[#475569] border-[#BAE6FD]'
                   }`}
                 >
-                  + Credit (Add)
+                  + Add
                 </button>
                 <button
                   type="button"
                   onClick={() => setBalanceType('deduct')}
-                  className={`flex-1 min-h-[40px] py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                  className={`min-h-[40px] py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                     balanceType === 'deduct'
                       ? 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white border-transparent shadow-sm'
                       : 'bg-[#F0F9FF] text-[#475569] border-[#BAE6FD]'
                   }`}
                 >
-                  - Debit (Deduct)
+                  - Deduct
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBalanceType('set')}
+                  className={`min-h-[40px] py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    balanceType === 'set'
+                      ? 'bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white border-transparent shadow-sm'
+                      : 'bg-[#F0F9FF] text-[#475569] border-[#BAE6FD]'
+                  }`}
+                >
+                  = Set Exact
                 </button>
               </div>
 
               <div>
                 <label className="text-[11px] text-[#475569] font-bold block mb-1">
-                  Amount (PKR)
+                  {balanceType === 'set' ? 'New Exact Balance (PKR)' : 'Amount (PKR)'}
                 </label>
                 <input
                   type="number"
                   required
-                  placeholder="e.g. 5000"
+                  min={balanceType === 'set' ? 0 : 1}
+                  step="any"
+                  placeholder={balanceType === 'set' ? 'e.g. 12500' : 'e.g. 5000'}
                   value={balanceAmount}
                   onChange={(e) => setBalanceAmount(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
                 />
               </div>
+
+              {balanceAmount !== '' && !isNaN(parseFloat(balanceAmount)) && (
+                <div className="p-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-between text-xs">
+                  <span className="text-[#475569] font-semibold">Resulting Balance</span>
+                  <span className="font-mono font-bold tabular-nums text-[#0369A1]">
+                    Rs{' '}
+                    {(balanceType === 'set'
+                      ? Math.max(0, parseFloat(balanceAmount))
+                      : balanceType === 'add'
+                      ? (activeBalanceUser.balance || 0) + Math.max(0, parseFloat(balanceAmount))
+                      : Math.max(0, (activeBalanceUser.balance || 0) - Math.max(0, parseFloat(balanceAmount)))
+                    ).toLocaleString()}
+                  </span>
+                </div>
+              )}
 
               <div>
                 <label className="text-[11px] text-[#475569] font-bold block mb-1">
@@ -2153,15 +2404,424 @@ export function AdminView() {
                 <button
                   type="button"
                   onClick={() => setBalanceModalUser(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-xs font-bold text-[#0369A1]"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-xs font-bold text-[#0369A1] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white font-bold text-xs shadow-md"
+                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white font-bold text-xs shadow-md cursor-pointer"
                 >
                   Apply Balance Change
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* View User Profile Modal */}
+      {inspectedUser && (() => {
+        const userOwnedPlans = userPlans.filter((p) => p.userId === inspectedUser.id);
+        const userRecentTx = transactions.filter((t) => t.userId === inspectedUser.id).slice(0, 6);
+        const fullName =
+          `${inspectedUser.firstName || ''} ${inspectedUser.lastName || ''}`.trim() ||
+          inspectedUser.username;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/55 backdrop-blur-sm">
+            <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-[#BAE6FD] p-5 sm:p-6 text-[#0F172A] relative shadow-[0_24px_60px_rgba(2,132,199,0.28)] space-y-5">
+              <button
+                type="button"
+                onClick={() => setProfileModalUser(null)}
+                className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] hover:bg-[#E0F2FE] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              {/* Profile Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 pr-8">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0EA5E9] to-[#0369A1] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                  <UserIcon className="w-6 h-6" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-jakarta text-lg font-bold text-[#0F172A] truncate">
+                      {fullName}
+                    </h3>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        inspectedUser.status === 'active'
+                          ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                          : 'bg-rose-100 text-rose-700 border border-rose-200'
+                      }`}
+                    >
+                      {inspectedUser.status}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        inspectedUser.withdrawLocked
+                          ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                          : 'bg-sky-100 text-sky-700 border border-sky-200'
+                      }`}
+                    >
+                      {inspectedUser.withdrawLocked ? 'Withdraw Locked' : 'Withdraw Open'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#475569] font-mono mt-0.5">
+                    @{inspectedUser.username} &bull; {inspectedUser.id}
+                  </p>
+                </div>
+              </div>
+
+              {/* Financial & Team Summary Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {[
+                  {
+                    label: 'Available Balance',
+                    value: `Rs ${(inspectedUser.balance || 0).toLocaleString()}`,
+                    accent: 'text-[#15803D]',
+                  },
+                  {
+                    label: 'Total Deposits',
+                    value: `Rs ${(inspectedUser.totalDeposit || 0).toLocaleString()}`,
+                    accent: 'text-[#0284C7]',
+                  },
+                  {
+                    label: 'Total Withdrawals',
+                    value: `Rs ${(inspectedUser.totalWithdraw || 0).toLocaleString()}`,
+                    accent: 'text-[#D97706]',
+                  },
+                  {
+                    label: 'Total Invested',
+                    value: `Rs ${(inspectedUser.totalInvested || 0).toLocaleString()}`,
+                    accent: 'text-[#0F172A]',
+                  },
+                  {
+                    label: 'Team Members',
+                    value: `${inspectedUser.teamCount || 0} Users`,
+                    accent: 'text-[#4338CA]',
+                  },
+                  {
+                    label: 'Team Commission',
+                    value: `Rs ${(inspectedUser.teamCommission || 0).toLocaleString()}`,
+                    accent: 'text-[#0369A1]',
+                  },
+                ].map((metric) => (
+                  <div
+                    key={metric.label}
+                    className="p-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD]"
+                  >
+                    <span className="text-[10px] font-bold uppercase text-[#64748B] block">
+                      {metric.label}
+                    </span>
+                    <span
+                      className={`font-mono font-bold tabular-nums text-sm mt-0.5 block ${metric.accent}`}
+                    >
+                      {metric.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Account Details */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-[#F8FAFC] p-3.5 rounded-xl border border-[#E2E8F0]">
+                <div className="flex items-center gap-2">
+                  <Phone className="w-3.5 h-3.5 text-[#0284C7] flex-shrink-0" />
+                  <span className="text-[#64748B]">Mobile:</span>
+                  <span className="font-mono font-bold text-[#0F172A] truncate">
+                    {inspectedUser.mobile || 'Not provided'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Mail className="w-3.5 h-3.5 text-[#0284C7] flex-shrink-0" />
+                  <span className="text-[#64748B]">Email:</span>
+                  <span className="font-mono text-[#0F172A] truncate">
+                    {inspectedUser.email || 'Not provided'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Globe className="w-3.5 h-3.5 text-[#0284C7] flex-shrink-0" />
+                  <span className="text-[#64748B]">Country / Sponsor:</span>
+                  <span className="font-semibold text-[#0F172A] truncate">
+                    {inspectedUser.country || 'Pakistan'} &bull;{' '}
+                    <span className="text-[#0284C7] font-mono">
+                      {inspectedUser.referralBy || 'Direct'}
+                    </span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-3.5 h-3.5 text-[#0284C7] flex-shrink-0" />
+                  <span className="text-[#64748B]">Joined:</span>
+                  <span className="font-mono text-[#0F172A]">
+                    {inspectedUser.createdAt?.replace('T', ' ').substring(0, 16) || 'N/A'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Quick Admin Controls */}
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase text-[#0369A1] tracking-wider block">
+                  Account Management Actions
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBalanceModalUser(inspectedUser);
+                      setBalanceType('add');
+                      setBalanceAmount('');
+                      setBalanceNote('');
+                    }}
+                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    <span>Manage Balance</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPasswordModalUser(inspectedUser);
+                      setNewPasswordInput('');
+                      setConfirmPasswordInput('');
+                      setShowNewUserPwd(false);
+                    }}
+                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#6366F1] to-[#4338CA] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Change Password</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adminToggleUserStatus(inspectedUser.id)}
+                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer ${
+                      inspectedUser.status === 'active'
+                        ? 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C]'
+                        : 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
+                    }`}
+                  >
+                    {inspectedUser.status === 'active' ? (
+                      <Ban className="w-3.5 h-3.5" />
+                    ) : (
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                    )}
+                    <span>{inspectedUser.status === 'active' ? 'Block User' : 'Unblock User'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adminToggleUserWithdrawLock(inspectedUser.id)}
+                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer ${
+                      inspectedUser.withdrawLocked
+                        ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
+                        : 'bg-gradient-to-b from-[#FB923C] to-[#D97706]'
+                    }`}
+                  >
+                    {inspectedUser.withdrawLocked ? (
+                      <Unlock className="w-3.5 h-3.5" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {inspectedUser.withdrawLocked ? 'Unlock Withdraw' : 'Lock Withdraw'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditRefUser(inspectedUser);
+                      setNewRefInput(inspectedUser.referralBy || '');
+                    }}
+                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] text-xs font-bold cursor-pointer"
+                  >
+                    Edit Sponsor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileModalUser(null);
+                      adminLoginAsUser(inspectedUser.id);
+                    }}
+                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Login As</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Active / Completed Investment Plans */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase text-[#0369A1] tracking-wider">
+                    Investment Plans ({userOwnedPlans.length})
+                  </span>
+                </div>
+                {userOwnedPlans.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#64748B]">
+                    No active or completed plans for this investor yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {userOwnedPlans.map((pl) => (
+                      <div
+                        key={pl.id}
+                        className="p-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-[#0F172A] truncate">{pl.planName}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              pl.status === 'active'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {pl.status}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-[#475569] font-mono">
+                          <span>Rs {pl.price.toLocaleString()}</span>
+                          <span>+Rs {pl.dailyEarning.toLocaleString()}/day</span>
+                        </div>
+                        <div className="text-[10px] text-[#0369A1] font-mono">
+                          Progress: {pl.daysPassed}/{pl.durationDays} days &bull; Earned Rs{' '}
+                          {(pl.earnedSoFar || 0).toLocaleString()}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Recent Transactions */}
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase text-[#0369A1] tracking-wider block">
+                  Recent Transactions ({userRecentTx.length})
+                </span>
+                {userRecentTx.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#64748B]">
+                    No transaction logs recorded for this investor.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#E2E8F0] rounded-xl border border-[#E2E8F0] overflow-hidden">
+                    {userRecentTx.map((tx) => (
+                      <div
+                        key={tx.id}
+                        className="p-2.5 bg-white flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#0F172A] block truncate">
+                            {tx.description}
+                          </span>
+                          <span className="text-[10px] text-[#64748B] font-mono uppercase">
+                            {tx.type} &bull; {tx.createdAt?.replace('T', ' ').substring(0, 16)}
+                          </span>
+                        </div>
+                        <span className="font-mono font-bold tabular-nums text-[#0369A1] whitespace-nowrap">
+                          Rs {(tx.amount || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Change User Password Modal */}
+      {activePasswordUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/55 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#BAE6FD] p-5 sm:p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(2,132,199,0.22)] space-y-4">
+            <button
+              type="button"
+              onClick={() => setPasswordModalUser(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] hover:bg-[#E0F2FE] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-3 pr-8">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#6366F1] to-[#4338CA] text-white flex items-center justify-center shadow-sm flex-shrink-0">
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
+                  Change User Password
+                </h3>
+                <p className="text-xs text-[#475569]">
+                  Account: <span className="font-mono font-bold text-[#0284C7]">@{activePasswordUser.username}</span>{' '}
+                  {activePasswordUser.mobile ? `(${activePasswordUser.mobile})` : ''}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleChangeUserPassword} className="space-y-3.5">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] text-[#475569] font-bold">
+                    New Login Password (min 6 characters)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateUserPassword}
+                    className="text-[11px] font-bold text-[#0284C7] hover:text-[#0369A1] cursor-pointer"
+                  >
+                    Generate Strong
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showNewUserPwd ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    placeholder="Enter new password"
+                    value={newPasswordInput}
+                    onChange={(e) => setNewPasswordInput(e.target.value)}
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewUserPwd(!showNewUserPwd)}
+                    className="absolute right-3 top-2.5 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                    aria-label="Toggle new password visibility"
+                  >
+                    {showNewUserPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                  Confirm New Password
+                </label>
+                <input
+                  type={showNewUserPwd ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  placeholder="Re-enter new password"
+                  value={confirmPasswordInput}
+                  onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPasswordModalUser(null)}
+                  disabled={savingPassword}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-xs font-bold text-[#0369A1] cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#6366F1] to-[#4338CA] text-white font-bold text-xs shadow-md cursor-pointer disabled:opacity-50"
+                >
+                  {savingPassword ? 'Updating...' : 'Save New Password'}
                 </button>
               </div>
             </form>
