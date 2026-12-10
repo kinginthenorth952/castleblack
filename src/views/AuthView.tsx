@@ -1,45 +1,41 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ArrowLeft, 
-  LogIn, 
-  UserPlus, 
-  User, 
-  Lock, 
-  Eye, 
-  EyeOff, 
-  Shield, 
-  Mail, 
-  Phone, 
-  UserCheck, 
-  Gift 
+import {
+  ArrowLeft,
+  LogIn,
+  UserPlus,
+  User,
+  Lock,
+  Eye,
+  EyeOff,
+  Shield,
+  Phone,
+  UserCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PrimeInvestLogo } from '../components/PrimeInvestLogo';
 
-export function AuthView() {
+export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }) {
   const { currentView, setCurrentView, userLogin, userRegister, showToast, settings } = useApp();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode || 'login');
 
-  // Registration states
-  const [regFullName, setRegFullName] = useState('');
+  // Registration states (strictly 3 input boxes: username, number, password)
   const [regUsername, setRegUsername] = useState('');
-  const [regEmail, setRegEmail] = useState('');
-  const [regPhone, setRegPhone] = useState('');
+  const [regNumber, setRegNumber] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regReferral, setRegReferral] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
 
-  // Login states
+  // Login states (strictly 2 input boxes: username, password)
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
 
-  const siteName = settings?.siteName || 'Sikka Poultry Farm';
+  const siteName = settings?.siteName || 'HilalRozgar';
 
   useEffect(() => {
     if (currentView === 'register') {
       setMode('register');
-    } else {
+    } else if (currentView === 'login') {
       setMode('login');
     }
   }, [currentView]);
@@ -64,8 +60,8 @@ export function AuthView() {
       showToast('Please enter a username.', 'error');
       return;
     }
-    if (!regEmail.trim()) {
-      showToast('Please enter an email address.', 'error');
+    if (!regNumber.trim()) {
+      showToast('Please enter your mobile number.', 'error');
       return;
     }
     if (regPassword.length < 6) {
@@ -74,14 +70,14 @@ export function AuthView() {
     }
 
     const cleanUsername = regUsername.trim().toLowerCase().replace(/\s+/g, '');
-    const cleanEmail = regEmail.trim().toLowerCase();
+    const cleanNumber = regNumber.trim();
     const cleanRef = regReferral.trim();
 
     const success = userRegister({
       username: cleanUsername,
-      fullName: regFullName.trim() || cleanUsername,
-      email: cleanEmail,
-      phone: regPhone.trim(),
+      firstName: cleanUsername,
+      email: '',
+      mobile: cleanNumber,
       password: regPassword,
       referralBy: cleanRef || 'Direct User',
     });
@@ -113,96 +109,90 @@ export function AuthView() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6ED] text-[#4A3515] flex flex-col justify-between py-4 sm:py-8 px-4 sm:px-6 font-sans antialiased selection:bg-[#E59B12] selection:text-white">
-      
-      {/* Top Header Bar matching Screenshot (80) */}
-      <header className="w-full max-w-4xl mx-auto flex items-center justify-between py-2 sm:py-3 px-1 sm:px-2">
-        <div className="flex items-center gap-3">
-          <PrimeInvestLogo size="md" customLogoUrl={settings?.logoUrl} />
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#5C4015] leading-tight">
+    <div className="min-h-screen bg-transparent text-[#0F172A] flex flex-col justify-between font-sans antialiased selection:bg-[#0284C7] selection:text-white">
+      {/* Glossy Sky-Blue Header */}
+      <header className="sticky top-0 z-30 w-full bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#0369A1] text-white border-b border-white/25 shadow-[0_4px_18px_rgba(2,132,199,0.28)]">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => setCurrentView('landing')}
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
+            <span className="font-jakarta text-lg font-bold tracking-tight text-white drop-shadow-xs">
               {siteName}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#8C7A6B] font-medium leading-none mt-0.5">
-              {mode === 'login' ? 'Secure Login' : 'Secure Registration'}
-            </p>
-          </div>
-        </div>
+            </span>
+          </button>
 
-        {/* Back to Home Button matching Screenshot (80) */}
-        <button
-          type="button"
-          onClick={() => setCurrentView('landing')}
-          className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl border border-[#EADBBD] bg-[#FAF5EA] hover:bg-white text-[#8C6320] text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#8C6320]" />
-          <span>Home</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setCurrentView('landing')}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-white/35 bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1.5 transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Home</span>
+          </button>
+        </div>
       </header>
 
       {/* Center Authentication Card */}
-      <main className="w-full max-w-lg mx-auto my-auto py-4">
-        <div className="w-full bg-white rounded-3xl p-6 sm:p-10 border border-[#F0E4CE] shadow-sm text-center relative overflow-hidden">
-          
-          {/* Circular Center Logo Badge */}
+      <main className="w-full max-w-md mx-auto my-auto px-3 sm:px-4 py-8 sm:py-12">
+        <div className="w-full bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-white shadow-[0_14px_36px_rgba(2,132,199,0.16)] text-center">
           <div className="flex justify-center mb-3">
             <PrimeInvestLogo size="lg" customLogoUrl={settings?.logoUrl} />
           </div>
 
-          {/* Heading and Subtitle matching Screenshot (80) */}
-          <h2 className="text-2xl sm:text-[28px] font-extrabold text-[#5C4015] tracking-tight leading-tight">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0284C7] mb-1">
+            {mode === 'login' ? 'Member Access' : 'New Account'}
+          </p>
+          <h2 className="font-jakarta text-2xl sm:text-[26px] font-bold text-[#0F172A] tracking-tight leading-tight">
             {mode === 'login' ? 'Welcome Back' : 'Create Account'}
           </h2>
-          <p className="text-xs sm:text-sm text-[#8C7A6B] mt-1 leading-relaxed">
-            {mode === 'login' 
-              ? 'Enter your account details to continue.' 
-              : 'Enter your details to register your account.'}
+          <p className="text-xs sm:text-sm text-[#475569] mt-1 leading-relaxed">
+            {mode === 'login'
+              ? 'Enter your username and password to continue.'
+              : 'Enter your username, number, and password to register.'}
           </p>
 
-          {/* LOGIN FORM */}
+          {/* LOGIN FORM — Strictly 2 Entry Boxes */}
           {mode === 'login' && (
             <form onSubmit={handleLogin} className="mt-6 text-left space-y-4">
-              {/* Username Field */}
               <div>
-                <label className="block text-xs font-semibold text-[#5C4015] mb-1.5">
+                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
                   Username
                 </label>
-                <div className="relative flex items-center border border-[#E5BE7E] hover:border-[#D99A26] focus-within:border-[#D99A26] rounded-2xl bg-white p-1.5 transition-all shadow-2xs">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F5BE27] to-[#D09009] flex items-center justify-center text-white shrink-0 shadow-xs">
-                    <User className="w-4 h-4" />
-                  </div>
+                <div className="relative flex items-center border border-[#BAE6FD] focus-within:border-[#0284C7] focus-within:ring-2 focus-within:ring-[#0284C7]/15 rounded-xl bg-white px-3 py-3 transition-all duration-200">
+                  <User className="w-4 h-4 text-[#0284C7] shrink-0" />
                   <input
                     type="text"
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
                     placeholder="Enter username"
                     required
-                    className="w-full bg-transparent pl-3 pr-2 text-sm text-[#4A3515] placeholder-[#B5A593] outline-none"
+                    className="w-full bg-transparent pl-2.5 pr-2 text-sm text-[#0F172A] placeholder-[#94A3B8] outline-none"
                   />
                 </div>
               </div>
 
-              {/* Password Field */}
               <div>
-                <label className="block text-xs font-semibold text-[#5C4015] mb-1.5">
+                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
                   Password
                 </label>
-                <div className="relative flex items-center border border-[#E5BE7E] hover:border-[#D99A26] focus-within:border-[#D99A26] rounded-2xl bg-white p-1.5 transition-all shadow-2xs">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F5BE27] to-[#D09009] flex items-center justify-center text-white shrink-0 shadow-xs">
-                    <Lock className="w-4 h-4" />
-                  </div>
+                <div className="relative flex items-center border border-[#BAE6FD] focus-within:border-[#0284C7] focus-within:ring-2 focus-within:ring-[#0284C7]/15 rounded-xl bg-white px-3 py-3 transition-all duration-200">
+                  <Lock className="w-4 h-4 text-[#0284C7] shrink-0" />
                   <input
                     type={showLoginPassword ? 'text' : 'password'}
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     placeholder="Enter password"
                     required
-                    className="w-full bg-transparent pl-3 pr-2 text-sm text-[#4A3515] placeholder-[#B5A593] outline-none"
+                    className="w-full bg-transparent pl-2.5 pr-2 text-sm text-[#0F172A] placeholder-[#94A3B8] outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword(!showLoginPassword)}
-                    className="p-2 text-[#B5A593] hover:text-[#D09009] transition-colors"
+                    className="p-1 text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
+                    aria-label="Toggle password visibility"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -213,93 +203,83 @@ export function AuthView() {
                 </div>
               </div>
 
-              {/* Submit Login Button */}
               <button
                 type="submit"
-                className="w-full mt-6 py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#E59B12] via-[#D38806] to-[#B87707] hover:brightness-105 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-[#D38806]/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full min-h-[48px] mt-4 py-3 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] hover:from-[#2563EB] hover:to-[#1E40AF] text-white font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-[0_6px_16px_rgba(29,78,216,0.28)]"
               >
-                <LogIn className="w-4 h-4 sm:w-5 sm:h-5" />
+                <LogIn className="w-4 h-4" />
                 <span>Login</span>
               </button>
 
-              {/* Don't have an account link */}
-              <div className="text-center text-xs text-[#8C7A6B] pt-2">
+              <div className="text-center text-xs text-[#475569] pt-2">
                 Don&apos;t have an account?{' '}
                 <button
                   type="button"
                   onClick={() => setMode('register')}
-                  className="text-[#D09009] font-bold hover:underline cursor-pointer"
+                  className="text-[#15803D] font-bold hover:underline cursor-pointer"
                 >
-                  Register
+                  Registration
                 </button>
               </div>
             </form>
           )}
 
-          {/* REGISTER FORM */}
+          {/* REGISTER FORM — Strictly 3 Entry Boxes: Username, Number, Password */}
           {mode === 'register' && (
-            <form onSubmit={handleRegister} className="mt-6 text-left space-y-3.5">
-              {/* Username Field */}
+            <form onSubmit={handleRegister} className="mt-6 text-left space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#5C4015] mb-1.5">
+                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
                   Username
                 </label>
-                <div className="relative flex items-center border border-[#E5BE7E] hover:border-[#D99A26] focus-within:border-[#D99A26] rounded-2xl bg-white p-1.5 transition-all shadow-2xs">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F5BE27] to-[#D09009] flex items-center justify-center text-white shrink-0 shadow-xs">
-                    <UserCheck className="w-4 h-4" />
-                  </div>
+                <div className="relative flex items-center border border-[#BAE6FD] focus-within:border-[#10B981] focus-within:ring-2 focus-within:ring-[#10B981]/15 rounded-xl bg-white px-3 py-3 transition-all duration-200">
+                  <UserCheck className="w-4 h-4 text-[#10B981] shrink-0" />
                   <input
                     type="text"
                     value={regUsername}
                     onChange={(e) => setRegUsername(e.target.value)}
                     placeholder="Choose username"
                     required
-                    className="w-full bg-transparent pl-3 pr-2 text-sm text-[#4A3515] placeholder-[#B5A593] outline-none"
+                    className="w-full bg-transparent pl-2.5 pr-2 text-sm text-[#0F172A] placeholder-[#94A3B8] outline-none"
                   />
                 </div>
               </div>
 
-              {/* Email Address */}
               <div>
-                <label className="block text-xs font-semibold text-[#5C4015] mb-1.5">
-                  Email Address
+                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
+                  Number
                 </label>
-                <div className="relative flex items-center border border-[#E5BE7E] hover:border-[#D99A26] focus-within:border-[#D99A26] rounded-2xl bg-white p-1.5 transition-all shadow-2xs">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F5BE27] to-[#D09009] flex items-center justify-center text-white shrink-0 shadow-xs">
-                    <Mail className="w-4 h-4" />
-                  </div>
+                <div className="relative flex items-center border border-[#BAE6FD] focus-within:border-[#10B981] focus-within:ring-2 focus-within:ring-[#10B981]/15 rounded-xl bg-white px-3 py-3 transition-all duration-200">
+                  <Phone className="w-4 h-4 text-[#10B981] shrink-0" />
                   <input
-                    type="email"
-                    value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
-                    placeholder="name@example.com"
+                    type="tel"
+                    value={regNumber}
+                    onChange={(e) => setRegNumber(e.target.value)}
+                    placeholder="03XX XXXXXXX"
                     required
-                    className="w-full bg-transparent pl-3 pr-2 text-sm text-[#4A3515] placeholder-[#B5A593] outline-none"
+                    className="w-full bg-transparent pl-2.5 pr-2 text-sm text-[#0F172A] placeholder-[#94A3B8] outline-none"
                   />
                 </div>
               </div>
 
-              {/* Password Field */}
               <div>
-                <label className="block text-xs font-semibold text-[#5C4015] mb-1.5">
+                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
                   Password
                 </label>
-                <div className="relative flex items-center border border-[#E5BE7E] hover:border-[#D99A26] focus-within:border-[#D99A26] rounded-2xl bg-white p-1.5 transition-all shadow-2xs">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F5BE27] to-[#D09009] flex items-center justify-center text-white shrink-0 shadow-xs">
-                    <Lock className="w-4 h-4" />
-                  </div>
+                <div className="relative flex items-center border border-[#BAE6FD] focus-within:border-[#10B981] focus-within:ring-2 focus-within:ring-[#10B981]/15 rounded-xl bg-white px-3 py-3 transition-all duration-200">
+                  <Lock className="w-4 h-4 text-[#10B981] shrink-0" />
                   <input
                     type={showRegPassword ? 'text' : 'password'}
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="At least 6 characters"
                     required
-                    className="w-full bg-transparent pl-3 pr-2 text-sm text-[#4A3515] placeholder-[#B5A593] outline-none"
+                    className="w-full bg-transparent pl-2.5 pr-2 text-sm text-[#0F172A] placeholder-[#94A3B8] outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegPassword(!showRegPassword)}
-                    className="p-2 text-[#B5A593] hover:text-[#D09009] transition-colors"
+                    className="p-1 text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
+                    aria-label="Toggle password visibility"
                   >
                     {showRegPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -310,22 +290,20 @@ export function AuthView() {
                 </div>
               </div>
 
-              {/* Submit Register Button */}
               <button
                 type="submit"
-                className="w-full mt-6 py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#E59B12] via-[#D38806] to-[#B87707] hover:brightness-105 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-[#D38806]/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full min-h-[48px] mt-4 py-3 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-[0_6px_16px_rgba(21,128,61,0.28)]"
               >
-                <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+                <UserPlus className="w-4 h-4" />
                 <span>Registration</span>
               </button>
 
-              {/* Already have an account link */}
-              <div className="text-center text-xs text-[#8C7A6B] pt-2">
+              <div className="text-center text-xs text-[#475569] pt-2">
                 Already have an account?{' '}
                 <button
                   type="button"
                   onClick={() => setMode('login')}
-                  className="text-[#D09009] font-bold hover:underline cursor-pointer"
+                  className="text-[#0284C7] font-bold hover:underline cursor-pointer"
                 >
                   Login
                 </button>
@@ -333,20 +311,17 @@ export function AuthView() {
             </form>
           )}
 
-          {/* Bottom Security Badge Pill matching Screenshot (80) */}
-          <div className="mt-6 py-2.5 px-4 rounded-xl sm:rounded-2xl bg-[#FDF8EE] border border-[#F3E6D0] flex items-center justify-center gap-1.5 text-xs text-[#8C7A6B]">
-            <Shield className="w-3.5 h-3.5 text-[#D09009]" />
+          {/* Subtle Security Note */}
+          <div className="mt-6 py-2.5 px-4 rounded-xl bg-white/85 border border-[#BAE6FD] flex items-center justify-center gap-2 text-xs text-[#475569]">
+            <Shield className="w-3.5 h-3.5 text-[#15803D]" />
             <span>Secure access to your account</span>
           </div>
-
         </div>
       </main>
 
-      {/* Subtle Footer */}
-      <footer className="w-full max-w-4xl mx-auto text-center pt-4 pb-2 text-[11px] text-[#8C7A6B]/80 flex flex-col items-center gap-1">
+      <footer className="w-full border-t border-white/60 bg-white/40 backdrop-blur-xs py-5 text-center text-xs text-[#475569]">
         <p>© {new Date().getFullYear()} {siteName}. All rights reserved.</p>
       </footer>
-
     </div>
   );
 }

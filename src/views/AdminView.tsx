@@ -10,6 +10,7 @@ import {
   XCircle, 
   Eye, 
   Lock, 
+  Unlock,
   ShieldCheck, 
   ShieldAlert, 
   ExternalLink, 
@@ -65,11 +66,12 @@ import { LoginAsUserModal } from '../components/admin/LoginAsUserModal';
 import { AdminMembersTab } from '../components/admin/AdminMembersTab';
 import { CurrencyAccountsTab } from '../components/admin/CurrencyAccountsTab';
 import { PackageCategoriesTab } from '../components/admin/PackageCategoriesTab';
-import { TaskRewardsTab } from '../components/admin/TaskRewardsTab';
+import { PaymentMethodLogosMediaBox } from '../components/admin/PaymentMethodLogosMediaBox';
 import { WeeklySalaryTab } from '../components/admin/WeeklySalaryTab';
 import { ExpensesTab } from '../components/admin/ExpensesTab';
 import { WithdrawSlabsTab } from '../components/admin/WithdrawSlabsTab';
 import { SecurityAuditTab } from '../components/admin/SecurityAuditTab';
+import { compressLogoFile } from '../utils/imageUpload';
 
 export function AdminView() {
   const {
@@ -90,6 +92,7 @@ export function AdminView() {
     adminRejectWithdraw,
     adminUpdateUserBalance,
     adminToggleUserStatus,
+    adminToggleUserWithdrawLock,
     adminUpdateSettings,
     adminUpdatePlan,
     adminAddPlan,
@@ -115,24 +118,9 @@ export function AdminView() {
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [showAllMetrics, setShowAllMetrics] = useState(false);
   const [editRefUser, setEditRefUser] = useState<User | null>(null);
   const [newRefInput, setNewRefInput] = useState('');
   const [savingRef, setSavingRef] = useState(false);
-  const [selectedMetricModal, setSelectedMetricModal] = useState<{
-    id: string;
-    title: string;
-    value: string;
-    tabTarget: AdminTab;
-    category: string;
-    description: string;
-    formula?: string;
-    actionLabel: string;
-    bg: string;
-    border: string;
-    textColor: string;
-    labelColor: string;
-  } | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll smoothly to top whenever currentTab changes
@@ -194,41 +182,40 @@ export function AdminView() {
     features: 'Daily Automated ROI, Instant Gateway Payouts, 24/7 Capital Security',
   });
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        showToast('Logo file must be under 2MB', 'error');
+      if (file.size > 4 * 1024 * 1024) {
+        showToast('Logo file must be under 4MB', 'error');
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setEditSettings((prev) => ({ ...prev, logoUrl: reader.result as string }));
-          showToast('Custom logo loaded! Click "Save System Settings" to apply.', 'info');
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressed = await compressLogoFile(file, 256);
+        setEditSettings((prev) => ({ ...prev, logoUrl: compressed }));
+        showToast('Custom logo loaded! Click "Save System Settings" to apply.', 'info');
+      } catch (err: any) {
+        showToast(err?.message || 'Unable to load logo image.', 'error');
+      }
     }
   };
 
   // If not authenticated, show secure admin login with the new route
   if (!isAdminAuthenticated) {
     return (
-      <div className="w-full min-h-screen bg-[#FDFBF7] flex flex-col items-center justify-center p-4 text-[#3C3024]">
-        <div className="w-full max-w-md rounded-2xl bg-white border border-[#EADCC9] p-6 sm:p-8 shadow-sm text-center space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-[#FCF8F2] border border-[#EADCC9] text-[#D09009] flex items-center justify-center mx-auto shadow-xs">
-            <Lock className="w-8 h-8" />
+      <div className="w-full min-h-screen bg-[#F9F8F6] flex flex-col items-center justify-center p-4 text-[#18181B]">
+        <div className="w-full max-w-md rounded-2xl bg-white border border-[rgba(28,27,25,0.08)] p-7 sm:p-8 shadow-[0_10px_30px_rgba(0,0,0,0.04)] text-center space-y-5">
+          <div className="w-14 h-14 rounded-xl bg-[#EFECE6] text-[#0F4C81] flex items-center justify-center mx-auto">
+            <Lock className="w-7 h-7" />
           </div>
 
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#D09009] font-mono">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9A7B4F] font-mono">
               /controldgbvjhbvbnvnbnv
             </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#3C3024] mt-1">
-              {settings?.siteName || 'Sikka Poultry Farm'} Staff Console
+            <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[#18181B] mt-1 tracking-[-0.02em]">
+              {settings?.siteName || 'HilalRozgar'} Staff Console
             </h2>
-            <p className="text-xs text-[#8C7A6B] mt-1">
+            <p className="text-xs text-[#52525B] mt-1">
               Restricted administrative portal. Enter master access key to proceed.
             </p>
           </div>
@@ -238,43 +225,42 @@ export function AdminView() {
               e.preventDefault();
               adminLogin(adminUsername, adminPassword);
             }}
-            className="space-y-3 pt-2"
+            className="space-y-3 pt-1"
           >
             <div className="relative">
-              <UserCheck className="absolute left-3.5 top-3 w-4 h-4 text-[#D09009]" />
+              <UserCheck className="absolute left-3.5 top-3 w-4 h-4 text-[#9A7B4F]" />
               <input
                 type="text"
                 placeholder="Username / Staff ID"
                 value={adminUsername}
                 onChange={(e) => setAdminUsername(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] text-[#3C3024] text-xs font-mono placeholder:text-[#8C7A6B] focus:outline-none focus:border-[#D09009]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-[8px] bg-[#F9F8F6] border border-[rgba(28,27,25,0.12)] text-[#18181B] text-xs font-mono placeholder:text-[#71717A] focus:outline-none focus:border-[#0F4C81]"
                 required
               />
             </div>
 
             <div className="relative">
-              <ShieldCheck className="absolute left-3.5 top-3 w-4 h-4 text-[#D09009]" />
+              <ShieldCheck className="absolute left-3.5 top-3 w-4 h-4 text-[#9A7B4F]" />
               <input
                 type="password"
                 placeholder="Enter Staff Password / Key"
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] text-[#3C3024] text-xs font-mono placeholder:text-[#8C7A6B] focus:outline-none focus:border-[#D09009]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-[8px] bg-[#F9F8F6] border border-[rgba(28,27,25,0.12)] text-[#18181B] text-xs font-mono placeholder:text-[#71717A] focus:outline-none focus:border-[#0F4C81]"
                 required
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#F5BE27] to-[#D09009] hover:brightness-105 active:scale-95 text-white font-bold text-xs uppercase tracking-wider shadow-xs transition"
+              className="w-full py-3 rounded-[8px] bg-[#0F4C81] hover:bg-[#0A355C] text-white font-semibold text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer"
             >
-              Sign In to ViserAdmin Console
+              Sign In to Admin Console
             </button>
           </form>
 
-          {/* Quick Click Credentials */}
-          <div className="p-3 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] text-left text-[11px] text-[#8C7A6B] space-y-2">
-            <span className="font-semibold flex items-center gap-1 text-[#D09009]">
+          <div className="p-3 rounded-[8px] bg-[#EFECE6] text-left text-[11px] text-[#52525B] space-y-2">
+            <span className="font-semibold flex items-center gap-1.5 text-[#9A7B4F]">
               <ShieldAlert className="w-3.5 h-3.5" /> Quick Access Credentials:
             </span>
             <div className="flex gap-1.5 flex-wrap font-mono text-[10px]">
@@ -285,18 +271,18 @@ export function AdminView() {
                   setAdminPassword('passsikk123@abc@123');
                   adminLogin('sikk123@abc@123', 'passsikk123@abc@123');
                 }}
-                className="px-2.5 py-1 rounded-lg bg-white border border-[#D09009]/40 text-[#D09009] hover:bg-[#FEF8E8] transition font-bold"
+                className="px-2.5 py-1.5 rounded-[8px] bg-white border border-[rgba(28,27,25,0.12)] text-[#0F4C81] hover:bg-[#EFF4F8] transition font-semibold cursor-pointer"
               >
                 1-Click Sign In (sikk123@abc@123 / passsikk123@abc@123)
               </button>
             </div>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-1">
             <button
               type="button"
               onClick={() => setCurrentView('landing')}
-              className="text-xs text-[#8C7A6B] hover:text-[#3C3024]"
+              className="text-xs text-[#52525B] hover:text-[#18181B] cursor-pointer"
             >
               ← Return to Main Website
             </button>
@@ -306,408 +292,9 @@ export function AdminView() {
     );
   }
 
-  // --- Real-time Live Metrics Calculations ---
+  // Operational action queues
   const pendingDeposits = deposits.filter((d) => d.status === 'pending');
-  const approvedDeposits = deposits.filter((d) => d.status === 'approved');
-  const rejectedDeposits = deposits.filter((d) => d.status === 'rejected');
-  const actualDepositSum = approvedDeposits.reduce((s, d) => s + (d.amount || 0), 0);
-  const pendingDepositSum = pendingDeposits.reduce((s, d) => s + (d.amount || 0), 0);
-  const canceledDepositsSum = rejectedDeposits.reduce((s, d) => s + (d.amount || 0), 0);
-
   const pendingWithdrawals = withdrawals.filter((w) => w.status === 'pending');
-  const approvedWithdrawals = withdrawals.filter((w) => w.status === 'approved');
-  const rejectedWithdrawals = withdrawals.filter((w) => w.status === 'rejected');
-  const actualWithdrawSum = approvedWithdrawals.reduce((s, w) => s + (w.amount || 0), 0);
-  const pendingWithdrawSum = pendingWithdrawals.reduce((s, w) => s + (w.amount || 0), 0);
-  const rejectedWithdrawSum = rejectedWithdrawals.reduce((s, w) => s + (w.amount || 0), 0);
-
-  // Today time boundaries for day-specific calculations
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todayTimestamp = todayStart.getTime();
-
-  const isDateToday = (dateStr?: string) => {
-    if (!dateStr) return false;
-    const t = new Date(dateStr).getTime();
-    return !isNaN(t) && t >= todayTimestamp;
-  };
-
-  const isReferredUser = (ref?: string) => {
-    if (!ref) return false;
-    const clean = ref.trim().toLowerCase();
-    return (
-      clean !== '' &&
-      clean !== 'direct' &&
-      clean !== 'direct user' &&
-      clean !== 'direct registration' &&
-      clean !== 'none' &&
-      clean !== 'direct-user'
-    );
-  };
-
-  // 1. Total Users
-  const totalUsersCount = users.length;
-
-  // 2. Total Invested across all user plan purchases
-  const totalInvestSum = userPlans.reduce((s, p) => s + (p.price || 0), 0);
-
-  // 3. Unique Investment Users
-  const uniqueInvestmentUsersCount = new Set(userPlans.map((p) => p.userId)).size;
-
-  // 4. Users joined today
-  const todayJoinCount = users.filter((u) => isDateToday(u.createdAt)).length;
-
-  // 5. Plans activated today
-  const todayInvestCount = userPlans.filter((p) => isDateToday(p.startDate)).length;
-
-  // 6. Capital invested today
-  const todayInvestedAmount = userPlans
-    .filter((p) => isDateToday(p.startDate))
-    .reduce((s, p) => s + (p.price || 0), 0);
-
-  // 7. Withdrawals disbursed today
-  const todayWithdrawAmount = withdrawals
-    .filter((w) => w.status === 'approved' && isDateToday(w.createdAt))
-    .reduce((s, w) => s + (w.amount || 0), 0);
-
-  // 8. Today profit: Today approved deposits - (today approved withdrawals + today ROI/commission distributed)
-  const todayApprovedDepositAmount = deposits
-    .filter((d) => d.status === 'approved' && isDateToday(d.createdAt))
-    .reduce((s, d) => s + (d.amount || 0), 0);
-
-  const todayDistributedYield = transactions
-    .filter((tx) => (tx.type === 'profit' || tx.type === 'commission') && isDateToday(tx.createdAt))
-    .reduce((s, tx) => s + (tx.amount || 0), 0);
-
-  const todayProfit = todayApprovedDepositAmount - (todayWithdrawAmount + todayDistributedYield);
-
-  // 9. Total active packages running
-  const totalRunningPackages = userPlans.filter((p) => p.status === 'active').length;
-
-  // 10. Referrals
-  const totalReferralsCount = users.filter((u) => isReferredUser(u.referralBy)).length;
-
-  // 11. Active referrals
-  const activeReferralsCount = users.filter((u) => {
-    if (!isReferredUser(u.referralBy)) return false;
-    return (u.balance || 0) > 0 || (u.totalDeposit || 0) > 0 || userPlans.some((p) => p.userId === u.id);
-  }).length;
-
-  // 12. Total referral commissions paid
-  const totalCommissionFromTx = transactions
-    .filter((tx) => tx.type === 'commission')
-    .reduce((s, tx) => s + (tx.amount || 0), 0);
-  const totalCommissionFromUsers = users.reduce((s, u) => s + (u.teamCommission || 0), 0);
-  const totalReferralCommission = Math.max(totalCommissionFromTx, totalCommissionFromUsers);
-
-  // 13. Total deposits from referred users
-  const referredUserIds = new Set(users.filter((u) => isReferredUser(u.referralBy)).map((u) => u.id));
-  const referredUsernames = new Set(users.filter((u) => isReferredUser(u.referralBy)).map((u) => u.username.toLowerCase()));
-  const totalReferralDeposits = deposits
-    .filter((d) => d.status === 'approved' && (referredUserIds.has(d.userId) || (d.username && referredUsernames.has(d.username.toLowerCase()))))
-    .reduce((s, d) => s + (d.amount || 0), 0);
-
-  // 14. Active members
-  const activeMembersCount = users.filter((u) => {
-    return (u.balance || 0) > 0 || (u.totalDeposit || 0) > 0 || userPlans.some((p) => p.userId === u.id);
-  }).length;
-
-  // Live real metrics calculated directly from database records
-  const statCards: Array<{
-    id: string;
-    title: string;
-    value: string;
-    tabTarget: AdminTab;
-    category: string;
-    icon: any;
-    description: string;
-    formula?: string;
-    actionLabel: string;
-    stripeColor: string;
-    iconBg: string;
-    iconColor: string;
-  }> = [
-    {
-      id: 'c1',
-      title: 'Total Users',
-      value: totalUsersCount.toLocaleString(),
-      tabTarget: 'USERS',
-      category: 'Investor Base',
-      icon: Users,
-      description: 'Total registered user accounts across regular investors, VIPs, and affiliate partners.',
-      formula: 'Live Registered Users count in database',
-      actionLabel: 'Manage All Users',
-      stripeColor: 'from-pink-500 to-purple-500',
-      iconBg: 'bg-pink-500/15',
-      iconColor: 'text-pink-400',
-    },
-    {
-      id: 'c2',
-      title: 'Deposit Request',
-      value: `Rs${pendingDepositSum.toLocaleString()}`,
-      tabTarget: 'DEPOSITS',
-      category: 'Cash Inflow',
-      icon: Receipt,
-      description: 'Pending investor deposit slip proofs awaiting admin verification.',
-      formula: 'Sum of Deposits with status = "pending"',
-      actionLabel: 'Verify Deposits',
-      stripeColor: 'from-pink-500 to-rose-500',
-      iconBg: 'bg-pink-500/15',
-      iconColor: 'text-pink-400',
-    },
-    {
-      id: 'c3',
-      title: 'Withdraw Request Count',
-      value: pendingWithdrawals.length.toLocaleString(),
-      tabTarget: 'WITHDRAWALS',
-      category: 'Payout Queue',
-      icon: ArrowUpRight,
-      description: 'Total investor withdrawal payout requests in queue.',
-      formula: 'Count of Withdrawals with status = "pending"',
-      actionLabel: 'Process Withdrawals',
-      stripeColor: 'from-pink-500 to-purple-500',
-      iconBg: 'bg-pink-500/15',
-      iconColor: 'text-pink-400',
-    },
-    {
-      id: 'c4',
-      title: 'Withdraw Request Amount',
-      value: `Rs${pendingWithdrawSum.toLocaleString()}`,
-      tabTarget: 'WITHDRAWALS',
-      category: 'Payout Queue',
-      icon: CreditCard,
-      description: 'Total pending withdrawal balance requested by investors.',
-      formula: 'Sum of Withdrawals with status = "pending"',
-      actionLabel: 'Review Payouts',
-      stripeColor: 'from-purple-500 to-indigo-500',
-      iconBg: 'bg-purple-500/15',
-      iconColor: 'text-purple-400',
-    },
-    {
-      id: 'c5',
-      title: 'Total Invest',
-      value: `Rs${totalInvestSum.toLocaleString()}`,
-      tabTarget: 'PACKAGES',
-      category: 'Investment Capital',
-      icon: DollarSign,
-      description: 'Total cumulative capital invested into platform trading tiers.',
-      formula: 'Sum of all active plan purchases in database',
-      actionLabel: 'View Investments',
-      stripeColor: 'from-purple-500 to-pink-500',
-      iconBg: 'bg-pink-500/15',
-      iconColor: 'text-pink-400',
-    },
-    {
-      id: 'c6',
-      title: 'Total Withdraw',
-      value: `Rs${actualWithdrawSum.toLocaleString()}`,
-      tabTarget: 'WITHDRAWALS',
-      category: 'Payout Disbursals',
-      icon: ArrowUpRight,
-      description: 'Total lifetime withdrawal payouts dispatched to investors.',
-      formula: 'Sum of all approved withdrawal transactions',
-      actionLabel: 'Audit Payouts',
-      stripeColor: 'from-purple-500 to-pink-500',
-      iconBg: 'bg-purple-500/15',
-      iconColor: 'text-purple-400',
-    },
-    {
-      id: 'c7',
-      title: 'Total Investment Users',
-      value: uniqueInvestmentUsersCount.toLocaleString(),
-      tabTarget: 'USERS',
-      category: 'Investor Base',
-      icon: UserCheck,
-      description: 'Investors holding active plan contracts yielding ROI.',
-      formula: 'Count of unique users with at least 1 investment plan',
-      actionLabel: 'Filter Active Investors',
-      stripeColor: 'from-purple-500 to-pink-500',
-      iconBg: 'bg-purple-500/15',
-      iconColor: 'text-purple-400',
-    },
-    {
-      id: 'c8',
-      title: 'Today Join User',
-      value: todayJoinCount.toLocaleString(),
-      tabTarget: 'USERS',
-      category: 'Growth & Signups',
-      icon: Users,
-      description: 'New investor accounts registered today.',
-      formula: 'Count of users created today',
-      actionLabel: 'Inspect New Users',
-      stripeColor: 'from-purple-500 to-pink-500',
-      iconBg: 'bg-pink-500/15',
-      iconColor: 'text-pink-400',
-    },
-    {
-      id: 'c9',
-      title: 'Today Invest Count',
-      value: todayInvestCount.toLocaleString(),
-      tabTarget: 'PACKAGES',
-      category: 'Investment Plans',
-      icon: Sparkles,
-      description: 'New plan contracts activated today.',
-      formula: 'Count of user plans activated today',
-      actionLabel: 'View Active Plans',
-      stripeColor: 'from-pink-500 to-purple-500',
-      iconBg: 'bg-pink-500/15',
-      iconColor: 'text-pink-400',
-    },
-    {
-      id: 'c10',
-      title: "Today's Invested",
-      value: `Rs${todayInvestedAmount.toLocaleString()}`,
-      tabTarget: 'PACKAGES',
-      category: 'Investment Capital',
-      icon: Coins,
-      description: 'Capital invested in plans today.',
-      formula: 'Sum of plan purchase prices today',
-      actionLabel: 'Inspect Today Capital',
-      stripeColor: 'from-purple-500 to-pink-500',
-      iconBg: 'bg-pink-500/15',
-      iconColor: 'text-pink-400',
-    },
-    {
-      id: 'c11',
-      title: "Today's Withdraw Amount",
-      value: `Rs${todayWithdrawAmount.toLocaleString()}`,
-      tabTarget: 'WITHDRAWALS',
-      category: 'Payout Queue',
-      icon: ArrowDownLeft,
-      description: 'Withdrawals disbursed to investors today.',
-      formula: 'Sum of approved withdrawals processed today',
-      actionLabel: 'Audit Today Disbursals',
-      stripeColor: 'from-purple-500 to-pink-500',
-      iconBg: 'bg-purple-500/15',
-      iconColor: 'text-purple-400',
-    },
-    {
-      id: 'c12',
-      title: 'Today Profit',
-      value: `Rs ${todayProfit.toLocaleString()}`,
-      tabTarget: 'TRANSACTIONS',
-      category: 'Financial Yield',
-      icon: TrendingUp,
-      description: 'Calculated daily net trading return across all active investor pools.',
-      formula: 'Approved Deposits Today - (Disbursed Withdrawals + Profit Yield Today)',
-      actionLabel: 'View Ledger',
-      stripeColor: 'from-emerald-500 to-teal-500',
-      iconBg: 'bg-emerald-500/15',
-      iconColor: 'text-emerald-400',
-    },
-    {
-      id: 'c13',
-      title: 'Total Running Packages',
-      value: totalRunningPackages.toLocaleString(),
-      tabTarget: 'PACKAGES',
-      category: 'Investment Plans',
-      icon: Package,
-      description: 'Active financial contracts currently yielding daily ROI payouts.',
-      formula: 'Count of active user package contracts',
-      actionLabel: 'View Running Packages',
-      stripeColor: 'from-sky-500 to-blue-500',
-      iconBg: 'bg-sky-500/15',
-      iconColor: 'text-sky-400',
-    },
-    {
-      id: 'c14',
-      title: 'Total Referrals',
-      value: totalReferralsCount.toLocaleString(),
-      tabTarget: 'USERS',
-      category: 'Affiliate Network',
-      icon: Users,
-      description: 'Total investor invitations linked through multi-tier referral codes.',
-      formula: 'Count of users with referred parent',
-      actionLabel: 'View Referral Trees',
-      stripeColor: 'from-sky-500 to-indigo-500',
-      iconBg: 'bg-sky-500/15',
-      iconColor: 'text-sky-400',
-    },
-    {
-      id: 'c15',
-      title: 'Active Referrals',
-      value: activeReferralsCount.toLocaleString(),
-      tabTarget: 'USERS',
-      category: 'Affiliate Network',
-      icon: UserCheck,
-      description: 'Referred investors who have funded active wallets or invested in plans.',
-      formula: 'Referred users with balance > 0 or active plans',
-      actionLabel: 'Inspect Referrers',
-      stripeColor: 'from-sky-500 to-indigo-500',
-      iconBg: 'bg-sky-500/15',
-      iconColor: 'text-sky-400',
-    },
-    {
-      id: 'c16',
-      title: 'Referral Commission',
-      value: `Rs ${totalReferralCommission.toLocaleString()}`,
-      tabTarget: 'TRANSACTIONS',
-      category: 'Affiliate Network',
-      icon: Award,
-      description: 'Cumulative commission bonuses credited to affiliate sponsors.',
-      formula: 'Sum of referral commissions paid',
-      actionLabel: 'Commission Ledger',
-      stripeColor: 'from-amber-500 to-yellow-500',
-      iconBg: 'bg-amber-500/15',
-      iconColor: 'text-amber-400',
-    },
-    {
-      id: 'c17',
-      title: 'Referral Deposits',
-      value: `Rs ${totalReferralDeposits.toLocaleString()}`,
-      tabTarget: 'TRANSACTIONS',
-      category: 'Affiliate Network',
-      icon: Receipt,
-      description: 'Total deposit capital generated directly by affiliate referrals.',
-      formula: 'Sum of deposits initiated by referred investors',
-      actionLabel: 'Audit Referral Deposits',
-      stripeColor: 'from-amber-500 to-orange-500',
-      iconBg: 'bg-amber-500/15',
-      iconColor: 'text-amber-400',
-    },
-    {
-      id: 'c18',
-      title: 'Canceled Deposits',
-      value: `Rs ${canceledDepositsSum.toLocaleString()}`,
-      tabTarget: 'DEPOSITS',
-      category: 'Security & Audit',
-      icon: XCircle,
-      description: 'Total value of deposit requests rejected due to invalid slips.',
-      formula: 'Sum of deposits with status = "rejected"',
-      actionLabel: 'Audit Rejected Deposits',
-      stripeColor: 'from-rose-500 to-red-600',
-      iconBg: 'bg-rose-500/15',
-      iconColor: 'text-rose-400',
-    },
-    {
-      id: 'c19',
-      title: 'Rejected Withdraw',
-      value: `Rs ${rejectedWithdrawSum.toLocaleString()}`,
-      tabTarget: 'WITHDRAWALS',
-      category: 'Security & Audit',
-      icon: AlertCircle,
-      description: 'Total value of withdrawal requests rejected and refunded.',
-      formula: 'Sum of withdrawals with status = "rejected"',
-      actionLabel: 'Audit Rejected Payouts',
-      stripeColor: 'from-rose-500 to-red-600',
-      iconBg: 'bg-rose-500/15',
-      iconColor: 'text-rose-400',
-    },
-    {
-      id: 'c20',
-      title: 'Active Members',
-      value: activeMembersCount.toLocaleString(),
-      tabTarget: 'USERS',
-      category: 'Investor Base',
-      icon: UserCheck,
-      description: 'Investors currently holding non-zero wallet balances or active plans.',
-      formula: 'Users where Balance > 0 OR ActivePlans > 0',
-      actionLabel: 'Manage Active Members',
-      stripeColor: 'from-amber-500 to-yellow-500',
-      iconBg: 'bg-amber-500/15',
-      iconColor: 'text-amber-400',
-    },
-  ];
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -783,7 +370,6 @@ export function AdminView() {
               { id: 'CURRENCY_ACCOUNTS' as AdminTab, label: 'Banks', icon: CreditCard },
               { id: 'SETTINGS' as AdminTab, label: 'Settings', icon: Sliders },
               { id: 'PACKAGES' as AdminTab, label: 'Packages', icon: Package },
-              { id: 'TASKS' as AdminTab, label: 'Tasks', icon: Award },
               { id: 'WITHDRAW_SLABS' as AdminTab, label: 'Slabs', icon: Layers },
               { id: 'EXPENSES' as AdminTab, label: 'Expenses', icon: DollarSign },
               { id: 'MEMBERS' as AdminTab, label: 'Staff', icon: ShieldCheck },
@@ -881,70 +467,21 @@ export function AdminView() {
                 </div>
               </div>
 
-              {/* 3-COLUMN METRICS GRID (Exact structure as screenshot) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                {statCards.map((card) => {
-                  const CardIcon = card.icon;
-                  return (
-                    <div
-                      key={card.id}
-                      onClick={() => {
-                        setCurrentTab(card.tabTarget);
-                        showToast(`Opened ${card.title} (${card.tabTarget})`, 'info');
-                      }}
-                      className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl border transition-all duration-200 cursor-pointer p-5 flex items-center gap-4 active:scale-[0.98] ${
-                        isLight
-                          ? 'bg-white hover:bg-slate-50 border-slate-200/80 shadow-sm hover:shadow-md'
-                          : 'bg-[#101622] hover:bg-[#141C2B] border-[#212A3A] shadow-lg shadow-black/20 hover:border-[#D6B36A]/40'
-                      }`}
-                    >
-                      {/* Left Accent Gradient Stripe */}
-                      <div className={`absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b ${card.stripeColor}`} />
-
-                      {/* Left Icon in Soft Pastel Container */}
-                      <div className={`w-12 h-12 rounded-2xl ${card.iconBg} ${card.iconColor} flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-inner`}>
-                        <CardIcon className="w-6 h-6" />
-                      </div>
-
-                      {/* Middle: Big Value & Subtitle */}
-                      <div className="flex-1 min-w-0">
-                        <div className={`text-2xl sm:text-3xl font-black font-sans tracking-tight truncate ${
-                          isLight ? 'text-slate-900' : 'text-[#F4F1EA]'
-                        }`}>
-                          {card.value}
-                        </div>
-                        <div className={`text-xs sm:text-sm font-semibold truncate mt-0.5 ${
-                          isLight ? 'text-slate-500' : 'text-[#8A96A6]'
-                        }`}>
-                          {card.title}
-                        </div>
-                      </div>
-
-                      {/* Hover Arrow Indicator */}
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity pr-1 text-[#D6B36A]">
-                        <ChevronRight className="w-4 h-4" />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Quick Operational Shortcuts */}
+              {/* Automated Framework & Quick Operational Shortcuts */}
               <div className="p-4 rounded-2xl bg-white border border-[#EADCC9] flex flex-wrap items-center justify-between gap-3 shadow-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentTab('WEAK_PASSWORDS');
-                    showToast('Opening Security & Infrastructure Audit', 'info');
-                  }}
-                  className="flex items-center gap-2 hover:opacity-80 transition cursor-pointer text-left"
-                >
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-2.5 h-2.5 rounded-full ${settings.autoProfitEnabled !== false ? 'bg-emerald-500 animate-ping' : 'bg-amber-500'}`} />
                   <span className="text-xs font-semibold text-[#3C3024]">
-                    Cloud Infrastructure Active ({users.length} Users Registered)
+                    Automated 24h ROI Framework: {settings.autoProfitEnabled !== false ? 'Active' : 'Paused'}
                   </span>
-                  <span className="text-[10px] text-[#8C7A6B] underline">Audit Security</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentTab('WEAK_PASSWORDS')}
+                    className="text-[10px] text-[#8C7A6B] underline cursor-pointer ml-1"
+                  >
+                    Audit Security
+                  </button>
+                </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
@@ -963,30 +500,21 @@ export function AdminView() {
                   </button>
                   <button
                     onClick={() => {
-                      setCurrentTab('DEPOSITS');
-                      showToast('Opening Deposits Management', 'info');
+                      setCurrentTab('USERS');
+                      showToast('Opening Investor Controls & Withdraw Locks', 'info');
                     }}
                     className="px-3 py-1.5 rounded-lg bg-[#FCF8F2] border border-[#EADCC9] text-xs font-bold text-[#3C3024] hover:border-[#D09009] hover:bg-white transition active:scale-95"
                   >
-                    Verify Deposits ({pendingDeposits.length})
-                  </button>
-                  <button
-                    onClick={() => {
-                      setCurrentTab('WITHDRAWALS');
-                      showToast('Opening Withdrawals Disbursals', 'info');
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#FCF8F2] border border-[#EADCC9] text-xs font-bold text-[#3C3024] hover:border-[#D09009] hover:bg-white transition active:scale-95"
-                  >
-                    Review Withdrawals ({pendingWithdrawals.length})
+                    Manage Users &amp; Withdraw Locks
                   </button>
                   <button
                     onClick={() => {
                       setCurrentTab('CURRENCY_ACCOUNTS');
-                      showToast('Opening Bank Accounts Settings', 'info');
+                      showToast('Opening Gateways & Method Logos', 'info');
                     }}
                     className="px-3 py-1.5 rounded-lg bg-[#FCF8F2] border border-[#EADCC9] text-xs font-bold text-[#3C3024] hover:border-[#D09009] hover:bg-white transition active:scale-95"
                   >
-                    Bank Accounts
+                    Method Logos &amp; Banks
                   </button>
                 </div>
               </div>
@@ -1099,7 +627,7 @@ export function AdminView() {
                           className="p-3 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] flex items-center justify-between text-xs"
                         >
                           <div>
-                            <div className="font-bold text-[#3C3024]">{wd.accountTitle}</div>
+                            <div className="font-bold text-[#3C3024]">{wd.accountName}</div>
                             <span className="text-[10px] text-[#8C7A6B] font-mono">
                               {wd.gateway} • {wd.accountNumber}
                             </span>
@@ -1201,7 +729,7 @@ export function AdminView() {
                     </div>
                   </div>
 
-                  {/* Logo Upload */}
+                  {/* Brand Logo Upload */}
                   <div>
                     <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Upload Brand Logo</label>
                     <input
@@ -1212,6 +740,39 @@ export function AdminView() {
                     />
                   </div>
                 </div>
+
+                {/* Automated Framework Engine Controls */}
+                <div className="p-6 rounded-2xl bg-white border border-[#EADCC9] space-y-3 shadow-xs">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#3C3024]">
+                        Automated ROI Framework
+                      </h3>
+                      <p className="text-[11px] text-[#8C7A6B]">
+                        Automatically calculates and credits 24-hour daily plan earnings to user wallets without manual task claiming.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditSettings({
+                          ...editSettings,
+                          autoProfitEnabled: editSettings.autoProfitEnabled === false ? true : false,
+                        })
+                      }
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                        editSettings.autoProfitEnabled !== false
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {editSettings.autoProfitEnabled !== false ? 'Automated: ON' : 'Automated: OFF'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Payment Method Media Logos Box (Deposit & Withdraw) */}
+                <PaymentMethodLogosMediaBox />
 
                 {/* Platform Theme & Palette Manager */}
                 <div className="p-6 rounded-2xl bg-white border border-[#EADCC9] space-y-4">
@@ -1448,11 +1009,6 @@ export function AdminView() {
           {/* TAB 6: CATEGORIES                                                         */}
           {/* ========================================================================= */}
           {currentTab === 'CATEGORIES' && <PackageCategoriesTab />}
-
-          {/* ========================================================================= */}
-          {/* TAB 7: TASKS / REWARDS                                                    */}
-          {/* ========================================================================= */}
-          {currentTab === 'TASKS' && <TaskRewardsTab />}
 
           {/* ========================================================================= */}
           {/* TAB 8: WEEKLY SALARY                                                      */}
@@ -1728,7 +1284,7 @@ export function AdminView() {
                     <div className="bg-[#161B22] p-2.5 rounded-lg border border-[#212730] space-y-1.5 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="text-[#7F8792]">Beneficiary:</span>
-                        <span className="font-semibold text-[#F4F1EA]">{wd.accountTitle}</span>
+                        <span className="font-semibold text-[#F4F1EA]">{wd.accountName}</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-[#7F8792]">Gateway & No:</span>
@@ -1737,7 +1293,7 @@ export function AdminView() {
                       <div className="flex items-center justify-between pt-1 border-t border-[#212730]">
                         <span className="text-[#7F8792]">Net Payout:</span>
                         <span className="font-mono font-bold text-emerald-400 text-sm">
-                          Rs {((wd.netAmount || wd.amount) || wd.amount).toLocaleString()}
+                          Rs {wd.amount.toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -1789,7 +1345,7 @@ export function AdminView() {
                             <span className="text-[10px] text-[#636C78] font-mono">{wd.id}</span>
                           </td>
                           <td className="px-4 py-3.5">
-                            <span className="font-semibold text-[#F4F1EA] block">{wd.accountTitle}</span>
+                            <span className="font-semibold text-[#F4F1EA] block">{wd.accountName}</span>
                             <span className="text-[10px] text-[#D6B36A] font-mono">
                               {wd.gateway} • {wd.accountNumber}
                             </span>
@@ -1798,7 +1354,7 @@ export function AdminView() {
                             Rs {wd.amount.toLocaleString()}
                           </td>
                           <td className="px-4 py-3.5 font-mono font-bold text-emerald-400 text-xs">
-                            Rs {((wd.netAmount || wd.amount) || wd.amount).toLocaleString()}
+                            Rs {wd.amount.toLocaleString()}
                           </td>
                           <td className="px-4 py-3.5">
                             <span
@@ -1888,20 +1444,31 @@ export function AdminView() {
                       key={usr.id}
                       className="p-4 rounded-xl bg-[#11151A] border border-[#252B33] space-y-3"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <div>
                           <span className="font-bold text-[#F4F1EA] text-sm block">{usr.username}</span>
                           <span className="text-[10px] text-[#636C78] font-mono">{usr.id}</span>
                         </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            usr.status === 'active'
-                              ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40'
-                              : 'bg-rose-950/60 text-rose-400 border border-rose-800/40'
-                          }`}
-                        >
-                          {usr.status}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              usr.withdrawLocked
+                                ? 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
+                                : 'bg-sky-950/60 text-sky-300 border border-sky-800/40'
+                            }`}
+                          >
+                            {usr.withdrawLocked ? 'Withdraw Locked' : 'Withdraw Open'}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              usr.status === 'active'
+                                ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40'
+                                : 'bg-rose-950/60 text-rose-400 border border-rose-800/40'
+                            }`}
+                          >
+                            {usr.status}
+                          </span>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs bg-[#161B22] p-2.5 rounded-lg border border-[#212730]">
@@ -1921,6 +1488,18 @@ export function AdminView() {
                         </span>
 
                         <div className="flex items-center gap-2 flex-wrap">
+                          <button
+                            onClick={() => adminToggleUserWithdrawLock(usr.id)}
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1 active:scale-95 transition ${
+                              usr.withdrawLocked
+                                ? 'bg-emerald-950/50 text-emerald-300 border-emerald-700/60 hover:bg-emerald-900/60'
+                                : 'bg-amber-950/50 text-amber-300 border-amber-700/60 hover:bg-amber-900/60'
+                            }`}
+                            title={usr.withdrawLocked ? 'Unlock user withdrawals' : 'Lock user withdrawals'}
+                          >
+                            {usr.withdrawLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                            <span>{usr.withdrawLocked ? 'Unlock Withdraw' : 'Lock Withdraw'}</span>
+                          </button>
                           <button
                             onClick={() => adminLoginAsUser(usr.id)}
                             className="px-2.5 py-1.5 rounded-lg bg-[#252014] hover:bg-[#342B1A] text-[#D6B36A] border border-[#D6B36A]/40 text-xs font-bold flex items-center gap-1 active:scale-95 transition"
@@ -2003,17 +1582,40 @@ export function AdminView() {
                               {usr.referralBy || 'Direct'}
                             </td>
                             <td className="px-4 py-3.5">
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                  usr.status === 'active'
-                                    ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40'
-                                    : 'bg-rose-950/60 text-rose-400 border border-rose-800/40'
-                                }`}
-                              >
-                                {usr.status}
-                              </span>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                    usr.status === 'active'
+                                      ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40'
+                                      : 'bg-rose-950/60 text-rose-400 border border-rose-800/40'
+                                  }`}
+                                >
+                                  {usr.status}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                    usr.withdrawLocked
+                                      ? 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
+                                      : 'bg-sky-950/60 text-sky-300 border border-sky-800/40'
+                                  }`}
+                                >
+                                  {usr.withdrawLocked ? 'WD Locked' : 'WD Open'}
+                                </span>
+                              </div>
                             </td>
-                            <td className="px-4 py-3.5 text-right space-x-2">
+                            <td className="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                              <button
+                                onClick={() => adminToggleUserWithdrawLock(usr.id)}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition inline-flex items-center gap-1 ${
+                                  usr.withdrawLocked
+                                    ? 'bg-emerald-950/50 text-emerald-300 border-emerald-700/60 hover:bg-emerald-900/60'
+                                    : 'bg-amber-950/50 text-amber-300 border-amber-700/60 hover:bg-amber-900/60'
+                                }`}
+                                title={usr.withdrawLocked ? 'Unlock user withdrawals' : 'Lock user withdrawals'}
+                              >
+                                {usr.withdrawLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                                <span>{usr.withdrawLocked ? 'Unlock WD' : 'Lock WD'}</span>
+                              </button>
                               <button
                                 onClick={() => adminLoginAsUser(usr.id)}
                                 className="px-2.5 py-1.5 rounded-lg bg-[#252014] hover:bg-[#342B1A] text-[#D6B36A] border border-[#D6B36A]/40 text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-sm"
@@ -2365,7 +1967,7 @@ export function AdminView() {
               <input
                 type="text"
                 autoFocus
-                placeholder="Search any user, transaction ID, bank account, or task..."
+                placeholder="Search any user, transaction ID, or bank account..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
@@ -2602,83 +2204,7 @@ export function AdminView() {
         </div>
       )}
 
-      {/* METRIC DETAIL INSPECTOR MODAL */}
-      {selectedMetricModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-[#11151A] border border-[#252B33] rounded-3xl p-6 space-y-5 shadow-2xl shadow-black relative overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#252B33] pb-3">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#161B22] border border-[#2B3545] text-[#D6B36A] text-[10px] font-mono font-bold uppercase">
-                  {selectedMetricModal.category}
-                </span>
-                <span className="text-xs text-[#7F8792] font-mono">
-                  ID: {selectedMetricModal.id}
-                </span>
-              </div>
-              <button
-                onClick={() => setSelectedMetricModal(null)}
-                className="w-7 h-7 rounded-full bg-[#161B22] hover:bg-[#1E2530] text-[#9EA7B4] hover:text-[#F4F1EA] flex items-center justify-center transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className={`p-4 rounded-2xl border ${selectedMetricModal.bg} ${selectedMetricModal.border} space-y-1`}>
-              <div className="text-xs font-medium text-white/70">
-                {selectedMetricModal.title}
-              </div>
-              <div className={`text-2xl sm:text-3xl font-bold font-mono ${selectedMetricModal.textColor}`}>
-                {selectedMetricModal.value}
-              </div>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="text-[10px] uppercase font-bold text-[#7F8792] block mb-1">
-                  Operational Description
-                </label>
-                <p className="text-[#F4F1EA] leading-relaxed bg-[#161B22] p-3 rounded-xl border border-[#252B33]">
-                  {selectedMetricModal.description}
-                </p>
-              </div>
-
-              {selectedMetricModal.formula && (
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7F8792] block mb-1">
-                    Calculation Logic & Origin
-                  </label>
-                  <p className="text-[#D6B36A] font-mono text-[11px] bg-[#0E1116] p-2.5 rounded-xl border border-[#1F2630]">
-                    {selectedMetricModal.formula}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="pt-2 flex flex-col sm:flex-row items-center gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => setSelectedMetricModal(null)}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#161B22] hover:bg-[#1E2530] text-xs font-bold text-[#7F8792] hover:text-[#F4F1EA] transition"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const target = selectedMetricModal.tabTarget;
-                  setSelectedMetricModal(null);
-                  setCurrentTab(target);
-                  showToast(`Navigated to ${selectedMetricModal.actionLabel}`, 'info');
-                }}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#D6B36A] hover:bg-[#E5C783] text-[#0B0D10] font-bold text-xs shadow-lg shadow-amber-950/40 flex items-center justify-center gap-2 transition active:scale-95"
-              >
-                <span>{selectedMetricModal.actionLabel}</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* METRIC DETAIL INSPECTOR MODAL REMOVED */}
 
       {/* Login As User Quick Impersonation Selector Modal */}
       {showLoginAsModal && (

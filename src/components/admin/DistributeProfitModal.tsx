@@ -32,13 +32,8 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
   if (!isOpen) return null;
 
   const activePlans = userPlans.filter((p) => p.status === 'active');
-  const estimatedPayout = activePlans.length > 0 
-    ? activePlans.reduce((sum, p) => sum + p.dailyEarning, 0)
-    : 43250; // realistic baseline demo volume
-
-  const totalEligibleUsers = activePlans.length > 0 
-    ? new Set(activePlans.map((p) => p.userId)).size 
-    : 327;
+  const estimatedPayout = activePlans.reduce((sum, p) => sum + p.dailyEarning, 0);
+  const totalEligibleUsers = new Set(activePlans.map((p) => p.userId)).size;
 
   const handleExecute = () => {
     setIsProcessing(true);
@@ -187,7 +182,7 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
               <button
                 type="button"
                 onClick={handleExecute}
-                disabled={isProcessing}
+                disabled={isProcessing || activePlans.length === 0}
                 className="flex-2 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50 transition"
               >
                 {isProcessing ? (

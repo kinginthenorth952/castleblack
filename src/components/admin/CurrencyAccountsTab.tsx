@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { CurrencyAccount } from '../../types';
+import { PaymentMethodLogosMediaBox } from './PaymentMethodLogosMediaBox';
 
 export const CurrencyAccountsTab: React.FC = () => {
   const { 
@@ -182,6 +183,9 @@ export const CurrencyAccountsTab: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Payment Method Media Logos Box (Deposit & Withdraw) */}
+      <PaymentMethodLogosMediaBox />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#11151A] p-3.5 rounded-xl border border-[#252B33]">
@@ -505,7 +509,7 @@ export const CurrencyAccountsTab: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. SIKKA POULTRY FARM OFFICIAL"
+                  placeholder="e.g. HILALROZGAR OFFICIAL"
                   value={accountTitle}
                   onChange={(e) => setAccountTitle(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"

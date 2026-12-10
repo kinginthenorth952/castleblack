@@ -11,7 +11,7 @@ export function PrimeInvestLogo({
 }) {
   const sizeMap = {
     sm: 'w-9 h-9',
-    md: 'w-12 h-12',
+    md: 'w-11 h-11',
     lg: 'w-16 h-16',
     xl: 'w-20 h-20',
   };
@@ -21,8 +21,9 @@ export function PrimeInvestLogo({
       <div className={`relative flex items-center justify-center shrink-0 ${sizeMap[size]} ${className}`}>
         <img 
           src={customLogoUrl} 
-          alt="Sikka Poultry Farm Logo" 
-          className="w-full h-full object-contain rounded-full drop-shadow-md"
+          alt="HilalRozgar Logo" 
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-contain rounded-full"
           onError={(e) => {
             (e.currentTarget as HTMLElement).style.display = 'none';
           }}
@@ -33,99 +34,89 @@ export function PrimeInvestLogo({
 
   return (
     <div className={`relative flex items-center justify-center shrink-0 ${sizeMap[size]} ${className}`}>
-      {/* Sikka Poultry Farm Circular Shield Emblem from Screenshot */}
-      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-sm">
+      <svg viewBox="0 0 100 100" className="w-full h-full">
         <defs>
-          <linearGradient id="nsGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FDE68A" />
-            <stop offset="30%" stopColor="#F5BE27" />
-            <stop offset="70%" stopColor="#D09009" />
-            <stop offset="100%" stopColor="#B47304" />
+          <linearGradient id="spfNavyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#0B3C6D" />
+            <stop offset="100%" stopColor="#082D52" />
           </linearGradient>
-          <linearGradient id="nsShieldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#2A241D" />
-            <stop offset="100%" stopColor="#14110E" />
+          <linearGradient id="spfBronzeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#E6B24C" />
+            <stop offset="50%" stopColor="#D99B26" />
+            <stop offset="100%" stopColor="#B8801A" />
           </linearGradient>
-          <radialGradient id="nsCenterGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="65%" stopColor="#FFFDF9" />
-            <stop offset="100%" stopColor="#F7EEDD" />
-          </radialGradient>
         </defs>
 
-        {/* Outer Circular Badge */}
-        <circle cx="50" cy="50" r="48" fill="url(#nsCenterGlow)" stroke="url(#nsGoldGrad)" strokeWidth="3" />
-        <circle cx="50" cy="50" r="44" fill="none" stroke="#ECCB8D" strokeWidth="0.8" opacity="0.6" />
+        {/* Outer Circular Medallion */}
+        <circle cx="50" cy="50" r="47" fill="#FFFFFF" stroke="url(#spfBronzeGrad)" strokeWidth="2.5" />
+        <circle cx="50" cy="50" r="42" fill="#F6F8FB" stroke="#E2E8F0" strokeWidth="1" />
 
-        {/* Dark Heraldic Shield */}
+        {/* Classic Navy Heraldic Shield */}
         <path 
-          d="M50,17 L69,25 L69,45 C69,57 59,67 50,71 C41,67 31,57 31,45 L31,25 Z" 
-          fill="url(#nsShieldGrad)" 
-          stroke="url(#nsGoldGrad)" 
-          strokeWidth="2.2" 
+          d="M50,18 L68,25.5 L68,45 C68,56.5 58.5,66 50,70 C41.5,66 32,56.5 32,45 L32,25.5 Z" 
+          fill="url(#spfNavyGrad)" 
+          stroke="url(#spfBronzeGrad)" 
+          strokeWidth="1.8" 
         />
 
-        {/* Inner Shield Rim Accent */}
+        {/* Inner Shield Hairline */}
         <path 
-          d="M50,21 L65,28 L65,44 C65,54 57,63 50,66 C43,63 35,54 35,44 L35,28 Z" 
+          d="M50,22 L64,28 L64,44 C64,53.5 56.5,61.5 50,65 C43.5,61.5 36,53.5 36,44 L36,28 Z" 
           fill="none" 
-          stroke="#524332" 
+          stroke="rgba(255,255,255,0.2)" 
           strokeWidth="0.8" 
         />
 
-        {/* Golden Chart Bars */}
-        <rect x="38" y="44" width="3.5" height="10" rx="0.8" fill="url(#nsGoldGrad)" />
-        <rect x="44" y="38" width="3.5" height="16" rx="0.8" fill="url(#nsGoldGrad)" />
-        <rect x="50" y="32" width="3.5" height="22" rx="0.8" fill="url(#nsGoldGrad)" />
-        <rect x="56" y="27" width="3.5" height="27" rx="0.8" fill="url(#nsGoldGrad)" />
+        {/* Warm Gold Growth Bars */}
+        <rect x="39" y="45" width="3.5" height="9" rx="0.8" fill="url(#spfBronzeGrad)" />
+        <rect x="45" y="39" width="3.5" height="15" rx="0.8" fill="url(#spfBronzeGrad)" />
+        <rect x="51" y="33" width="3.5" height="21" rx="0.8" fill="url(#spfBronzeGrad)" />
+        <rect x="57" y="28" width="3.5" height="26" rx="0.8" fill="url(#spfBronzeGrad)" />
 
-        {/* Diagonal Growth Line and Arrow */}
+        {/* Subtle Growth Line */}
         <path 
-          d="M36,46 L47,35 L53,40 L63,25" 
+          d="M38,46 L47,36 L53,40 L62,27" 
           fill="none" 
-          stroke="#FFF6D8" 
-          strokeWidth="2" 
+          stroke="#F6F8FB" 
+          strokeWidth="1.8" 
           strokeLinecap="round" 
           strokeLinejoin="round" 
         />
-        <polygon points="63,25 57,25 63,31" fill="#FFF6D8" />
 
-        {/* Text: SIKKA */}
+        {/* Brand Wordmark */}
         <text 
           x="50" 
           y="80.5" 
           textAnchor="middle" 
           fontSize="7.5" 
-          fontWeight="900" 
-          fontFamily="system-ui, -apple-system, sans-serif" 
-          letterSpacing="0.8" 
-          fill="#5C4015"
+          fontWeight="800" 
+          fontFamily="'Plus Jakarta Sans', sans-serif" 
+          letterSpacing="1.1" 
+          fill="#0F172A"
         >
-          SIKKA
+          HILAL
         </text>
 
-        {/* Horizontal Dividers and POULTRY FARM */}
-        <line x1="24" y1="86" x2="31" y2="86" stroke="#D09009" strokeWidth="1" strokeLinecap="round" />
+        <line x1="23" y1="86" x2="32" y2="86" stroke="#D99B26" strokeWidth="1" strokeLinecap="round" />
         <text 
           x="50" 
           y="88.5" 
           textAnchor="middle" 
           fontSize="4.8" 
-          fontWeight="700" 
-          fontFamily="system-ui, -apple-system, sans-serif" 
-          letterSpacing="0.6" 
-          fill="#8C5D14"
+          fontWeight="600" 
+          fontFamily="'Plus Jakarta Sans', sans-serif" 
+          letterSpacing="1.1" 
+          fill="#475569"
         >
-          POULTRY FARM
+          ROZGAR
         </text>
-        <line x1="69" y1="86" x2="76" y2="86" stroke="#D09009" strokeWidth="1" strokeLinecap="round" />
+        <line x1="68" y1="86" x2="77" y2="86" stroke="#D99B26" strokeWidth="1" strokeLinecap="round" />
       </svg>
     </div>
   );
 }
 
-export const SikkaPoultryFarmLogo = PrimeInvestLogo;
-export const SarmayaXProfitLogo = PrimeInvestLogo;
+export const HilalRozgarLogo = PrimeInvestLogo;
 export const NationalSavingsLogo = PrimeInvestLogo;
 
 export function EasypaisaLogo({ className = 'w-6 h-6' }: { className?: string }) {

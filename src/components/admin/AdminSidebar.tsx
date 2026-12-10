@@ -39,7 +39,6 @@ export type AdminTab =
   | 'CURRENCY_ACCOUNTS'
   | 'PACKAGES'
   | 'CATEGORIES'
-  | 'TASKS'
   | 'EXPENSES'
   | 'WITHDRAW_SLABS'
   | 'WEAK_PASSWORDS'
@@ -121,12 +120,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           badge: null,
         },
         {
-          id: 'TASKS' as AdminTab,
-          label: 'Team Rewards',
-          icon: Award,
-          badge: null,
-        },
-        {
           id: 'CATEGORIES' as AdminTab,
           label: 'Plan Categories',
           icon: FolderTree,
@@ -170,12 +163,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           id: 'PACKAGES' as AdminTab,
           label: 'Investments',
           icon: Briefcase,
-          badge: null,
-        },
-        {
-          id: 'TASKS' as AdminTab,
-          label: 'Commission',
-          icon: Coins,
           badge: null,
         },
       ],
@@ -306,7 +293,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-black tracking-tight text-[#3C3024]">
-                  {settings?.siteName || 'Sikka Poultry Farm'}
+                  {settings?.siteName || 'HilalRozgar'}
                 </span>
                 <span className="px-1.5 py-0.2 rounded text-[8px] font-black bg-gradient-to-r from-[#F5BE27] to-[#D09009] text-white uppercase">
                   ADMIN

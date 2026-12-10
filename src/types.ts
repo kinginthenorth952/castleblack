@@ -16,6 +16,8 @@ export interface User {
   teamCount: number;
   teamInvestment: number;
   teamCommission: number;
+  totalInvested?: number;
+  withdrawLocked?: boolean;
   status: 'active' | 'blocked';
   createdAt: string;
 }
@@ -103,7 +105,15 @@ export interface SystemSettings {
   showNoticeBanner: boolean;
   enableDeposits: boolean;
   enableWithdrawals: boolean;
-  enableTasks: boolean;
+  autoProfitEnabled?: boolean;
+  lastAutoProfitRun?: string;
+  depositMethodLogoUrl?: string;
+  withdrawMethodLogoUrl?: string;
+  easypaisaLogoUrl?: string;
+  jazzcashLogoUrl?: string;
+  bankLogoUrl?: string;
+  withdrawFeePercent?: number;
+  noticeMarquee?: string;
   easypaisaAccount: string;
   easypaisaTitle: string;
   jazzcashAccount: string;

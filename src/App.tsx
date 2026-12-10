@@ -4,7 +4,6 @@ import { DashboardView } from './views/DashboardView';
 import { InvestmentPlansView } from './views/InvestmentPlansView';
 import { ManualDepositView } from './views/ManualDepositView';
 import { InvestLogsView } from './views/InvestLogsView';
-import { DailyTasksView } from './views/DailyTasksView';
 import { WithdrawView } from './views/WithdrawView';
 import { ReferralsView } from './views/ReferralsView';
 import { HistoryView } from './views/HistoryView';
@@ -14,6 +13,7 @@ import { AdminView } from './views/AdminView';
 import { LandingPageView } from './views/LandingPageView';
 import { BottomNav } from './components/BottomNav';
 import { SessionExpiryModal } from './components/SessionExpiryModal';
+import { LiveAnimatedBg } from './components/LiveAnimatedBg';
 import { CheckCircle, Info, XCircle } from 'lucide-react';
 
 function AppContent() {
@@ -106,8 +106,6 @@ function AppContent() {
         return currentUser ? <ManualDepositView /> : <AuthView initialMode="login" />;
       case 'invest-logs':
         return currentUser ? <InvestLogsView /> : <AuthView initialMode="login" />;
-      case 'tasks':
-        return currentUser ? <DailyTasksView /> : <AuthView initialMode="login" />;
       case 'withdraw':
         return currentUser ? <WithdrawView /> : <AuthView initialMode="login" />;
       case 'deposit-history':
@@ -131,8 +129,16 @@ function AppContent() {
 
   const showBottomNav = currentUser && !['login', 'register', 'admin', 'landing'].includes(currentView);
 
+  const showLiveBg = currentView !== 'admin';
+
   return (
-    <div className="min-h-screen bg-[#F4F8F5] text-[#0F2D1F] selection:bg-[#006A4E] selection:text-white font-sans antialiased transition-colors duration-200">
+    <div
+      className={`min-h-screen relative ${
+        showLiveBg ? 'bg-transparent' : 'bg-[#0C0F14]'
+      } text-[#0F172A] selection:bg-[#0284C7] selection:text-white font-sans antialiased transition-colors duration-200`}
+    >
+      {showLiveBg && <LiveAnimatedBg />}
+
       {/* Dynamic View */}
       {renderCurrentView()}
 
@@ -148,17 +154,17 @@ function AppContent() {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`px-4 py-2.5 rounded-xl border shadow-xl backdrop-blur-md flex items-center gap-2.5 text-xs font-semibold max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
+              className={`px-4 py-2.5 rounded-xl border shadow-[0_10px_30px_rgba(11,60,109,0.1)] backdrop-blur-md flex items-center gap-2.5 text-xs font-medium max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
                 toast.type === 'success'
-                  ? 'bg-white border-[#D1E7DD] text-[#006A4E] shadow-md shadow-[#006A4E]/10'
+                  ? 'bg-white border-[#E2E8F0] text-[#0F172A]'
                   : toast.type === 'error'
-                    ? 'bg-white border-rose-200 text-rose-700 shadow-md shadow-rose-900/10'
-                    : 'bg-white border-amber-200 text-amber-800 shadow-md shadow-amber-900/10'
+                    ? 'bg-white border-red-200 text-red-700'
+                    : 'bg-white border-[#E2E8F0] text-[#0F172A]'
               }`}
             >
-              {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0 text-[#006A4E]" />}
+              {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0 text-[#0B3C6D]" />}
               {toast.type === 'error' && <XCircle className="w-4 h-4 shrink-0 text-[#B91C1C]" />}
-              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D4AF37]" />}
+              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D99B26]" />}
               <span>{toast.message}</span>
             </div>
           ))}
