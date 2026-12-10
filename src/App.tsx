@@ -17,9 +17,9 @@ import { LiveAnimatedBg } from './components/LiveAnimatedBg';
 import { CheckCircle, Info, XCircle } from 'lucide-react';
 
 function AppContent() {
-  const { currentView, toasts, setCurrentView, currentUser } = useApp();
+  const { currentView, toasts, setCurrentView, currentUser, isAdminAuthenticated } = useApp();
 
-  // Listen for secure route /controldgbvjhbvbnvnbnv
+  // Listen for admin routes (/admin-login, /admin, and legacy /controldgbvjhbvbnvnbnv)
   useEffect(() => {
     const handleRoute = () => {
       const path = window.location.pathname.toLowerCase();
@@ -27,6 +27,15 @@ function AppContent() {
       const search = window.location.search.toLowerCase();
 
       if (
+        path === '/admin' ||
+        path.startsWith('/admin/') ||
+        path === '/admin-login' ||
+        path.startsWith('/admin-login/') ||
+        hash === '#/admin' ||
+        hash === '#admin' ||
+        hash === '#/admin-login' ||
+        hash === '#admin-login' ||
+        search.includes('admin-login') ||
         path === '/controldgbvjhbvbnvnbnv' ||
         path.startsWith('/controldgbvjhbvbnvnbnv') ||
         hash === '#/controldgbvjhbvbnvnbnv' ||
@@ -78,13 +87,17 @@ function AppContent() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
+      const currentPath = window.location.pathname.toLowerCase();
       if (currentView === 'admin') {
-        if (window.location.pathname !== '/controldgbvjhbvbnvnbnv') {
-          window.history.replaceState(null, '', '/controldgbvjhbvbnvnbnv');
+        const targetPath = isAdminAuthenticated ? '/admin' : '/admin-login';
+        if (currentPath !== '/controldgbvjhbvbnvnbnv' && currentPath !== targetPath) {
+          window.history.replaceState(null, '', targetPath);
         }
       } else {
         if (
-          window.location.pathname === '/controldgbvjhbvbnvnbnv'
+          currentPath === '/admin' ||
+          currentPath === '/admin-login' ||
+          currentPath === '/controldgbvjhbvbnvnbnv'
         ) {
           window.history.replaceState(null, '', '/');
         }
@@ -92,7 +105,7 @@ function AppContent() {
     } catch (err) {
       // Ignore security errors in restricted iframe environments
     }
-  }, [currentView]);
+  }, [currentView, isAdminAuthenticated]);
 
   const renderCurrentView = () => {
     switch (currentView) {
@@ -129,15 +142,9 @@ function AppContent() {
 
   const showBottomNav = currentUser && !['login', 'register', 'admin', 'landing'].includes(currentView);
 
-  const showLiveBg = currentView !== 'admin';
-
   return (
-    <div
-      className={`min-h-screen relative ${
-        showLiveBg ? 'bg-transparent' : 'bg-[#0C0F14]'
-      } text-[#0F172A] selection:bg-[#0284C7] selection:text-white font-sans antialiased transition-colors duration-200`}
-    >
-      {showLiveBg && <LiveAnimatedBg />}
+    <div className="min-h-screen relative bg-transparent text-[#0F172A] selection:bg-[#0284C7] selection:text-white font-sans antialiased transition-colors duration-200">
+      <LiveAnimatedBg />
 
       {/* Dynamic View */}
       {renderCurrentView()}

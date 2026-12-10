@@ -1,14 +1,5 @@
 import React, { useState } from 'react';
-import { 
-  Receipt, 
-  Plus, 
-  Trash2, 
-  X, 
-  DollarSign, 
-  TrendingDown, 
-  Calendar, 
-  FileText 
-} from 'lucide-react';
+import { Receipt, Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PlatformExpense } from '../../types';
 
@@ -17,7 +8,6 @@ export const ExpensesTab: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
 
-  // Form State
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<PlatformExpense['category']>('Server Hosting');
   const [amount, setAmount] = useState(15000);
@@ -55,31 +45,35 @@ export const ExpensesTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header Card with KPI */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#11151A] p-5 rounded-2xl border border-[#252B33]">
+      {/* Top Header Card */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md p-5 rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#171C22] border border-[#343B45] text-[#D6B36A] flex items-center justify-center shadow-md">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#FB923C] to-[#D97706] text-white flex items-center justify-center shadow-md shrink-0">
             <Receipt className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#F4F1EA]">Platform Operational Expenses</h2>
-            <p className="text-xs text-[#7F8792]">
+            <h2 className="font-jakarta text-lg font-bold text-[#0F172A]">
+              Platform Operational Expenses
+            </h2>
+            <p className="text-xs text-[#475569]">
               Track cloud hosting, SMS OTP credits, marketing spend, and operational expenditures.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="px-4 py-2 rounded-xl bg-[#171C22] border border-[#2B3340] text-right">
-            <span className="text-[10px] text-[#7F8792] uppercase font-bold block">Total Operational Outflow</span>
-            <span className="text-base font-bold text-rose-400 font-mono">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="px-4 py-2 rounded-xl bg-white border border-[#BAE6FD] text-right">
+            <span className="text-[10px] text-[#64748B] uppercase font-bold block">
+              Total Operational Outflow
+            </span>
+            <span className="text-base font-bold text-rose-600 font-mono tabular-nums">
               Rs {totalExpense.toLocaleString()}
             </span>
           </div>
 
           <button
             onClick={() => setShowAddModal(true)}
-            className="px-4 py-2.5 rounded-xl bg-[#D6B36A] hover:bg-[#E5C783] text-[#0B0D10] font-bold text-xs flex items-center gap-1.5 shadow-md transition"
+            className="min-h-[40px] px-4 py-2.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_6px_16px_rgba(22,163,74,0.28)] transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Log Expense</span>
@@ -89,14 +83,21 @@ export const ExpensesTab: React.FC = () => {
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {['ALL', 'Server Hosting', 'SMS & OTP Service', 'Marketing & Ads', 'Staff Payroll', 'Office / Legal'].map((cat) => (
+        {[
+          'ALL',
+          'Server Hosting',
+          'SMS & OTP Service',
+          'Marketing & Ads',
+          'Staff Payroll',
+          'Office / Legal',
+        ].map((cat) => (
           <button
             key={cat}
             onClick={() => setCategoryFilter(cat)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+            className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               categoryFilter === cat
-                ? 'bg-[#D6B36A] text-[#0B0D10]'
-                : 'bg-[#161B22] text-[#9EA7B4] hover:text-[#F4F1EA]'
+                ? 'bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white shadow-sm'
+                : 'bg-white/95 border border-[#BAE6FD] text-[#475569] hover:text-[#0F172A]'
             }`}
           >
             {cat}
@@ -105,10 +106,10 @@ export const ExpensesTab: React.FC = () => {
       </div>
 
       {/* Expenses Table */}
-      <div className="bg-[#11151A] rounded-2xl border border-[#252B33] overflow-hidden">
+      <div className="bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-[#9EA7B4]">
-            <thead className="bg-[#171C22] text-[#7F8792] uppercase font-mono text-[10px] border-b border-[#252B33]">
+          <table className="w-full text-left text-xs text-[#475569]">
+            <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
               <tr>
                 <th className="px-4 py-3">Expense Details</th>
                 <th className="px-4 py-3">Category</th>
@@ -119,47 +120,53 @@ export const ExpensesTab: React.FC = () => {
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1D232B]">
-              {filteredExpenses.map((exp) => (
-                <tr key={exp.id} className="hover:bg-[#151A21] transition">
-                  <td className="px-4 py-3.5">
-                    <div className="font-bold text-[#F4F1EA] text-xs">{exp.title}</div>
-                    {exp.notes && <span className="text-[10px] text-[#7F8792]">{exp.notes}</span>}
-                  </td>
-
-                  <td className="px-4 py-3.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1B222C] text-amber-300 border border-amber-800/30">
-                      {exp.category}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-3.5 font-medium text-[#F4F1EA]">
-                    {exp.paidTo}
-                  </td>
-
-                  <td className="px-4 py-3.5 text-[#7F8792] font-mono text-[11px]">
-                    {exp.date}
-                  </td>
-
-                  <td className="px-4 py-3.5 font-mono text-[10px] text-[#D6B36A]">
-                    {exp.receiptRef}
-                  </td>
-
-                  <td className="px-4 py-3.5 font-mono font-bold text-rose-400 text-xs">
-                    -Rs {exp.amount.toLocaleString()}
-                  </td>
-
-                  <td className="px-4 py-3.5 text-right">
-                    <button
-                      onClick={() => adminDeleteExpense(exp.id)}
-                      className="p-1.5 rounded-lg bg-[#181E27] text-[#9EA7B4] hover:text-rose-400 transition"
-                      title="Delete Entry"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+            <tbody className="divide-y divide-[#E0F2FE]">
+              {filteredExpenses.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-xs text-[#64748B]">
+                    No expense records found. Click &ldquo;Log Expense&rdquo; to add one.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredExpenses.map((exp) => (
+                  <tr key={exp.id} className="hover:bg-[#F0F9FF] transition">
+                    <td className="px-4 py-3.5">
+                      <div className="font-bold text-[#0F172A] text-xs">{exp.title}</div>
+                      {exp.notes && <span className="text-[10px] text-[#64748B]">{exp.notes}</span>}
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                        {exp.category}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3.5 font-semibold text-[#0F172A]">{exp.paidTo}</td>
+
+                    <td className="px-4 py-3.5 text-[#64748B] font-mono text-[11px]">
+                      {exp.date}
+                    </td>
+
+                    <td className="px-4 py-3.5 font-mono text-[10px] font-bold text-[#0284C7]">
+                      {exp.receiptRef}
+                    </td>
+
+                    <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-rose-600 text-xs">
+                      -Rs {exp.amount.toLocaleString()}
+                    </td>
+
+                    <td className="px-4 py-3.5 text-right">
+                      <button
+                        onClick={() => adminDeleteExpense(exp.id)}
+                        className="p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition cursor-pointer"
+                        title="Delete Entry"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -167,52 +174,62 @@ export const ExpensesTab: React.FC = () => {
 
       {/* Add Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-md rounded-2xl bg-[#0E1217] border border-[#252B33] p-6 text-[#F4F1EA] relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#BAE6FD] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(2,132,199,0.22)]">
             <button
               onClick={() => setShowAddModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg bg-[#161B22] text-[#7F8792] hover:text-[#F4F1EA]"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] hover:bg-[#E0F2FE]"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="text-base font-bold text-[#F4F1EA] mb-1">Log Operational Expense</h3>
-            <p className="text-xs text-[#7F8792] mb-4">Record platform cost outflow in balance sheet.</p>
+            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
+              Log Operational Expense
+            </h3>
+            <p className="text-xs text-[#475569] mb-4">
+              Record platform cost outflow in balance sheet.
+            </p>
 
             <form onSubmit={handleAdd} className="space-y-3.5">
               <div>
-                <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Expense Description</label>
+                <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                  Expense Description
+                </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. AWS & Cloud Run Hosting Cluster"
+                  placeholder="e.g. Cloud Hosting Cluster"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Amount (PKR)</label>
+                  <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                    Amount (PKR)
+                  </label>
                   <input
                     type="number"
                     required
                     value={amount}
                     onChange={(e) => setAmount(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs font-mono text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Category</label>
+                  <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                    Category
+                  </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as PlatformExpense['category'])}
-                    className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
                   >
                     <option value="Server Hosting">Server Hosting</option>
-                    <option value="SMS & OTP Service">SMS & OTP Service</option>
-                    <option value="Marketing & Ads">Marketing & Ads</option>
+                    <option value="SMS & OTP Service">SMS &amp; OTP Service</option>
+                    <option value="Marketing & Ads">Marketing &amp; Ads</option>
                     <option value="Staff Payroll">Staff Payroll</option>
                     <option value="Office / Legal">Office / Legal</option>
                     <option value="Miscellaneous">Miscellaneous</option>
@@ -222,35 +239,41 @@ export const ExpensesTab: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Vendor / Paid To</label>
+                  <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                    Vendor / Paid To
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. Google Cloud"
                     value={paidTo}
                     onChange={(e) => setPaidTo(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Receipt / Invoice Ref</label>
+                  <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                    Receipt / Invoice Ref
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. INV-98213"
                     value={receiptRef}
                     onChange={(e) => setReceiptRef(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs font-mono text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Notes (Optional)</label>
+                <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                  Notes (Optional)
+                </label>
                 <textarea
                   rows={2}
                   placeholder="Additional context or approval reference..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
                 />
               </div>
 
@@ -258,13 +281,13 @@ export const ExpensesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl bg-[#161B22] text-xs font-bold text-[#7F8792] hover:text-[#F4F1EA]"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-xs font-bold text-[#0369A1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#D6B36A] hover:bg-[#E5C783] text-[#0B0D10] font-bold text-xs shadow-md"
+                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-xs shadow-md"
                 >
                   Save Record
                 </button>

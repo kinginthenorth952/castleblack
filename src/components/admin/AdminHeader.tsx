@@ -1,26 +1,18 @@
 import React, { useState } from 'react';
-import { 
-  Menu, 
-  Search, 
-  Maximize2, 
-  Minimize2, 
-  ShieldCheck, 
-  LogOut, 
+import {
+  Menu,
+  Search,
+  LogOut,
   ExternalLink,
   Coins,
   UserCheck,
   Bell,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  Sparkles,
-  Layers,
-  Settings,
-  ChevronDown
+  ChevronDown,
+  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { LoginAsUserModal } from './LoginAsUserModal';
-import { ThemeToggle } from '../ThemeToggle';
+import { PrimeInvestLogo } from '../PrimeInvestLogo';
 
 interface AdminHeaderProps {
   sidebarOpen: boolean;
@@ -35,8 +27,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onOpenDistributeProfit,
   onOpenSearch,
 }) => {
-  const { adminLogout, settings, setCurrentView, deposits, withdrawals, users } = useApp();
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const {
+    adminLogout,
+    settings,
+    setCurrentView,
+    deposits,
+    withdrawals,
+    currentAdminUser,
+  } = useApp();
   const [showLoginAsModal, setShowLoginAsModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
@@ -45,61 +43,58 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const pendingWithdrawsCount = withdrawals.filter((w) => w.status === 'pending').length;
   const totalNotifications = pendingDepositsCount + pendingWithdrawsCount;
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-        setIsFullscreen(false);
-      }
-    }
-  };
+  const adminHandle = currentAdminUser?.username || currentAdminUser?.email || 'admin';
+  const adminRole = currentAdminUser?.role || 'Super Admin';
+  const siteName = settings?.siteName || 'HilalRozgar';
 
   return (
-    <header className="sticky top-0 z-40 w-full h-16 border-b border-[#EADCC9] px-4 flex items-center justify-between bg-white/90 text-[#3C3024] shadow-xs backdrop-blur-xl transition-colors duration-200">
-      {/* Left section: Toggle & Breadcrumb */}
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-40 w-full h-16 bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#0369A1] text-white border-b border-white/25 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_4px_18px_rgba(2,132,199,0.28)]">
+      {/* Left section: Sidebar Toggle & Brand Breadcrumb */}
+      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
         <button
           id="btn-admin-sidebar-toggle"
+          type="button"
           onClick={() => setSidebarOpen((prev) => !prev)}
-          className="p-2 rounded-xl border border-[#EADCC9] bg-[#FCF8F2] text-[#8C7A6B] hover:text-[#3C3024] hover:bg-white transition"
+          className="w-11 h-11 rounded-xl border border-white/35 bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition cursor-pointer"
           title="Toggle Navigation Sidebar"
           aria-label="Toggle Sidebar"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="hidden sm:flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#8C7A6B]">
-            ViserAdmin Panel
-          </span>
-          <span className="text-[#EADCC9]">/</span>
-          <span className="text-xs font-extrabold text-[#D09009]">
-            Control Center
-          </span>
+        <div className="hidden sm:flex items-center gap-2.5 whitespace-nowrap shrink-0">
+          <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
+          <div className="leading-tight">
+            <span className="font-jakarta text-sm sm:text-base font-bold text-white tracking-tight block drop-shadow-xs">
+              {siteName} Admin
+            </span>
+            <span className="text-[10px] text-sky-100 font-medium block">
+              Control Center
+            </span>
+          </div>
         </div>
       </div>
 
       {/* Center / Search Quick Launcher */}
-      <div className="flex items-center flex-1 max-w-sm sm:max-w-md mx-2 sm:mx-4">
+      <div className="flex items-center flex-1 max-w-xs sm:max-w-md mx-1 sm:mx-3">
         <button
+          type="button"
           onClick={onOpenSearch}
-          className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border border-[#EADCC9] bg-[#FCF8F2] text-xs text-[#8C7A6B] hover:bg-white hover:border-[#D09009] transition"
+          className="w-full min-h-[40px] flex items-center justify-between px-3.5 py-2 rounded-xl border border-white/35 bg-white/15 hover:bg-white/25 text-xs text-white/95 transition cursor-pointer"
         >
-          <span className="text-xs text-[#8C7A6B]">Search</span>
-          <Search className="w-4 h-4 text-[#D09009]" />
+          <span className="truncate">Search users, logs, gateways...</span>
+          <Search className="w-4 h-4 text-[#FDE047] shrink-0 ml-2" />
         </button>
       </div>
 
-      {/* Right section: Action Tools & Profile Badge */}
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      {/* Right section: Colorful Action Tools & Profile */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {/* Login as User Quick Launcher */}
         <button
           id="btn-header-login-as-user"
+          type="button"
           onClick={() => setShowLoginAsModal(true)}
-          className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FEF8E8] border border-[#EADCC9] text-[#D09009] hover:bg-[#FDE8B3] text-xs font-bold hidden md:flex items-center gap-1.5 transition active:scale-95 shadow-xs"
+          className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] hover:from-[#7C3AED] hover:to-[#5B21B6] border border-white/35 text-white text-xs font-bold hidden md:flex items-center gap-1.5 transition active:scale-95 shadow-sm cursor-pointer whitespace-nowrap"
           title="Login as any investor to manage their account"
         >
           <UserCheck className="w-3.5 h-3.5" />
@@ -109,8 +104,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         {/* Distribute Profit Quick Action */}
         <button
           id="btn-header-distribute-profit"
+          type="button"
           onClick={onOpenDistributeProfit}
-          className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#F5BE27] to-[#D09009] text-white hover:brightness-105 text-xs font-bold hidden sm:flex items-center gap-1.5 transition shadow-xs"
+          className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] border border-white/35 text-white text-xs font-bold hidden sm:flex items-center gap-1.5 transition active:scale-95 shadow-sm cursor-pointer whitespace-nowrap"
           title="Distribute 24h Daily ROI Yield"
         >
           <Coins className="w-3.5 h-3.5 text-white" />
@@ -120,52 +116,70 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         {/* Notification Bell Dropdown */}
         <div className="relative">
           <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-2 rounded-xl border border-[#EADCC9] bg-[#FCF8F2] text-[#8C7A6B] hover:text-[#3C3024] hover:bg-white transition"
+            type="button"
+            onClick={() => {
+              setShowNotifications(!showNotifications);
+              setShowUserDropdown(false);
+            }}
+            className="relative w-11 h-11 rounded-xl border border-white/35 bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition cursor-pointer"
             title="System Alerts & Notifications"
+            aria-label="Notifications"
           >
-            <Bell className="w-4 h-4" />
+            <Bell className="w-4 h-4 text-[#FDE047]" />
             {totalNotifications > 0 && (
-              <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-black">
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-gradient-to-b from-[#EF4444] to-[#B91C1C] border border-white text-white text-[9px] font-bold font-mono tabular-nums">
                 {totalNotifications}
               </span>
             )}
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] p-4 rounded-2xl border border-[#EADCC9] bg-white text-[#3C3024] shadow-lg z-50 text-xs">
-              <div className="flex items-center justify-between pb-2 border-b border-[#EADCC9] mb-3">
-                <span className="font-bold flex items-center gap-1.5 text-sm">
-                  <Bell className="w-4 h-4 text-[#D09009]" /> Pending Queues ({totalNotifications})
+            <div className="absolute right-0 top-13 w-80 max-w-[calc(100vw-1.5rem)] p-4 rounded-2xl border border-white bg-gradient-to-b from-white to-[#EAF6FF] text-[#0F172A] shadow-[0_14px_36px_rgba(2,132,199,0.25)] z-50 text-xs">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[#BAE6FD] mb-3">
+                <span className="font-jakarta font-bold flex items-center gap-1.5 text-sm text-[#0F172A]">
+                  <Bell className="w-4 h-4 text-[#D97706]" />
+                  <span>Pending Queues ({totalNotifications})</span>
                 </span>
                 <span className="text-[10px] text-[#15803D] font-mono font-bold">Live Sync</span>
               </div>
 
-              <div className="space-y-2 max-h-64 overflow-y-auto">
-                <div className={`p-2.5 rounded-xl border ${pendingDepositsCount > 0 ? 'bg-[#F0FDF4] border-[#15803D]/30' : 'bg-[#FCF8F2] border-[#EADCC9]'}`}>
+              <div className="space-y-2.5 max-h-64 overflow-y-auto">
+                <div
+                  className={`p-3 rounded-xl border ${
+                    pendingDepositsCount > 0
+                      ? 'bg-emerald-50/90 border-emerald-200'
+                      : 'bg-white/90 border-[#BAE6FD]'
+                  }`}
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-[#15803D]">Pending Deposits</span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#15803D]/10 text-[#15803D] font-mono font-bold">
+                    <span className="font-mono tabular-nums font-bold text-[#15803D]">
                       {pendingDepositsCount} pending
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#8C7A6B] mt-1">
-                    {pendingDepositsCount > 0 
-                      ? 'Investors have submitted deposit slips waiting for verification.' 
+                  <p className="text-[11px] text-[#475569] mt-1">
+                    {pendingDepositsCount > 0
+                      ? 'Investors have submitted deposit slips waiting for verification.'
                       : 'All deposit receipts are verified and up to date.'}
                   </p>
                 </div>
 
-                <div className={`p-2.5 rounded-xl border ${pendingWithdrawsCount > 0 ? 'bg-[#FEF2F2] border-rose-300' : 'bg-[#FCF8F2] border-[#EADCC9]'}`}>
+                <div
+                  className={`p-3 rounded-xl border ${
+                    pendingWithdrawsCount > 0
+                      ? 'bg-amber-50/90 border-amber-200'
+                      : 'bg-white/90 border-[#BAE6FD]'
+                  }`}
+                >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-rose-700">Pending Withdrawals</span>
-                    <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-mono font-bold">
+                    <span className="font-bold text-[#D97706]">Pending Withdrawals</span>
+                    <span className="font-mono tabular-nums font-bold text-[#B45309]">
                       {pendingWithdrawsCount} pending
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#8C7A6B] mt-1">
-                    {pendingWithdrawsCount > 0 
-                      ? 'Payout requests waiting for bank/Easypaisa dispatch.' 
+                  <p className="text-[11px] text-[#475569] mt-1">
+                    {pendingWithdrawsCount > 0
+                      ? 'Payout requests waiting for bank or mobile wallet dispatch.'
                       : 'All investor withdrawal requests have been dispatched.'}
                   </p>
                 </div>
@@ -177,55 +191,88 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         {/* Client Website Preview Link */}
         <button
           id="btn-admin-view-site"
+          type="button"
           onClick={() => setCurrentView('landing')}
-          className="px-2.5 py-1.5 rounded-xl border border-[#EADCC9] bg-[#FCF8F2] text-[#8C7A6B] hover:text-[#D09009] hover:bg-white text-xs transition hidden xl:flex items-center gap-1.5 font-bold"
+          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-white/35 bg-white/20 hover:bg-white/30 text-white text-xs transition hidden xl:flex items-center gap-1.5 font-bold cursor-pointer whitespace-nowrap"
           title="Preview Investor Website"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           <span>Live Site</span>
         </button>
 
-        {/* Admin Profile Dropdown Pill */}
+        {/* Admin Profile Dropdown */}
         <div className="relative">
           <button
-            onClick={() => setShowUserDropdown(!showUserDropdown)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#EADCC9] bg-[#FCF8F2] hover:bg-white text-[#3C3024] transition shadow-xs"
+            type="button"
+            onClick={() => {
+              setShowUserDropdown(!showUserDropdown);
+              setShowNotifications(false);
+            }}
+            className="min-h-[42px] flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/35 bg-white/20 hover:bg-white/30 text-white transition shadow-xs cursor-pointer"
           >
-            <div className="w-6 h-6 rounded-full bg-[#D09009] text-white flex items-center justify-center font-black text-[10px] shadow-xs">
-              <UserCheck className="w-3.5 h-3.5 text-white" />
+            <div className="w-6 h-6 rounded-lg bg-gradient-to-b from-[#FB923C] to-[#D97706] text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5 text-white" />
             </div>
-            <span className="text-xs font-bold font-mono">
-              admin19@hsdhgabv
+            <span className="text-xs font-bold font-mono hidden sm:inline max-w-[120px] truncate">
+              {adminHandle}
             </span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#D09009] opacity-80" />
+            <ChevronDown className="w-3.5 h-3.5 text-white/90" />
           </button>
 
           {showUserDropdown && (
-            <div className="absolute right-0 top-12 w-56 p-2 rounded-2xl border border-[#EADCC9] bg-white text-[#3C3024] shadow-lg z-50 text-xs">
-              <div className="p-2 border-b border-[#EADCC9] mb-1">
-                <p className="font-bold">Staff Console: admin19@hsdhgabv</p>
-                <p className="text-[10px] text-[#D09009] font-mono font-bold">Role: Master Administrator</p>
+            <div className="absolute right-0 top-13 w-60 p-2.5 rounded-2xl border border-white bg-gradient-to-b from-white to-[#EAF6FF] text-[#0F172A] shadow-[0_14px_36px_rgba(2,132,199,0.25)] z-50 text-xs">
+              <div className="p-2.5 border-b border-[#BAE6FD] mb-1.5">
+                <p className="font-jakarta font-bold text-[#0F172A] truncate">
+                  {currentAdminUser?.name || adminHandle}
+                </p>
+                <p className="text-[11px] text-[#0284C7] font-mono font-semibold mt-0.5">
+                  @{adminHandle} · {adminRole}
+                </p>
               </div>
 
               <button
-                onClick={() => { setShowLoginAsModal(true); setShowUserDropdown(false); }}
-                className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#FCF8F2] flex items-center gap-2 transition font-medium"
+                type="button"
+                onClick={() => {
+                  setShowLoginAsModal(true);
+                  setShowUserDropdown(false);
+                }}
+                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#E0F2FE] flex items-center gap-2 transition font-semibold text-[#0F172A] cursor-pointer"
               >
-                <UserCheck className="w-3.5 h-3.5 text-[#D09009]" />
+                <UserCheck className="w-3.5 h-3.5 text-[#7C3AED]" />
                 <span>Impersonate Investor</span>
               </button>
 
               <button
-                onClick={() => { onOpenDistributeProfit(); setShowUserDropdown(false); }}
-                className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#FCF8F2] flex items-center gap-2 transition font-medium"
+                type="button"
+                onClick={() => {
+                  onOpenDistributeProfit();
+                  setShowUserDropdown(false);
+                }}
+                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#E0F2FE] flex items-center gap-2 transition font-semibold text-[#0F172A] cursor-pointer"
               >
                 <Coins className="w-3.5 h-3.5 text-[#15803D]" />
                 <span>Trigger ROI Yield</span>
               </button>
 
               <button
-                onClick={() => { adminLogout(); setShowUserDropdown(false); }}
-                className="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition mt-1 border-t border-[#EADCC9] pt-2 font-bold"
+                type="button"
+                onClick={() => {
+                  setCurrentView('landing');
+                  setShowUserDropdown(false);
+                }}
+                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#E0F2FE] flex items-center gap-2 transition font-semibold text-[#0F172A] cursor-pointer xl:hidden"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-[#0284C7]" />
+                <span>View Live Website</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  adminLogout();
+                  setShowUserDropdown(false);
+                }}
+                className="w-full text-left px-3 py-2.5 rounded-xl text-[#B91C1C] hover:bg-rose-50 flex items-center gap-2 transition mt-1 border-t border-[#BAE6FD] pt-2.5 font-bold cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>

@@ -138,11 +138,22 @@ export interface SystemSettings {
 export interface AdminMember {
   id: string;
   name: string;
+  username?: string;
   email: string;
-  role: 'Super Admin' | 'Finance Lead' | 'Audit Manager' | 'Customer Support';
+  password?: string;
+  role:
+    | 'Super Admin'
+    | 'Finance Lead'
+    | 'Finance Officer'
+    | 'Operations Lead'
+    | 'Audit Manager'
+    | 'Compliance Auditor'
+    | 'Customer Support'
+    | 'Support Lead';
   status: 'active' | 'suspended';
   lastActive: string;
   phone: string;
+  createdAt?: string;
 }
 
 export interface CurrencyAccount {

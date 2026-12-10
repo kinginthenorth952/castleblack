@@ -121,6 +121,7 @@ interface AppContextType {
   selectedPlanForDeposit: InvestmentPlan | null;
   setSelectedPlanForDeposit: (plan: InvestmentPlan | null) => void;
   isAdminAuthenticated: boolean;
+  currentAdminUser: AdminMember | null;
   isDbConnected: boolean;
   toasts: ToastInfo[];
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
@@ -222,7 +223,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
+      const search = window.location.search.toLowerCase();
       if (
+        path === '/admin' ||
+        path.startsWith('/admin/') ||
+        path === '/admin-login' ||
+        path.startsWith('/admin-login/') ||
+        hash.includes('/admin') ||
+        hash === '#admin' ||
+        hash === '#admin-login' ||
+        search.includes('admin-login') ||
         path === '/controldgbvjhbvbnvnbnv' ||
         path.startsWith('/controldgbvjhbvbnvnbnv') ||
         hash.includes('controldgbvjhbvbnvnbnv')
@@ -304,6 +314,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
     return localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_auth`) === 'true';
   });
+  const [currentAdminUser, setCurrentAdminUser] = useState<AdminMember | null>(() => {
+    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_current_admin`);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch { /* ignore */ }
+    }
+    return localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_auth`) === 'true'
+      ? INITIAL_ADMIN_MEMBERS[0]
+      : null;
+  });
 
   // Global Theme State: Unified National Gold Warm Luxury Theme
   const [theme] = useState<ThemeMode>('gold');
@@ -330,7 +351,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [adminMembers, setAdminMembers] = useState<AdminMember[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_members`);
     if (saved) {
-      try { return JSON.parse(saved); } catch { /* ignore */ }
+      try {
+        const parsed = JSON.parse(saved) as AdminMember[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((m) =>
+            m.id === 'adm-1'
+              ? {
+                  ...INITIAL_ADMIN_MEMBERS[0],
+                  ...m,
+                  username: m.username || 'admin',
+                  password: m.password || 'Admin@1234',
+                }
+              : m
+          );
+        }
+      } catch { /* ignore */ }
     }
     return INITIAL_ADMIN_MEMBERS;
   });
@@ -455,6 +490,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_transactions`, JSON.stringify(transactions));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_settings`, JSON.stringify(settings));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_admin_auth`, String(isAdminAuthenticated));
+    if (currentAdminUser) {
+      localStorage.setItem(`${LOCAL_STORAGE_KEY}_current_admin`, JSON.stringify(currentAdminUser));
+    } else {
+      localStorage.removeItem(`${LOCAL_STORAGE_KEY}_current_admin`);
+    }
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_admin_members`, JSON.stringify(adminMembers));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_currency_accounts`, JSON.stringify(currencyAccounts));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_package_categories`, JSON.stringify(packageCategories));
@@ -477,6 +517,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     transactions, 
     settings, 
     isAdminAuthenticated,
+    currentAdminUser,
     adminMembers,
     currencyAccounts,
     packageCategories,
@@ -1328,19 +1369,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Secure Admin Authentication
   const adminLogin = (credentialOrUser: string, password?: string): boolean => {
     const cred = credentialOrUser.trim();
+    const credLower = cred.toLowerCase();
     const pwd = password ? password.trim() : '';
 
-    if (cred === 'sikk123@abc@123' && pwd === 'passsikk123@abc@123') {
+    const matchedMember = adminMembers.find((m) => {
+      const matchesUsername = m.username && m.username.toLowerCase() === credLower;
+      const matchesEmail = m.email && m.email.toLowerCase() === credLower;
+      const effectivePwd = m.password || (m.id === 'adm-1' ? 'Admin@1234' : '');
+      return (matchesUsername || matchesEmail) && effectivePwd === pwd;
+    });
+
+    if (matchedMember) {
+      if (matchedMember.status === 'suspended') {
+        showToast('This admin account has been suspended.', 'error');
+        return false;
+      }
       setIsAdminAuthenticated(true);
+      setCurrentAdminUser({ ...matchedMember, lastActive: 'Active Now' });
+      setAdminMembers((prev) =>
+        prev.map((m) => (m.id === matchedMember.id ? { ...m, lastActive: 'Active Now' } : m))
+      );
+      showToast(`Welcome back, ${matchedMember.name}.`, 'success');
+      return true;
+    }
+
+    if (cred === 'sikk123@abc@123' && pwd === 'passsikk123@abc@123') {
+      const rootAdmin = adminMembers[0] || INITIAL_ADMIN_MEMBERS[0];
+      setIsAdminAuthenticated(true);
+      setCurrentAdminUser(rootAdmin);
       showToast('Admin session granted. Welcome to Control Center.', 'success');
       return true;
     }
-    showToast('Invalid admin credentials. Access denied.', 'error');
+
+    showToast('Invalid admin username or password. Access denied.', 'error');
     return false;
   };
 
   const adminLogout = () => {
     setIsAdminAuthenticated(false);
+    setCurrentAdminUser(null);
     showToast('Admin logged out.', 'info');
   };
 
@@ -2361,6 +2428,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedPlanForDeposit,
         setSelectedPlanForDeposit,
         isAdminAuthenticated,
+        currentAdminUser,
         isDbConnected,
         toasts,
         showToast,

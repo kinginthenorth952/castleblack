@@ -6,7 +6,6 @@ import {
   CreditCard,
   Package,
   FolderTree,
-  Award,
   Receipt,
   Layers,
   DollarSign,
@@ -18,16 +17,12 @@ import {
   ChevronDown,
   ChevronRight,
   ShieldCheck,
-  Gamepad2,
   Briefcase,
-  UserCheck,
   Coins,
-  Search,
-  ExternalLink,
-  HelpCircle,
   FileText,
   TrendingUp,
-  CheckCircle2
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PrimeInvestLogo } from '../PrimeInvestLogo';
@@ -48,7 +43,9 @@ export type AdminTab =
   | 'USERS'
   | 'TRANSACTIONS'
   | 'WEEKLY_SALARY'
-  | 'GAMING_SETTINGS';
+  | 'SALARY_CLAIMS'
+  | 'GAMING_SETTINGS'
+  | 'SPINNER';
 
 interface AdminSidebarProps {
   currentTab: AdminTab;
@@ -70,19 +67,21 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const pendingDepositsCount = deposits.filter((d) => d.status === 'pending').length;
   const pendingWithdrawsCount = withdrawals.filter((w) => w.status === 'pending').length;
 
-  // Collapsible sub-menus state
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    'users': true,
-    'invest': true,
-    'finance': true,
-    'report': false,
-    'security': false,
-    'settings': false
+    manage_plan: true,
+    manage_user: true,
+    all_transaction: true,
+    deposits: true,
+    withdrawals: true,
+    reports: false,
+    settings: true,
   });
 
   const toggleGroup = (key: string) => {
-    setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }));
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  const siteName = settings?.siteName || 'HilalRozgar';
 
   const menuSections = [
     {
@@ -91,7 +90,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       label: 'Dashboard',
       icon: LayoutDashboard,
       badge: 'Live',
-      badgeColor: 'bg-[#D6B36A]/20 text-[#D6B36A] border border-[#D6B36A]/30',
+      badgeColor: 'bg-emerald-100 text-[#15803D]',
     },
     {
       type: 'single',
@@ -110,7 +109,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     {
       type: 'group',
       key: 'manage_plan',
-      title: 'MANAGE PLAN',
+      title: 'Manage Plans',
       icon: Package,
       items: [
         {
@@ -130,18 +129,18 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     {
       type: 'group',
       key: 'manage_user',
-      title: 'MANAGE USER',
+      title: 'Manage Users',
       icon: Users,
       items: [
         {
           id: 'USERS' as AdminTab,
-          label: 'All User',
+          label: 'All Users',
           icon: Users,
           badge: null,
         },
         {
           id: 'MEMBERS' as AdminTab,
-          label: 'Staff Members',
+          label: 'Admin Accounts',
           icon: ShieldCheck,
           badge: null,
         },
@@ -150,12 +149,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     {
       type: 'group',
       key: 'all_transaction',
-      title: 'ALL TRANSACTION',
+      title: 'Ledger & Plans',
       icon: Receipt,
       items: [
         {
           id: 'TRANSACTIONS' as AdminTab,
-          label: 'Transaction',
+          label: 'Transactions',
           icon: Receipt,
           badge: null,
         },
@@ -170,7 +169,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     {
       type: 'group',
       key: 'deposits',
-      title: 'MANAGE DEPOSITS',
+      title: 'Manage Deposits',
       icon: ArrowDownLeft,
       items: [
         {
@@ -178,7 +177,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           label: 'Pending Deposits',
           icon: ArrowDownLeft,
           badge: pendingDepositsCount > 0 ? pendingDepositsCount : null,
-          badgeColor: 'bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold animate-pulse',
+          badgeColor: 'bg-rose-500 text-white font-bold',
         },
         {
           id: 'DEPOSITS' as AdminTab,
@@ -191,7 +190,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     {
       type: 'group',
       key: 'withdrawals',
-      title: 'MANAGE WITHDRAWALS',
+      title: 'Manage Withdrawals',
       icon: ArrowUpRight,
       items: [
         {
@@ -199,7 +198,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           label: 'Pending Withdrawals',
           icon: ArrowUpRight,
           badge: pendingWithdrawsCount > 0 ? pendingWithdrawsCount : null,
-          badgeColor: 'bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold animate-pulse',
+          badgeColor: 'bg-amber-500 text-white font-bold',
         },
         {
           id: 'WITHDRAWALS' as AdminTab,
@@ -218,7 +217,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     {
       type: 'group',
       key: 'reports',
-      title: 'REPORTS & LOGS',
+      title: 'Reports & Security',
       icon: FileText,
       items: [
         {
@@ -237,8 +236,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           id: 'WEAK_PASSWORDS' as AdminTab,
           label: 'Security & Audit',
           icon: KeyRound,
-          badge: 'Alert',
-          badgeColor: 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
+          badge: 'Audit',
+          badgeColor: 'bg-sky-100 text-[#0284C7]',
         },
         {
           id: 'BLOCKED_DEVICES' as AdminTab,
@@ -251,7 +250,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     {
       type: 'group',
       key: 'settings',
-      title: 'GENERAL SETTINGS',
+      title: 'General Settings',
       icon: Settings,
       items: [
         {
@@ -275,60 +274,61 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       {/* Mobile backdrop overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-[#0F172A]/45 backdrop-blur-xs lg:hidden transition-opacity"
           onClick={() => setIsOpen(false)}
         />
       )}
 
-      {/* Sidebar Container */}
+      {/* Frosted Sky-Ice Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-72 bg-white border-[#EADCC9] text-[#3C3024] border-r flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-sm ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-72 bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border-r border-white text-[#0F172A] flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-[0_8px_28px_rgba(2,132,199,0.14)] ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand Header */}
-        <div className="p-4 border-b border-[#EADCC9] bg-[#FCF8F2] flex items-center justify-between">
+        <div className="p-4 border-b border-[#BAE6FD] bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#0369A1] text-white flex items-center justify-between lg:hidden">
           <div className="flex items-center gap-3">
             <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
             <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-black tracking-tight text-[#3C3024]">
-                  {settings?.siteName || 'HilalRozgar'}
-                </span>
-                <span className="px-1.5 py-0.2 rounded text-[8px] font-black bg-gradient-to-r from-[#F5BE27] to-[#D09009] text-white uppercase">
-                  ADMIN
-                </span>
-              </div>
-              <p className="text-[10px] font-mono text-[#8C7A6B]">
-                ViserAdmin v5 Panel
-              </p>
+              <span className="font-jakarta text-sm font-bold tracking-tight text-white block">
+                {siteName}
+              </span>
+              <span className="text-[11px] text-sky-100 block">Admin Console</span>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 flex items-center justify-center text-white cursor-pointer"
+            aria-label="Close Sidebar"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Distribute Profit Action Button pinned at top of sidebar */}
-        <div className="p-3 border-b border-[#EADCC9] bg-[#FCF8F2]">
+        <div className="p-3 border-b border-[#BAE6FD] bg-white/60">
           <button
             id="btn-sidebar-distribute-profit"
+            type="button"
             onClick={() => {
               onOpenDistributeProfit();
               if (window.innerWidth < 1024) setIsOpen(false);
             }}
-            className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#F5BE27] to-[#D09009] hover:brightness-105 active:scale-[0.98] text-white font-bold text-xs shadow-xs flex items-center justify-between transition"
+            className="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] active:scale-[0.98] text-white font-bold text-xs shadow-[0_6px_14px_rgba(21,128,61,0.22)] flex items-center justify-between transition cursor-pointer"
           >
             <div className="flex items-center gap-2">
               <Coins className="w-4 h-4 text-white" />
               <span>Distribute ROI Profit</span>
             </div>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/20 font-mono font-bold text-white">
-              Cron 24h
+            <span className="text-[10px] px-2 py-0.5 rounded-lg bg-white/20 font-mono font-bold text-white">
+              24h
             </span>
           </button>
         </div>
 
-        {/* Scrollable ViserAdmin Navigation List */}
-        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll touch-pan-y px-3 py-3 space-y-2 scrollbar-thin">
-          
+        {/* Scrollable Navigation List */}
+        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll touch-pan-y px-3 py-3 space-y-2">
           {menuSections.map((section, idx) => {
             if (section.type === 'single') {
               const Icon = section.icon;
@@ -337,23 +337,28 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 <button
                   key={idx}
                   id={`nav-item-${section.id.toLowerCase()}`}
+                  type="button"
                   onClick={() => {
                     setCurrentTab(section.id as AdminTab);
                     if (window.innerWidth < 1024) setIsOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  className={`w-full min-h-[42px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-[#FEF8E8] text-[#D09009] shadow-xs border-l-4 border-[#D09009] font-bold'
-                      : 'text-[#8C7A6B] hover:bg-[#FCF8F2] hover:text-[#3C3024]'
+                      ? 'bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] text-white shadow-[0_4px_12px_rgba(2,132,199,0.25)]'
+                      : 'text-[#475569] hover:bg-[#E0F2FE]/80 hover:text-[#0F172A]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-[#D09009]' : 'text-[#8C7A6B]'}`} />
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-[#0284C7]'}`} />
                     <span>{section.label}</span>
                   </div>
 
                   {section.badge && (
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold ${section.badgeColor}`}>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-md font-mono font-bold ${
+                        isActive ? 'bg-white/20 text-white' : section.badgeColor
+                      }`}
+                    >
                       {section.badge}
                     </span>
                   )}
@@ -361,62 +366,67 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               );
             }
 
-            // Accordion Category Group
             const isExpanded = openGroups[section.key as string] ?? true;
             const GroupIcon = section.icon;
-            const hasActiveChild = section.items?.some(it => it.id === currentTab);
+            const hasActiveChild = section.items?.some((it) => it.id === currentTab);
 
             return (
               <div key={idx} className="space-y-1 pt-1">
-                {/* Accordion Group Header */}
                 <button
+                  type="button"
                   onClick={() => toggleGroup(section.key as string)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
-                    hasActiveChild 
-                      ? 'text-[#D09009]' 
-                      : 'text-[#8C7A6B] hover:text-[#3C3024]'
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-bold tracking-wide transition cursor-pointer ${
+                    hasActiveChild
+                      ? 'text-[#0284C7]'
+                      : 'text-[#64748B] hover:text-[#0F172A]'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <GroupIcon className="w-3.5 h-3.5 opacity-75" />
+                    <GroupIcon className="w-3.5 h-3.5" />
                     <span>{section.title}</span>
                   </div>
                   {isExpanded ? (
-                    <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                    <ChevronDown className="w-3.5 h-3.5 opacity-75" />
                   ) : (
-                    <ChevronRight className="w-3.5 h-3.5 opacity-70" />
+                    <ChevronRight className="w-3.5 h-3.5 opacity-75" />
                   )}
                 </button>
 
-                {/* Sub items */}
                 {isExpanded && section.items && (
-                  <div className="space-y-0.5 pl-2 border-l border-[#EADCC9] ml-3">
-                    {section.items.map((subItem) => {
+                  <div className="space-y-1 pl-2 ml-2 border-l border-[#BAE6FD]">
+                    {section.items.map((subItem, subIdx) => {
                       const SubIcon = subItem.icon;
                       const isSubActive = currentTab === subItem.id;
                       return (
                         <button
-                          key={subItem.id}
+                          key={`${subItem.id}-${subIdx}`}
                           id={`nav-item-${subItem.id.toLowerCase()}`}
+                          type="button"
                           onClick={() => {
                             setCurrentTab(subItem.id as AdminTab);
                             if (window.innerWidth < 1024) setIsOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all ${
+                          className={`w-full min-h-[38px] flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${
                             isSubActive
-                              ? 'bg-[#FEF8E8] text-[#D09009] font-bold border-l-2 border-[#D09009]'
-                              : 'text-[#8C7A6B] hover:bg-[#FCF8F2] hover:text-[#3C3024] font-medium'
+                              ? 'bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] text-white font-bold shadow-xs'
+                              : 'text-[#475569] hover:bg-[#E0F2FE]/80 hover:text-[#0F172A] font-semibold'
                           }`}
                         >
-                          <div className="flex items-center gap-2">
-                            <SubIcon className={`w-3.5 h-3.5 ${isSubActive ? 'text-[#D09009]' : 'opacity-60'}`} />
+                          <div className="flex items-center gap-2 min-w-0">
+                            <SubIcon
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                isSubActive ? 'text-white' : 'text-[#0284C7]'
+                              }`}
+                            />
                             <span className="truncate">{subItem.label}</span>
                           </div>
 
                           {subItem.badge && (
                             <span
-                              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold font-mono ${
-                                subItem.badgeColor || 'bg-[#FEF8E8] text-[#D09009]'
+                              className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold font-mono tabular-nums shrink-0 ${
+                                isSubActive
+                                  ? 'bg-white/25 text-white'
+                                  : subItem.badgeColor || 'bg-sky-100 text-[#0284C7]'
                               }`}
                             >
                               {subItem.badge}
@@ -433,17 +443,15 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </div>
 
         {/* Bottom Pinned Admin Quick Bar */}
-        <div className="p-3 border-t border-[#EADCC9] bg-[#FCF8F2] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-mono text-[#8C7A6B]">
-              System: Online
-            </span>
-          </div>
+        <div className="p-3 border-t border-[#BAE6FD] bg-white/75 flex items-center justify-between">
+          <span className="text-[11px] font-mono font-semibold text-[#475569]">
+            {siteName} · /admin
+          </span>
 
           <button
+            type="button"
             onClick={adminLogout}
-            className="text-[11px] font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1 transition"
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] hover:from-[#DC2626] hover:to-[#991B1B] text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Logout</span>

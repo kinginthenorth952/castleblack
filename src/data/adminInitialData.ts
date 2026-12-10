@@ -17,13 +17,16 @@ import {
 export const INITIAL_ADMIN_MEMBERS: AdminMember[] = [
   {
     id: 'adm-1',
-    name: 'Muhammad Adnan (Head Admin)',
-    email: 'adnansanghri41@gmail.com',
+    name: 'HilalRozgar Super Admin',
+    username: 'admin',
+    email: 'admin@hilalrozgar.com',
+    password: 'Admin@1234',
     role: 'Super Admin',
     status: 'active',
     lastActive: 'Active Now',
-    phone: '+92 349 3169701'
-  }
+    phone: '+92 349 3169701',
+    createdAt: '2026-01-01',
+  },
 ];
 
 export const INITIAL_CURRENCY_ACCOUNTS: CurrencyAccount[] = [
