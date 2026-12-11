@@ -151,7 +151,7 @@ export function ReferralsView() {
   const referralUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}?ref=${currentUser?.username || 'user'}`
-      : `https://hilalrozgar.com?ref=${currentUser?.username || 'user'}`;
+      : `https://systemshubpay.com?ref=${currentUser?.username || 'user'}`;
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(referralUrl);
@@ -161,7 +161,7 @@ export function ReferralsView() {
   };
 
   const handleShare = () => {
-    const siteTitle = settings?.siteName || 'HilalRozgar';
+    const siteTitle = settings?.siteName || 'Systems Hub Pay';
     if (navigator.share) {
       navigator
         .share({
@@ -183,7 +183,7 @@ export function ReferralsView() {
   return (
     <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] flex flex-col items-center">
       <Header
-        title={settings?.siteName || 'HilalRozgar'}
+        title={settings?.siteName || 'Systems Hub Pay'}
         subtitle="Member Network"
         showBack
         rightAction="profile"

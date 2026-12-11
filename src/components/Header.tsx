@@ -30,7 +30,7 @@ export function Header({
           >
             <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
             <span className="font-jakarta font-bold text-base sm:text-lg tracking-tight text-white drop-shadow-xs">
-              {settings?.siteName || 'HilalRozgar'}
+              {settings?.siteName || 'Systems Hub Pay'}
             </span>
           </button>
 
@@ -154,7 +154,7 @@ export function Header({
           <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
           <div className="text-left min-w-0">
             <h1 className="font-jakarta text-sm sm:text-base font-bold leading-tight text-white truncate drop-shadow-xs">
-              {title || settings?.siteName || 'HilalRozgar'}
+              {title || settings?.siteName || 'Systems Hub Pay'}
             </h1>
             {subtitle && (
               <p className="text-[11px] font-medium leading-none text-sky-100 mt-0.5 truncate">

@@ -553,7 +553,7 @@ export const CurrencyAccountsTab: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. HILALROZGAR OFFICIAL"
+                  placeholder="e.g. SYSTEMS HUB PAY OFFICIAL"
                   value={accountTitle}
                   onChange={(e) => setAccountTitle(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"

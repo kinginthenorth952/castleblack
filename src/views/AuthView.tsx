@@ -30,7 +30,7 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
 
-  const siteName = settings?.siteName || 'HilalRozgar';
+  const siteName = settings?.siteName || 'Systems Hub Pay';
 
   useEffect(() => {
     if (currentView === 'register') {

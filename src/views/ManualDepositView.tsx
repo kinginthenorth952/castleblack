@@ -106,7 +106,7 @@ export function ManualDepositView() {
   return (
     <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] flex flex-col items-center">
       <Header
-        title={settings?.siteName || 'HilalRozgar'}
+        title={settings?.siteName || 'Systems Hub Pay'}
         subtitle="Manual Payment"
         showBack
         rightAction="history"

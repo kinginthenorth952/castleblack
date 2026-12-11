@@ -28,6 +28,7 @@ import { PrimeInvestLogo } from '../components/PrimeInvestLogo';
 import { ProfitCalculatorModal } from '../components/ProfitCalculatorModal';
 import { CommissionTransferModal } from '../components/CommissionTransferModal';
 import { PwaInstallModal } from '../components/PwaInstallModal';
+import { resolveWhatsAppUrl } from '../utils/whatsapp';
 
 function getTimeUntilMidnight(): { formatted: string; progressPct: number } {
   const now = new Date();
@@ -78,7 +79,7 @@ export function DashboardView() {
   const referralUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}?ref=${currentUser?.username || 'user'}`
-      : `https://hilalrozgar.com?ref=${currentUser?.username || 'user'}`;
+      : `https://systemshubpay.com?ref=${currentUser?.username || 'user'}`;
 
   const handleCopyReferral = () => {
     navigator.clipboard?.writeText(referralUrl);
@@ -88,20 +89,12 @@ export function DashboardView() {
   };
 
   const handleOpenWhatsApp = (urlOrPhone?: string) => {
-    if (!urlOrPhone) {
+    const targetUrl = resolveWhatsAppUrl(urlOrPhone);
+    if (!targetUrl) {
       showToast('Support channel contact is currently being updated.', 'info');
       return;
     }
-    if (urlOrPhone.startsWith('http://') || urlOrPhone.startsWith('https://')) {
-      window.open(urlOrPhone, '_blank', 'noopener,noreferrer');
-    } else {
-      const cleanPhone = urlOrPhone.replace(/[^0-9]/g, '');
-      if (cleanPhone) {
-        window.open(`https://wa.me/${cleanPhone}`, '_blank', 'noopener,noreferrer');
-      } else {
-        showToast('Invalid WhatsApp contact link.', 'error');
-      }
-    }
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
   };
 
   const myActivePlans = useMemo(
@@ -120,7 +113,7 @@ export function DashboardView() {
     maximumFractionDigits: 2,
   });
 
-  const siteName = settings?.siteName || 'HilalRozgar';
+  const siteName = settings?.siteName || 'Systems Hub Pay';
 
   return (
     <div className="w-full min-h-screen bg-transparent text-[#0F172A] flex flex-col relative font-sans antialiased">
@@ -177,7 +170,7 @@ export function DashboardView() {
                   <div className="p-3 rounded-xl border border-[#BAE6FD] bg-white/85">
                     <p className="font-semibold text-[#D97706]">Official Notice</p>
                     <p className="mt-1 leading-relaxed text-xs text-[#475569]">
-                      {settings.noticeBanner || 'Welcome to HilalRozgar. All investment channels are active.'}
+                      {settings.noticeBanner || 'Welcome to Systems Hub Pay. All investment channels are active.'}
                     </p>
                   </div>
                   <div className="p-3 rounded-xl border border-[#BAE6FD] bg-white/85">
@@ -571,7 +564,9 @@ export function DashboardView() {
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <button
               type="button"
-              onClick={() => handleOpenWhatsApp(settings?.adminWhatsApp)}
+              onClick={() =>
+                handleOpenWhatsApp(settings?.helplineNumber || settings?.adminWhatsApp)
+              }
               className="min-h-[54px] p-2.5 sm:p-3 rounded-xl bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] border border-white/50 text-white transition-transform active:scale-95 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1.5 sm:gap-2.5 cursor-pointer shadow-[0_4px_12px_rgba(109,40,217,0.25)] text-center sm:text-left"
             >
               <Headphones className="w-4 h-4 shrink-0" />

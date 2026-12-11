@@ -3,7 +3,7 @@ import { InvestmentPlan, SystemSettings } from '../types';
 export const INITIAL_PLANS: InvestmentPlan[] = [
   {
     id: 'plan-1',
-    name: 'HILAL STARTER SCHEME 1',
+    name: 'SYSTEMS HUB PAY STARTER 1',
     price: 380,
     dailyEarning: 95,
     totalEarning: 5700,
@@ -15,7 +15,7 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
   },
   {
     id: 'plan-2',
-    name: 'HILAL GROWTH SCHEME 2',
+    name: 'SYSTEMS HUB PAY GROWTH 2',
     price: 780,
     dailyEarning: 195,
     totalEarning: 11700,
@@ -27,7 +27,7 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
   },
   {
     id: 'plan-3',
-    name: 'HILAL SILVER SCHEME 3',
+    name: 'SYSTEMS HUB PAY SILVER 3',
     price: 1380,
     dailyEarning: 345,
     totalEarning: 20700,
@@ -39,7 +39,7 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
   },
   {
     id: 'plan-4',
-    name: 'HILAL GOLD SCHEME 4',
+    name: 'SYSTEMS HUB PAY GOLD 4',
     price: 2580,
     dailyEarning: 645,
     totalEarning: 38700,
@@ -51,7 +51,7 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
   },
   {
     id: 'plan-5',
-    name: 'HILAL VENTURE SCHEME 5',
+    name: 'SYSTEMS HUB PAY VENTURE 5',
     price: 5780,
     dailyEarning: 1445,
     totalEarning: 86700,
@@ -63,7 +63,7 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
   },
   {
     id: 'plan-6',
-    name: 'HILAL CAPITAL SCHEME 6',
+    name: 'SYSTEMS HUB PAY CAPITAL 6',
     price: 11380,
     dailyEarning: 2845,
     totalEarning: 170700,
@@ -75,7 +75,7 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
   },
   {
     id: 'plan-7',
-    name: 'HILAL ENTERPRISE PLAN 7',
+    name: 'SYSTEMS HUB PAY ENTERPRISE 7',
     price: 22500,
     dailyEarning: 5625,
     totalEarning: 337500,
@@ -87,7 +87,7 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
   },
   {
     id: 'plan-8',
-    name: 'HILAL COMMERCIAL SCHEME 8',
+    name: 'SYSTEMS HUB PAY COMMERCIAL 8',
     price: 45000,
     dailyEarning: 11250,
     totalEarning: 675000,
@@ -99,7 +99,7 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
   },
   {
     id: 'plan-9',
-    name: 'HILAL MASTER PLAN 9',
+    name: 'SYSTEMS HUB PAY MASTER 9',
     price: 75000,
     dailyEarning: 18750,
     totalEarning: 1125000,
@@ -148,14 +148,14 @@ export const INITIAL_PLANS: InvestmentPlan[] = [
 ];
 
 export const INITIAL_SETTINGS: SystemSettings = {
-  siteName: 'HilalRozgar',
+  siteName: 'Systems Hub Pay',
   siteSubtitle: 'Secure Your Future, Grow Your Wealth',
   logoUrl: '',
   defaultTheme: 'apple-dark',
   currencySymbol: 'Rs',
   heroHeadline: 'Build Your Financial Future With Confidence',
-  heroSubheadline: 'HilalRozgar gives you a simple, modern and professional way to explore investment opportunities, access your account and stay connected with support.',
-  noticeBanner: 'Deposit approval time is 10 to 30 minutes. HilalRozgar guarantees timely daily profit disbursements.',
+  heroSubheadline: 'Systems Hub Pay gives you a simple, modern and professional way to explore investment opportunities, access your account and stay connected with support.',
+  noticeBanner: 'Deposit approval time is 10 to 30 minutes. Systems Hub Pay guarantees timely daily profit disbursements.',
   showNoticeBanner: true,
   enableDeposits: true,
   enableWithdrawals: true,
@@ -166,17 +166,18 @@ export const INITIAL_SETTINGS: SystemSettings = {
   jazzcashLogoUrl: '',
   bankLogoUrl: '',
   easypaisaAccount: '03493169701',
-  easypaisaTitle: 'HILALROZGAR',
+  easypaisaTitle: 'SYSTEMS HUB PAY',
   jazzcashAccount: '03001234567',
-  jazzcashTitle: 'HILALROZGAR OFFICIAL',
+  jazzcashTitle: 'SYSTEMS HUB PAY OFFICIAL',
   bankName: 'Meezan Bank Ltd',
   bankAccount: '02340105678912',
-  bankTitle: 'HilalRozgar Financials',
+  bankTitle: 'Systems Hub Pay Financials',
   qrCodeUrl: '',
   adminWhatsApp: '923493169701',
-  whatsappGroup: 'https://chat.whatsapp.com/invite/hilalrozgarofficial',
-  whatsappChannel: 'https://whatsapp.com/channel/hilalrozgarchannel',
-  telegramSupport: 'https://t.me/hilalrozgar_support',
+  helplineNumber: '923493169701',
+  whatsappGroup: 'https://chat.whatsapp.com/invite/systemshubpayofficial',
+  whatsappChannel: 'https://whatsapp.com/channel/systemshubpaychannel',
+  telegramSupport: 'https://t.me/systemshubpay_support',
   supportHours: '24/7 Live Support',
   appDownloadUrl: '#',
   minWithdraw: 200,

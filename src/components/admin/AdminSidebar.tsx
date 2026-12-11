@@ -81,7 +81,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const siteName = settings?.siteName || 'HilalRozgar';
+  const siteName = settings?.siteName || 'Systems Hub Pay';
 
   const menuSections = [
     {

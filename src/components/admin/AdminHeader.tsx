@@ -45,7 +45,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   const adminHandle = currentAdminUser?.username || currentAdminUser?.email || 'admin';
   const adminRole = currentAdminUser?.role || 'Super Admin';
-  const siteName = settings?.siteName || 'HilalRozgar';
+  const siteName = settings?.siteName || 'Systems Hub Pay';
 
   return (
     <header className="sticky top-0 z-40 w-full h-16 bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#0369A1] text-white border-b border-white/25 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_4px_18px_rgba(2,132,199,0.28)]">

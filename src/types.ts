@@ -123,6 +123,7 @@ export interface SystemSettings {
   bankTitle: string;
   qrCodeUrl: string;
   adminWhatsApp: string;
+  helplineNumber?: string;
   whatsappGroup: string;
   whatsappChannel: string;
   telegramSupport: string;

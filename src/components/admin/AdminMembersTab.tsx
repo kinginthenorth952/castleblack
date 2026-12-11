@@ -287,7 +287,7 @@ export const AdminMembersTab: React.FC = () => {
                 <input
                   type="email"
                   required
-                  placeholder="name@hilalrozgar.com"
+                  placeholder="name@systemshubpay.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"

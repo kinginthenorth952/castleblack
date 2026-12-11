@@ -47,7 +47,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 
-// Helper to sanitize any legacy site titles or branding to HilalRozgar
+// Helper to sanitize any legacy site titles or branding to Systems Hub Pay
 export function sanitizeSettings(settings: any): SystemSettings {
   if (!settings) return { ...INITIAL_SETTINGS };
   const copy = { ...INITIAL_SETTINGS, ...settings };
@@ -55,14 +55,17 @@ export function sanitizeSettings(settings: any): SystemSettings {
   for (const key of Object.keys(copy)) {
     if (typeof copy[key] === 'string') {
       let val = copy[key];
-      val = val.replace(/sikkapoultryfarm/gi, 'hilalrozgar');
-      val = val.replace(/Sikka Poultry Farm/gi, 'HilalRozgar');
-      val = val.replace(/Sikka Poultry/gi, 'HilalRozgar');
-      val = val.replace(/SarmayaXProfit/gi, 'HilalRozgar');
-      val = val.replace(/Sarmaya Profit/gi, 'HilalRozgar');
-      val = val.replace(/Sarmaya/gi, 'HilalRozgar');
-      val = val.replace(/National Savings/gi, 'HilalRozgar');
-      val = val.replace(/Prime Invest/gi, 'HilalRozgar');
+      val = val.replace(/sikkapoultryfarm/gi, 'systemshubpay');
+      val = val.replace(/hilalrozgar(?=official|channel|_support|_|\.|\/|$)/gi, 'systemshubpay');
+      val = val.replace(/HILALROZGAR/g, 'SYSTEMS HUB PAY');
+      val = val.replace(/Hilal\s*Rozgar/gi, 'Systems Hub Pay');
+      val = val.replace(/Sikka Poultry Farm/gi, 'Systems Hub Pay');
+      val = val.replace(/Sikka Poultry/gi, 'Systems Hub Pay');
+      val = val.replace(/SarmayaXProfit/gi, 'Systems Hub Pay');
+      val = val.replace(/Sarmaya Profit/gi, 'Systems Hub Pay');
+      val = val.replace(/Sarmaya/gi, 'Systems Hub Pay');
+      val = val.replace(/National Savings/gi, 'Systems Hub Pay');
+      val = val.replace(/Prime Invest/gi, 'Systems Hub Pay');
       copy[key] = val;
     }
   }
@@ -71,13 +74,16 @@ export function sanitizeSettings(settings: any): SystemSettings {
 
 export function sanitizePlans(list: InvestmentPlan[]): InvestmentPlan[] {
   return list.map((plan) => {
-    if (/sikka|poultry|broiler|hatchery|flock|shed|egg|feed mill/i.test(plan.name)) {
+    if (/sikka|poultry|broiler|hatchery|flock|shed|egg|feed mill|hilal/i.test(plan.name)) {
       const replacement = INITIAL_PLANS.find((p) => p.id === plan.id);
       return {
         ...plan,
         name: replacement
           ? replacement.name
-          : plan.name.replace(/sikka/gi, 'HILAL').replace(/poultry/gi, 'GROWTH'),
+          : plan.name
+              .replace(/sikka/gi, 'SYSTEMS HUB PAY')
+              .replace(/poultry/gi, 'GROWTH')
+              .replace(/hilal/gi, 'SYSTEMS HUB PAY'),
       };
     }
     return plan;
@@ -360,10 +366,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ? {
                   ...INITIAL_ADMIN_MEMBERS[0],
                   ...m,
+                  name: m.name.replace(/Hilal\s*Rozgar/gi, 'Systems Hub Pay'),
+                  email: m.email.replace(/hilalrozgar/gi, 'systemshubpay'),
                   username: m.username || 'admin',
                   password: m.password || 'Admin@1234',
                 }
-              : m
+              : {
+                  ...m,
+                  name: m.name.replace(/Hilal\s*Rozgar/gi, 'Systems Hub Pay'),
+                  email: m.email.replace(/hilalrozgar/gi, 'systemshubpay'),
+                }
           );
         }
       } catch { /* ignore */ }
@@ -379,8 +391,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return parsed.map((acc) => ({
           ...acc,
           accountTitle: acc.accountTitle
-            .replace(/SIKKA POULTRY FARM/gi, 'HILALROZGAR')
-            .replace(/SIKKA POULTRY/gi, 'HILALROZGAR'),
+            .replace(/SIKKA POULTRY FARM/gi, 'SYSTEMS HUB PAY')
+            .replace(/SIKKA POULTRY/gi, 'SYSTEMS HUB PAY')
+            .replace(/HILAL\s*ROZGAR/gi, 'SYSTEMS HUB PAY'),
         }));
       } catch { /* ignore */ }
     }
@@ -402,7 +415,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const parsed = JSON.parse(saved) as TaskReward[];
         return parsed.map((t) => ({
           ...t,
-          linkUrl: t.linkUrl.replace(/sikkapoultryfarm/gi, 'hilalrozgar'),
+          linkUrl: t.linkUrl
+            .replace(/sikkapoultryfarm/gi, 'systemshubpay')
+            .replace(/hilalrozgar/gi, 'systemshubpay'),
         }));
       } catch { /* ignore */ }
     }

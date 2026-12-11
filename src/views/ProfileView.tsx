@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
+import { resolveWhatsAppUrl } from '../utils/whatsapp';
 
 export function ProfileView() {
   const { currentUser, userLogout, settings, showToast, linkUserReferral } = useApp();
@@ -40,27 +41,18 @@ export function ProfileView() {
   };
 
   const handleOpenSupport = () => {
-    const contact = settings?.adminWhatsApp;
-    if (!contact) {
+    const targetUrl = resolveWhatsAppUrl(settings?.adminWhatsApp || settings?.helplineNumber);
+    if (!targetUrl) {
       showToast('Support WhatsApp number is not configured yet.', 'info');
       return;
     }
-    if (contact.startsWith('http://') || contact.startsWith('https://')) {
-      window.open(contact, '_blank', 'noopener,noreferrer');
-    } else {
-      const clean = contact.replace(/[^0-9]/g, '');
-      if (clean) {
-        window.open(`https://wa.me/${clean}`, '_blank', 'noopener,noreferrer');
-      } else {
-        showToast('Invalid WhatsApp support number.', 'error');
-      }
-    }
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
     <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] flex flex-col items-center">
       <Header
-        title={settings?.siteName || 'HilalRozgar'}
+        title={settings?.siteName || 'Systems Hub Pay'}
         subtitle="My Profile"
         showBack
       />
@@ -201,7 +193,9 @@ export function ProfileView() {
               <MessageCircle className="w-4 h-4" />
               <span className="font-bold">Official WhatsApp Support</span>
             </span>
-            <span className="text-[11px] text-emerald-100 font-bold">24/7 Online</span>
+            <span className="text-[11px] text-emerald-100 font-bold">
+              {settings?.supportHours || '24/7 Online'}
+            </span>
           </button>
 
           <button

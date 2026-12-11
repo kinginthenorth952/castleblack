@@ -15,19 +15,21 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PrimeInvestLogo } from '../components/PrimeInvestLogo';
+import { resolveWhatsAppUrl } from '../utils/whatsapp';
 
 export function LandingPageView() {
   const { setCurrentView, settings, plans } = useApp();
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [showPlansModal, setShowPlansModal] = useState(false);
 
-  const siteName = settings?.siteName || 'HilalRozgar';
+  const siteName = settings?.siteName || 'Systems Hub Pay';
 
-  const whatsappGroupUrl = settings?.whatsappGroup || 'https://chat.whatsapp.com';
-  const whatsappAdminUrl = settings?.adminWhatsApp
-    ? `https://wa.me/${settings.adminWhatsApp}`
-    : 'https://wa.me';
-  const whatsappChannelUrl = settings?.whatsappChannel || 'https://whatsapp.com/channel';
+  const whatsappGroupUrl =
+    resolveWhatsAppUrl(settings?.whatsappGroup) || 'https://chat.whatsapp.com';
+  const whatsappAdminUrl =
+    resolveWhatsAppUrl(settings?.adminWhatsApp) || 'https://wa.me';
+  const whatsappChannelUrl =
+    resolveWhatsAppUrl(settings?.whatsappChannel) || 'https://whatsapp.com/channel';
 
   const handleOpenLink = (url: string) => {
     if (typeof window !== 'undefined') {
@@ -111,7 +113,7 @@ export function LandingPageView() {
 
             <p className="text-xs sm:text-base text-[#475569] max-w-xl mx-auto mt-3 leading-relaxed">
               {settings?.heroSubheadline ||
-                'HilalRozgar gives you a simple, modern and professional way to explore investment opportunities, access your account and stay connected with support.'}
+                'Systems Hub Pay gives you a simple, modern and professional way to explore investment opportunities, access your account and stay connected with support.'}
             </p>
 
             <div className="grid grid-cols-2 gap-3 max-w-md mx-auto mt-7 w-full">

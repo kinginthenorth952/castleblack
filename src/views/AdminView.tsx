@@ -37,10 +37,16 @@ import {
   Mail,
   Calendar,
   Globe,
+  MessageCircle,
+  Headphones,
+  ExternalLink,
+  Clock,
+  Send,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { InvestmentPlan, SystemSettings, User } from '../types';
 import { PrimeInvestLogo } from '../components/PrimeInvestLogo';
+import { resolveWhatsAppUrl } from '../utils/whatsapp';
 
 import { AdminHeader } from '../components/admin/AdminHeader';
 import { AdminSidebar, AdminTab } from '../components/admin/AdminSidebar';
@@ -177,7 +183,7 @@ export function AdminView() {
     features: 'Daily Automated ROI, Instant Gateway Payouts, 24/7 Capital Security',
   });
 
-  const siteName = settings?.siteName || 'HilalRozgar';
+  const siteName = settings?.siteName || 'Systems Hub Pay';
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -462,7 +468,17 @@ export function AdminView() {
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    adminUpdateSettings(editSettings);
+    const cleanedSettings: SystemSettings = {
+      ...editSettings,
+      adminWhatsApp: (editSettings.adminWhatsApp || '').trim(),
+      helplineNumber: (editSettings.helplineNumber || '').trim(),
+      whatsappChannel: (editSettings.whatsappChannel || '').trim(),
+      whatsappGroup: (editSettings.whatsappGroup || '').trim(),
+      telegramSupport: (editSettings.telegramSupport || '').trim(),
+      supportHours: (editSettings.supportHours || '').trim() || '24/7 Live Support',
+    };
+    setEditSettings(cleanedSettings);
+    adminUpdateSettings(cleanedSettings);
   };
 
   const handleAdjustBalance = (e: React.FormEvent) => {
@@ -945,7 +961,7 @@ export function AdminView() {
               <form onSubmit={handleSaveSettings} className="space-y-6">
                 <div className="p-6 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white space-y-4 shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
                   <h3 className="font-jakarta text-sm font-bold text-[#0F172A] border-b border-[#BAE6FD] pb-2">
-                    Brand &amp; Communication
+                    Brand Identity &amp; Logo
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -976,34 +992,6 @@ export function AdminView() {
                         className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
                       />
                     </div>
-
-                    <div>
-                      <label className="text-[11px] text-[#475569] font-bold block mb-1">
-                        Support WhatsApp
-                      </label>
-                      <input
-                        type="text"
-                        value={editSettings.adminWhatsApp}
-                        onChange={(e) =>
-                          setEditSettings({ ...editSettings, adminWhatsApp: e.target.value })
-                        }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] text-[#475569] font-bold block mb-1">
-                        Community Telegram / Channel
-                      </label>
-                      <input
-                        type="text"
-                        value={editSettings.telegramSupport || ''}
-                        onChange={(e) =>
-                          setEditSettings({ ...editSettings, telegramSupport: e.target.value })
-                        }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
-                      />
-                    </div>
                   </div>
 
                   {/* Brand Logo Upload */}
@@ -1024,6 +1012,204 @@ export function AdminView() {
                         accept="image/*"
                         onChange={handleLogoUpload}
                         className="text-xs text-[#475569] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0284C7] file:text-white hover:file:bg-[#0369A1] cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* WhatsApp Number, Helpline, Channel & Group Controls */}
+                <div className="p-6 rounded-2xl bg-gradient-to-b from-white/95 to-[#ECFDF5]/90 backdrop-blur-md border border-white space-y-4 shadow-[0_8px_24px_rgba(16,185,129,0.12)]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-200 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#10B981] to-[#047857] text-white flex items-center justify-center shadow-sm shrink-0">
+                        <MessageCircle className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">
+                          WhatsApp Number, Helpline, Channel &amp; Group
+                        </h3>
+                        <p className="text-[11px] text-[#475569]">
+                          Updates live across the User Dashboard Support Hub, Landing Page, and Profile Support.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#10B981] to-[#047857] hover:from-[#059669] hover:to-[#065F46] text-white font-bold text-xs shadow-sm transition cursor-pointer shrink-0"
+                    >
+                      Save WhatsApp Settings
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] text-[#475569] font-bold flex items-center gap-1.5">
+                          <MessageCircle className="w-3.5 h-3.5 text-[#059669]" />
+                          <span>WhatsApp Admin Number / Link</span>
+                        </label>
+                        {resolveWhatsAppUrl(editSettings.adminWhatsApp) && (
+                          <a
+                            href={resolveWhatsAppUrl(editSettings.adminWhatsApp) || '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0284C7] hover:underline"
+                          >
+                            <span>Test</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="e.g. 923493169701 or https://wa.me/923493169701"
+                        value={editSettings.adminWhatsApp || ''}
+                        onChange={(e) =>
+                          setEditSettings({ ...editSettings, adminWhatsApp: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#059669]"
+                      />
+                      <span className="text-[10px] text-[#64748B] block mt-1">
+                        Accepts digits (923XXXXXXXXX / 03XXXXXXXXX) or full wa.me URL.
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] text-[#475569] font-bold flex items-center gap-1.5">
+                          <Headphones className="w-3.5 h-3.5 text-[#7C3AED]" />
+                          <span>Helpline Number / Link</span>
+                        </label>
+                        {resolveWhatsAppUrl(editSettings.helplineNumber || editSettings.adminWhatsApp) && (
+                          <a
+                            href={
+                              resolveWhatsAppUrl(
+                                editSettings.helplineNumber || editSettings.adminWhatsApp
+                              ) || '#'
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0284C7] hover:underline"
+                          >
+                            <span>Test</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Leave blank to use WhatsApp Admin number"
+                        value={editSettings.helplineNumber ?? ''}
+                        onChange={(e) =>
+                          setEditSettings({ ...editSettings, helplineNumber: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#059669]"
+                      />
+                      <span className="text-[10px] text-[#64748B] block mt-1">
+                        Dedicated Helpline WhatsApp number or falls back to WhatsApp Admin.
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] text-[#475569] font-bold flex items-center gap-1.5">
+                          <Send className="w-3.5 h-3.5 text-[#0891B2]" />
+                          <span>WhatsApp Channel Link</span>
+                        </label>
+                        {resolveWhatsAppUrl(editSettings.whatsappChannel) && (
+                          <a
+                            href={resolveWhatsAppUrl(editSettings.whatsappChannel) || '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0284C7] hover:underline"
+                          >
+                            <span>Test</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="https://whatsapp.com/channel/..."
+                        value={editSettings.whatsappChannel || ''}
+                        onChange={(e) =>
+                          setEditSettings({ ...editSettings, whatsappChannel: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#059669]"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] text-[#475569] font-bold flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-[#E11D48]" />
+                          <span>WhatsApp Group Invite Link</span>
+                        </label>
+                        {resolveWhatsAppUrl(editSettings.whatsappGroup) && (
+                          <a
+                            href={resolveWhatsAppUrl(editSettings.whatsappGroup) || '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0284C7] hover:underline"
+                          >
+                            <span>Test</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="https://chat.whatsapp.com/..."
+                        value={editSettings.whatsappGroup || ''}
+                        onChange={(e) =>
+                          setEditSettings({ ...editSettings, whatsappGroup: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#059669]"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] text-[#475569] font-bold flex items-center gap-1.5">
+                          <Globe className="w-3.5 h-3.5 text-[#0284C7]" />
+                          <span>Community Telegram / Extra Link</span>
+                        </label>
+                        {resolveWhatsAppUrl(editSettings.telegramSupport) && (
+                          <a
+                            href={resolveWhatsAppUrl(editSettings.telegramSupport) || '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0284C7] hover:underline"
+                          >
+                            <span>Test</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="https://t.me/..."
+                        value={editSettings.telegramSupport || ''}
+                        onChange={(e) =>
+                          setEditSettings({ ...editSettings, telegramSupport: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#059669]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] text-[#475569] font-bold flex items-center gap-1.5 mb-1">
+                        <Clock className="w-3.5 h-3.5 text-[#D97706]" />
+                        <span>Support Hours Badge</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 24/7 Live Support"
+                        value={editSettings.supportHours || ''}
+                        onChange={(e) =>
+                          setEditSettings({ ...editSettings, supportHours: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-xs text-[#0F172A] focus:outline-none focus:border-[#059669]"
                       />
                     </div>
                   </div>
@@ -1086,7 +1272,7 @@ export function AdminView() {
                       </div>
                       <div>
                         <h4 className="font-jakarta text-xs font-bold text-[#0F172A]">
-                          HilalRozgar Sky-Ice Luminous Palette
+                          Systems Hub Pay Sky-Ice Luminous Palette
                         </h4>
                         <p className="text-[11px] text-[#475569]">
                           Ocean sky header (#0284C7 &ndash; #0EA5E9), frosted ice cards, crisp Plus Jakarta Sans headings, and vibrant color-coded controls.

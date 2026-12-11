@@ -21,7 +21,7 @@ export function PrimeInvestLogo({
       <div className={`relative flex items-center justify-center shrink-0 ${sizeMap[size]} ${className}`}>
         <img 
           src={customLogoUrl} 
-          alt="HilalRozgar Logo" 
+          alt="Systems Hub Pay Logo" 
           referrerPolicy="no-referrer"
           className="w-full h-full object-contain rounded-full"
           onError={(e) => {
@@ -88,13 +88,13 @@ export function PrimeInvestLogo({
           x="50" 
           y="80.5" 
           textAnchor="middle" 
-          fontSize="7.5" 
+          fontSize="6" 
           fontWeight="800" 
           fontFamily="'Plus Jakarta Sans', sans-serif" 
-          letterSpacing="1.1" 
+          letterSpacing="0.8" 
           fill="#0F172A"
         >
-          HILAL
+          SYSTEMS
         </text>
 
         <line x1="23" y1="86" x2="32" y2="86" stroke="#D99B26" strokeWidth="1" strokeLinecap="round" />
@@ -102,13 +102,13 @@ export function PrimeInvestLogo({
           x="50" 
           y="88.5" 
           textAnchor="middle" 
-          fontSize="4.8" 
+          fontSize="4.6" 
           fontWeight="600" 
           fontFamily="'Plus Jakarta Sans', sans-serif" 
-          letterSpacing="1.1" 
+          letterSpacing="0.9" 
           fill="#475569"
         >
-          ROZGAR
+          HUB PAY
         </text>
         <line x1="68" y1="86" x2="77" y2="86" stroke="#D99B26" strokeWidth="1" strokeLinecap="round" />
       </svg>
@@ -116,7 +116,7 @@ export function PrimeInvestLogo({
   );
 }
 
-export const HilalRozgarLogo = PrimeInvestLogo;
+export const SystemsHubPayLogo = PrimeInvestLogo;
 export const NationalSavingsLogo = PrimeInvestLogo;
 
 export function EasypaisaLogo({ className = 'w-6 h-6' }: { className?: string }) {
