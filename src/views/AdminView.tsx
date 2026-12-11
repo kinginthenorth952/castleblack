@@ -129,6 +129,14 @@ export function AdminView() {
   const [userStatusFilter, setUserStatusFilter] = useState<
     'ALL' | 'ACTIVE' | 'BLOCKED' | 'WD_LOCKED'
   >('ALL');
+  const [depositFilter, setDepositFilter] = useState<
+    'ALL' | 'TODAY' | 'PENDING' | 'APPROVED' | 'REJECTED'
+  >('ALL');
+  const [searchDeposit, setSearchDeposit] = useState('');
+  const [withdrawFilter, setWithdrawFilter] = useState<
+    'ALL' | 'TODAY' | 'PENDING' | 'APPROVED' | 'REJECTED'
+  >('ALL');
+  const [searchWithdraw, setSearchWithdraw] = useState('');
   const [searchTx, setSearchTx] = useState('');
 
   // Modals state
@@ -228,7 +236,12 @@ export function AdminView() {
 
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E0F2FE] border border-[#BAE6FD] text-[11px] font-bold font-mono text-[#0369A1] mb-2">
               <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7]" />
-              <span>/admin-login</span>
+              <span>
+                {typeof window !== 'undefined' &&
+                window.location.pathname.toLowerCase() === '/admin-login'
+                  ? '/admin-login'
+                  : '/my444controlcenter17822274'}
+              </span>
             </span>
 
             <h2 className="font-jakarta text-2xl sm:text-[26px] font-bold text-[#0F172A] tracking-tight leading-tight">
@@ -366,8 +379,61 @@ export function AdminView() {
   }
 
   // Operational action queues & live modal references
+  const isTodayDate = (iso?: string) => {
+    if (!iso) return false;
+    const trimmed = iso.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const now = new Date();
+      const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      return trimmed === todayLocal;
+    }
+    const d = new Date(trimmed);
+    if (isNaN(d.getTime())) return false;
+    const now = new Date();
+    return (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    );
+  };
+
   const pendingDeposits = deposits.filter((d) => d.status === 'pending');
   const pendingWithdrawals = withdrawals.filter((w) => w.status === 'pending');
+  const todayDeposits = deposits.filter((d) => isTodayDate(d.createdAt));
+  const todayWithdrawals = withdrawals.filter((w) => isTodayDate(w.createdAt));
+
+  const filteredDeposits = deposits.filter((dep) => {
+    const q = searchDeposit.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (dep.username && dep.username.toLowerCase().includes(q)) ||
+      dep.userId.toLowerCase().includes(q) ||
+      dep.gateway.toLowerCase().includes(q) ||
+      dep.transactionId.toLowerCase().includes(q);
+    if (!matchesSearch) return false;
+    if (depositFilter === 'TODAY') return isTodayDate(dep.createdAt);
+    if (depositFilter === 'PENDING') return dep.status === 'pending';
+    if (depositFilter === 'APPROVED') return dep.status === 'approved';
+    if (depositFilter === 'REJECTED') return dep.status === 'rejected';
+    return true;
+  });
+
+  const filteredWithdrawals = withdrawals.filter((wd) => {
+    const q = searchWithdraw.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (wd.username && wd.username.toLowerCase().includes(q)) ||
+      wd.userId.toLowerCase().includes(q) ||
+      wd.gateway.toLowerCase().includes(q) ||
+      wd.accountName.toLowerCase().includes(q) ||
+      wd.accountNumber.toLowerCase().includes(q);
+    if (!matchesSearch) return false;
+    if (withdrawFilter === 'TODAY') return isTodayDate(wd.createdAt);
+    if (withdrawFilter === 'PENDING') return wd.status === 'pending';
+    if (withdrawFilter === 'APPROVED') return wd.status === 'approved';
+    if (withdrawFilter === 'REJECTED') return wd.status === 'rejected';
+    return true;
+  });
 
   const inspectedUser = profileModalUser
     ? users.find((u) => u.id === profileModalUser.id) || profileModalUser
@@ -604,6 +670,29 @@ export function AdminView() {
                 <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end flex-wrap">
                   <button
                     onClick={() => {
+                      setDepositFilter('TODAY');
+                      setCurrentTab('DEPOSITS');
+                    }}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] hover:from-[#0284C7] hover:to-[#0369A1] text-white font-bold text-xs shadow-[0_6px_16px_rgba(2,132,199,0.28)] flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Today Deposits ({todayDeposits.length})</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setWithdrawFilter('TODAY');
+                      setCurrentTab('WITHDRAWALS');
+                    }}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#6366F1] to-[#4338CA] hover:from-[#4F46E5] hover:to-[#3730A3] text-white font-bold text-xs shadow-[0_6px_16px_rgba(79,70,229,0.28)] flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Today Withdraw ({todayWithdrawals.length})</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setDepositFilter('PENDING');
                       setCurrentTab('DEPOSITS');
                       showToast('Navigating to Pending Deposits Queue', 'info');
                     }}
@@ -615,6 +704,7 @@ export function AdminView() {
 
                   <button
                     onClick={() => {
+                      setWithdrawFilter('PENDING');
                       setCurrentTab('WITHDRAWALS');
                       showToast('Navigating to Pending Withdrawals Queue', 'info');
                     }}
@@ -1271,208 +1361,295 @@ export function AdminView() {
           {/* ========================================================================= */}
           {currentTab === 'DEPOSITS' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#22C55E] to-[#15803D] text-white flex items-center justify-center shadow-md flex-shrink-0">
-                    <ArrowDownLeft className="w-5 sm:w-6 h-5 sm:h-6" />
+              <div className="bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#22C55E] to-[#15803D] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                      <ArrowDownLeft className="w-5 sm:w-6 h-5 sm:h-6" />
+                    </div>
+                    <div>
+                      <h2 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A]">
+                        Deposit Approvals Queue
+                      </h2>
+                      <p className="text-xs text-[#475569]">
+                        Manual verification of Easypaisa, JazzCash, and Bank transfer receipts.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A]">
-                      Deposit Approvals Queue
-                    </h2>
-                    <p className="text-xs text-[#475569]">
-                      Manual verification of Easypaisa, JazzCash, and Bank transfer receipts.
-                    </p>
+
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-4 h-4 text-[#0284C7] absolute left-3 top-3" />
+                    <input
+                      type="text"
+                      placeholder="Search username, gateway, TxID..."
+                      value={searchDeposit}
+                      onChange={(e) => setSearchDeposit(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
+                    />
                   </div>
                 </div>
 
-                <div className="px-3.5 py-1.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono font-bold text-[#15803D] self-start sm:self-auto">
-                  {pendingDeposits.length} Pending Actions
-                </div>
-              </div>
-
-              {/* Mobile Cards View (< md) */}
-              <div className="grid grid-cols-1 gap-3 md:hidden">
-                {deposits.map((dep) => (
-                  <div
-                    key={dep.id}
-                    className="p-4 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white shadow-[0_8px_20px_rgba(2,132,199,0.1)] space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-bold text-[#0F172A] text-sm block">
-                          {dep.username || dep.userId}
-                        </span>
-                        <span className="text-[10px] text-[#64748B] font-mono">{dep.id}</span>
-                      </div>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                          dep.status === 'approved'
-                            ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                            : dep.status === 'rejected'
-                            ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                            : 'bg-amber-100 text-amber-800 border border-amber-200'
-                        }`}
-                      >
-                        {dep.status}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs bg-white p-3 rounded-xl border border-[#BAE6FD]">
-                      <div>
-                        <span className="text-[10px] text-[#64748B] block">Amount</span>
-                        <span className="font-mono font-bold tabular-nums text-[#15803D]">
-                          Rs {dep.amount.toLocaleString()}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-[#64748B] block">Gateway / TxID</span>
-                        <span className="font-mono text-[11px] font-bold text-[#0284C7] truncate block">
-                          {dep.gateway} &bull; {dep.transactionId}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
-                      {dep.screenshotUrl ? (
+                {/* Deposit Filter Chips + Today Summary */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#BAE6FD]/60">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { id: 'ALL' as const, label: 'All Deposits', count: deposits.length },
+                      {
+                        id: 'TODAY' as const,
+                        label: 'Today Deposits',
+                        count: todayDeposits.length,
+                      },
+                      {
+                        id: 'PENDING' as const,
+                        label: 'Pending',
+                        count: pendingDeposits.length,
+                      },
+                      {
+                        id: 'APPROVED' as const,
+                        label: 'Approved',
+                        count: deposits.filter((d) => d.status === 'approved').length,
+                      },
+                      {
+                        id: 'REJECTED' as const,
+                        label: 'Rejected',
+                        count: deposits.filter((d) => d.status === 'rejected').length,
+                      },
+                    ].map((chip) => {
+                      const active = depositFilter === chip.id;
+                      return (
                         <button
-                          onClick={() => setSelectedProofImg(dep.screenshotUrl || null)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD] flex items-center gap-1.5 text-xs font-bold"
+                          key={chip.id}
+                          type="button"
+                          onClick={() => setDepositFilter(chip.id)}
+                          className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer ${
+                            active
+                              ? chip.id === 'TODAY'
+                                ? 'bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white shadow-sm'
+                                : 'bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white shadow-sm'
+                              : 'bg-white text-[#0369A1] border border-[#BAE6FD] hover:bg-[#F0F9FF]'
+                          }`}
                         >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View Proof</span>
+                          {chip.id === 'TODAY' && <Calendar className="w-3.5 h-3.5" />}
+                          <span>{chip.label}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                              active ? 'bg-white/25 text-white' : 'bg-[#E0F2FE] text-[#0369A1]'
+                            }`}
+                          >
+                            {chip.count}
+                          </span>
                         </button>
-                      ) : (
-                        <span className="text-[10px] text-[#64748B] italic">No receipt</span>
-                      )}
-
-                      {dep.status === 'pending' ? (
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => adminApproveDeposit(dep.id)}
-                            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm active:scale-95"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => {
-                              setRejectDepositId(dep.id);
-                              setRejectionReason('Invalid transaction ID or mismatched amount');
-                            }}
-                            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs active:scale-95"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-[#64748B] font-mono">
-                          {dep.createdAt?.substring(0, 10)}
-                        </span>
-                      )}
-                    </div>
+                      );
+                    })}
                   </div>
-                ))}
+
+                  <div className="px-3 py-1.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono font-bold text-[#15803D]">
+                    Today Total: Rs{' '}
+                    {todayDeposits
+                      .reduce((sum, d) => sum + (d.amount || 0), 0)
+                      .toLocaleString()}
+                  </div>
+                </div>
               </div>
 
-              {/* Desktop Table View (>= md) */}
-              <div className="hidden md:block bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#475569]">
-                    <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
-                      <tr>
-                        <th className="px-4 py-3">Investor</th>
-                        <th className="px-4 py-3">Gateway &amp; TxID</th>
-                        <th className="px-4 py-3">Amount</th>
-                        <th className="px-4 py-3">Screenshot Proof</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Created</th>
-                        <th className="px-4 py-3 text-right">Verification</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E0F2FE]">
-                      {deposits.map((dep) => (
-                        <tr key={dep.id} className="hover:bg-[#F0F9FF] transition">
-                          <td className="px-4 py-3.5">
-                            <span className="font-bold text-[#0F172A] block">
+              {filteredDeposits.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white text-center space-y-2 shadow-[0_8px_20px_rgba(2,132,199,0.08)]">
+                  <ArrowDownLeft className="w-8 h-8 text-[#15803D] mx-auto opacity-70" />
+                  <p className="text-sm font-bold text-[#0F172A]">
+                    {depositFilter === 'TODAY'
+                      ? 'No deposits submitted today'
+                      : 'No matching deposits found'}
+                  </p>
+                  <p className="text-xs text-[#64748B]">
+                    Try switching to All Deposits or clearing your search query.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Mobile Cards View (< md) */}
+                  <div className="grid grid-cols-1 gap-3 md:hidden">
+                    {filteredDeposits.map((dep) => (
+                      <div
+                        key={dep.id}
+                        className="p-4 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white shadow-[0_8px_20px_rgba(2,132,199,0.1)] space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="font-bold text-[#0F172A] text-sm block">
                               {dep.username || dep.userId}
                             </span>
                             <span className="text-[10px] text-[#64748B] font-mono">{dep.id}</span>
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <span className="font-bold text-[#0F172A] block">{dep.gateway}</span>
-                            <span className="text-[10px] text-[#0284C7] font-mono font-semibold">
-                              {dep.transactionId}
+                          </div>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              dep.status === 'approved'
+                                ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                                : dep.status === 'rejected'
+                                ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                                : 'bg-amber-100 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {dep.status}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs bg-white p-3 rounded-xl border border-[#BAE6FD]">
+                          <div>
+                            <span className="text-[10px] text-[#64748B] block">Amount</span>
+                            <span className="font-mono font-bold tabular-nums text-[#15803D]">
+                              Rs {dep.amount.toLocaleString()}
                             </span>
-                            {dep.planId && (
-                              <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] text-[9px] font-bold">
-                                Plan:{' '}
-                                {plans.find((p) => p.id === dep.planId)?.name || 'Subscription'}
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
-                            Rs {dep.amount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            {dep.screenshotUrl ? (
-                              <button
-                                onClick={() => setSelectedProofImg(dep.screenshotUrl || null)}
-                                className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD] flex items-center gap-1.5 font-bold transition"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>Receipt</span>
-                              </button>
-                            ) : (
-                              <span className="text-[10px] text-[#64748B] italic">No receipt</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                dep.status === 'approved'
-                                  ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                                  : dep.status === 'rejected'
-                                  ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                                  : 'bg-amber-100 text-amber-800 border border-amber-200'
-                              }`}
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-[#64748B] block">Gateway / TxID</span>
+                            <span className="font-mono text-[11px] font-bold text-[#0284C7] truncate block">
+                              {dep.gateway} &bull; {dep.transactionId}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
+                          {dep.screenshotUrl ? (
+                            <button
+                              onClick={() => setSelectedProofImg(dep.screenshotUrl || null)}
+                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD] flex items-center gap-1.5 text-xs font-bold"
                             >
-                              {dep.status}
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View Proof</span>
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-[#64748B] italic">No receipt</span>
+                          )}
+
+                          {dep.status === 'pending' ? (
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => adminApproveDeposit(dep.id)}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm active:scale-95"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setRejectDepositId(dep.id);
+                                  setRejectionReason('Invalid transaction ID or mismatched amount');
+                                }}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs active:scale-95"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-[#64748B] font-mono">
+                              {dep.createdAt?.substring(0, 10)}
                             </span>
-                          </td>
-                          <td className="px-4 py-3.5 text-[#64748B] font-mono text-[10px]">
-                            {dep.createdAt?.substring(0, 10)}
-                          </td>
-                          <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
-                            {dep.status === 'pending' ? (
-                              <>
-                                <button
-                                  onClick={() => adminApproveDeposit(dep.id)}
-                                  className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm transition cursor-pointer"
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View (>= md) */}
+                  <div className="hidden md:block bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs text-[#475569]">
+                        <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
+                          <tr>
+                            <th className="px-4 py-3">Investor</th>
+                            <th className="px-4 py-3">Gateway &amp; TxID</th>
+                            <th className="px-4 py-3">Amount</th>
+                            <th className="px-4 py-3">Screenshot Proof</th>
+                            <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3">Created</th>
+                            <th className="px-4 py-3 text-right">Verification</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E0F2FE]">
+                          {filteredDeposits.map((dep) => (
+                            <tr key={dep.id} className="hover:bg-[#F0F9FF] transition">
+                              <td className="px-4 py-3.5">
+                                <span className="font-bold text-[#0F172A] block">
+                                  {dep.username || dep.userId}
+                                </span>
+                                <span className="text-[10px] text-[#64748B] font-mono">{dep.id}</span>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span className="font-bold text-[#0F172A] block">{dep.gateway}</span>
+                                <span className="text-[10px] text-[#0284C7] font-mono font-semibold">
+                                  {dep.transactionId}
+                                </span>
+                                {dep.planId && (
+                                  <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] text-[9px] font-bold">
+                                    Plan:{' '}
+                                    {plans.find((p) => p.id === dep.planId)?.name || 'Subscription'}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
+                                Rs {dep.amount.toLocaleString()}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                {dep.screenshotUrl ? (
+                                  <button
+                                    onClick={() => setSelectedProofImg(dep.screenshotUrl || null)}
+                                    className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD] flex items-center gap-1.5 font-bold transition"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>Receipt</span>
+                                  </button>
+                                ) : (
+                                  <span className="text-[10px] text-[#64748B] italic">No receipt</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                    dep.status === 'approved'
+                                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                                      : dep.status === 'rejected'
+                                      ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                                      : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  }`}
                                 >
-                                  Approve
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setRejectDepositId(dep.id);
-                                    setRejectionReason(
-                                      'Invalid transaction ID or mismatched amount'
-                                    );
-                                  }}
-                                  className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs transition cursor-pointer"
-                                >
-                                  Reject
-                                </button>
-                              </>
-                            ) : (
-                              <span className="text-[10px] text-[#64748B]">Done</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                                  {dep.status}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 text-[#64748B] font-mono text-[10px]">
+                                {dep.createdAt?.substring(0, 10)}
+                              </td>
+                              <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                                {dep.status === 'pending' ? (
+                                  <>
+                                    <button
+                                      onClick={() => adminApproveDeposit(dep.id)}
+                                      className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm transition cursor-pointer"
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setRejectDepositId(dep.id);
+                                        setRejectionReason(
+                                          'Invalid transaction ID or mismatched amount'
+                                        );
+                                      }}
+                                      className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs transition cursor-pointer"
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                ) : (
+                                  <span className="text-[10px] text-[#64748B]">Done</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -1481,176 +1658,263 @@ export function AdminView() {
           {/* ========================================================================= */}
           {currentTab === 'WITHDRAWALS' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#FB923C] to-[#D97706] text-white flex items-center justify-center shadow-md flex-shrink-0">
-                    <ArrowUpRight className="w-5 sm:w-6 h-5 sm:h-6" />
+              <div className="bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#FB923C] to-[#D97706] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                      <ArrowUpRight className="w-5 sm:w-6 h-5 sm:h-6" />
+                    </div>
+                    <div>
+                      <h2 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A]">
+                        Withdrawals Approvals Queue
+                      </h2>
+                      <p className="text-xs text-[#475569]">
+                        Direct payout transfers to investor Easypaisa, JazzCash, or bank accounts.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A]">
-                      Withdrawals Approvals Queue
-                    </h2>
-                    <p className="text-xs text-[#475569]">
-                      Direct payout transfers to investor Easypaisa, JazzCash, or bank accounts.
-                    </p>
+
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-4 h-4 text-[#0284C7] absolute left-3 top-3" />
+                    <input
+                      type="text"
+                      placeholder="Search username, account, gateway..."
+                      value={searchWithdraw}
+                      onChange={(e) => setSearchWithdraw(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
+                    />
                   </div>
                 </div>
 
-                <div className="px-3.5 py-1.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono font-bold text-amber-700 self-start sm:self-auto">
-                  {pendingWithdrawals.length} Pending Payouts
+                {/* Withdraw Filter Chips + Today Summary */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#BAE6FD]/60">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { id: 'ALL' as const, label: 'All Withdrawals', count: withdrawals.length },
+                      {
+                        id: 'TODAY' as const,
+                        label: 'Today Withdraw',
+                        count: todayWithdrawals.length,
+                      },
+                      {
+                        id: 'PENDING' as const,
+                        label: 'Pending',
+                        count: pendingWithdrawals.length,
+                      },
+                      {
+                        id: 'APPROVED' as const,
+                        label: 'Approved',
+                        count: withdrawals.filter((w) => w.status === 'approved').length,
+                      },
+                      {
+                        id: 'REJECTED' as const,
+                        label: 'Rejected',
+                        count: withdrawals.filter((w) => w.status === 'rejected').length,
+                      },
+                    ].map((chip) => {
+                      const active = withdrawFilter === chip.id;
+                      return (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          onClick={() => setWithdrawFilter(chip.id)}
+                          className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer ${
+                            active
+                              ? chip.id === 'TODAY'
+                                ? 'bg-gradient-to-b from-[#6366F1] to-[#4338CA] text-white shadow-sm'
+                                : 'bg-gradient-to-b from-[#FB923C] to-[#D97706] text-white shadow-sm'
+                              : 'bg-white text-[#0369A1] border border-[#BAE6FD] hover:bg-[#F0F9FF]'
+                          }`}
+                        >
+                          {chip.id === 'TODAY' && <Calendar className="w-3.5 h-3.5" />}
+                          <span>{chip.label}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                              active ? 'bg-white/25 text-white' : 'bg-[#E0F2FE] text-[#0369A1]'
+                            }`}
+                          >
+                            {chip.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="px-3 py-1.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono font-bold text-amber-700">
+                    Today Total: Rs{' '}
+                    {todayWithdrawals
+                      .reduce((sum, w) => sum + (w.amount || 0), 0)
+                      .toLocaleString()}
+                  </div>
                 </div>
               </div>
 
-              {/* Mobile Cards View (< md) */}
-              <div className="grid grid-cols-1 gap-3 md:hidden">
-                {withdrawals.map((wd) => (
-                  <div
-                    key={wd.id}
-                    className="p-4 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white shadow-[0_8px_20px_rgba(2,132,199,0.1)] space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-bold text-[#0F172A] text-sm block">
-                          {wd.username || wd.userId}
-                        </span>
-                        <span className="text-[10px] text-[#64748B] font-mono">{wd.id}</span>
-                      </div>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                          wd.status === 'approved'
-                            ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                            : wd.status === 'rejected'
-                            ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                            : 'bg-amber-100 text-amber-800 border border-amber-200'
-                        }`}
+              {filteredWithdrawals.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white text-center space-y-2 shadow-[0_8px_20px_rgba(2,132,199,0.08)]">
+                  <ArrowUpRight className="w-8 h-8 text-amber-600 mx-auto opacity-70" />
+                  <p className="text-sm font-bold text-[#0F172A]">
+                    {withdrawFilter === 'TODAY'
+                      ? 'No withdrawals requested today'
+                      : 'No matching withdrawals found'}
+                  </p>
+                  <p className="text-xs text-[#64748B]">
+                    Try switching to All Withdrawals or clearing your search query.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Mobile Cards View (< md) */}
+                  <div className="grid grid-cols-1 gap-3 md:hidden">
+                    {filteredWithdrawals.map((wd) => (
+                      <div
+                        key={wd.id}
+                        className="p-4 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white shadow-[0_8px_20px_rgba(2,132,199,0.1)] space-y-3"
                       >
-                        {wd.status}
-                      </span>
-                    </div>
-
-                    <div className="bg-white p-3 rounded-xl border border-[#BAE6FD] space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#64748B]">Beneficiary:</span>
-                        <span className="font-bold text-[#0F172A]">{wd.accountName}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#64748B]">Gateway &amp; No:</span>
-                        <span className="font-mono font-bold text-[#0284C7]">
-                          {wd.gateway} &bull; {wd.accountNumber}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between pt-1.5 border-t border-[#E0F2FE]">
-                        <span className="text-[#64748B]">Net Payout:</span>
-                        <span className="font-mono font-bold tabular-nums text-[#15803D] text-sm">
-                          Rs {wd.amount.toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    {wd.status === 'pending' ? (
-                      <div className="flex items-center gap-2 pt-1">
-                        <button
-                          onClick={() => adminApproveWithdraw(wd.id)}
-                          className="flex-1 min-h-[40px] py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm active:scale-95 text-center"
-                        >
-                          Disburse
-                        </button>
-                        <button
-                          onClick={() => adminRejectWithdraw(wd.id, 'Account detail mismatch')}
-                          className="flex-1 min-h-[40px] py-2 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs active:scale-95 text-center"
-                        >
-                          Reject &amp; Refund
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="text-right text-[10px] text-[#64748B] font-mono">
-                        Settled on {wd.createdAt?.substring(0, 10)}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Desktop Table View (>= md) */}
-              <div className="hidden md:block bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#475569]">
-                    <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
-                      <tr>
-                        <th className="px-4 py-3">Investor</th>
-                        <th className="px-4 py-3">Receiving Account</th>
-                        <th className="px-4 py-3">Gross Amount</th>
-                        <th className="px-4 py-3">Net Payout</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Requested</th>
-                        <th className="px-4 py-3 text-right">Approval Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E0F2FE]">
-                      {withdrawals.map((wd) => (
-                        <tr key={wd.id} className="hover:bg-[#F0F9FF] transition">
-                          <td className="px-4 py-3.5">
-                            <span className="font-bold text-[#0F172A] block">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="font-bold text-[#0F172A] text-sm block">
                               {wd.username || wd.userId}
                             </span>
                             <span className="text-[10px] text-[#64748B] font-mono">{wd.id}</span>
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <span className="font-bold text-[#0F172A] block">{wd.accountName}</span>
-                            <span className="text-[10px] text-[#0284C7] font-mono font-semibold">
+                          </div>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              wd.status === 'approved'
+                                ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                                : wd.status === 'rejected'
+                                ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                                : 'bg-amber-100 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {wd.status}
+                          </span>
+                        </div>
+
+                        <div className="bg-white p-3 rounded-xl border border-[#BAE6FD] space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[#64748B]">Beneficiary:</span>
+                            <span className="font-bold text-[#0F172A]">{wd.accountName}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[#64748B]">Gateway &amp; No:</span>
+                            <span className="font-mono font-bold text-[#0284C7]">
                               {wd.gateway} &bull; {wd.accountNumber}
                             </span>
-                          </td>
-                          <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-rose-600 text-xs">
-                            Rs {wd.amount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
-                            Rs {wd.amount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                wd.status === 'approved'
-                                  ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                                  : wd.status === 'rejected'
-                                  ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                                  : 'bg-amber-100 text-amber-800 border border-amber-200'
-                              }`}
-                            >
-                              {wd.status}
+                          </div>
+                          <div className="flex items-center justify-between pt-1.5 border-t border-[#E0F2FE]">
+                            <span className="text-[#64748B]">Net Payout:</span>
+                            <span className="font-mono font-bold tabular-nums text-[#15803D] text-sm">
+                              Rs {wd.amount.toLocaleString()}
                             </span>
-                          </td>
-                          <td className="px-4 py-3.5 text-[#64748B] font-mono text-[10px]">
-                            {wd.createdAt?.substring(0, 10)}
-                          </td>
-                          <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
-                            {wd.status === 'pending' ? (
-                              <>
-                                <button
-                                  onClick={() => adminApproveWithdraw(wd.id)}
-                                  className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm transition cursor-pointer"
+                          </div>
+                        </div>
+
+                        {wd.status === 'pending' ? (
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              onClick={() => adminApproveWithdraw(wd.id)}
+                              className="flex-1 min-h-[40px] py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm active:scale-95 text-center"
+                            >
+                              Disburse
+                            </button>
+                            <button
+                              onClick={() => adminRejectWithdraw(wd.id, 'Account detail mismatch')}
+                              className="flex-1 min-h-[40px] py-2 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs active:scale-95 text-center"
+                            >
+                              Reject &amp; Refund
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="text-right text-[10px] text-[#64748B] font-mono">
+                            Settled on {wd.createdAt?.substring(0, 10)}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View (>= md) */}
+                  <div className="hidden md:block bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs text-[#475569]">
+                        <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
+                          <tr>
+                            <th className="px-4 py-3">Investor</th>
+                            <th className="px-4 py-3">Receiving Account</th>
+                            <th className="px-4 py-3">Gross Amount</th>
+                            <th className="px-4 py-3">Net Payout</th>
+                            <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3">Requested</th>
+                            <th className="px-4 py-3 text-right">Approval Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E0F2FE]">
+                          {filteredWithdrawals.map((wd) => (
+                            <tr key={wd.id} className="hover:bg-[#F0F9FF] transition">
+                              <td className="px-4 py-3.5">
+                                <span className="font-bold text-[#0F172A] block">
+                                  {wd.username || wd.userId}
+                                </span>
+                                <span className="text-[10px] text-[#64748B] font-mono">{wd.id}</span>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span className="font-bold text-[#0F172A] block">{wd.accountName}</span>
+                                <span className="text-[10px] text-[#0284C7] font-mono font-semibold">
+                                  {wd.gateway} &bull; {wd.accountNumber}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-rose-600 text-xs">
+                                Rs {wd.amount.toLocaleString()}
+                              </td>
+                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
+                                Rs {wd.amount.toLocaleString()}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                    wd.status === 'approved'
+                                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                                      : wd.status === 'rejected'
+                                      ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                                      : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  }`}
                                 >
-                                  Disburse
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    adminRejectWithdraw(wd.id, 'Account detail mismatch')
-                                  }
-                                  className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs transition cursor-pointer"
-                                >
-                                  Reject &amp; Refund
-                                </button>
-                              </>
-                            ) : (
-                              <span className="text-[10px] text-[#64748B]">Settled</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                                  {wd.status}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 text-[#64748B] font-mono text-[10px]">
+                                {wd.createdAt?.substring(0, 10)}
+                              </td>
+                              <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                                {wd.status === 'pending' ? (
+                                  <>
+                                    <button
+                                      onClick={() => adminApproveWithdraw(wd.id)}
+                                      className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm transition cursor-pointer"
+                                    >
+                                      Disburse
+                                    </button>
+                                    <button
+                                      onClick={() =>
+                                        adminRejectWithdraw(wd.id, 'Account detail mismatch')
+                                      }
+                                      className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs transition cursor-pointer"
+                                    >
+                                      Reject &amp; Refund
+                                    </button>
+                                  </>
+                                ) : (
+                                  <span className="text-[10px] text-[#64748B]">Settled</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 

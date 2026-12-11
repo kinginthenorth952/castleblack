@@ -227,17 +227,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const hash = window.location.hash.toLowerCase();
       const search = window.location.search.toLowerCase();
       if (
-        path === '/admin' ||
-        path.startsWith('/admin/') ||
+        path === '/my444controlcenter17822274' ||
+        path.startsWith('/my444controlcenter17822274/') ||
         path === '/admin-login' ||
         path.startsWith('/admin-login/') ||
-        hash.includes('/admin') ||
-        hash === '#admin' ||
+        hash === '#/my444controlcenter17822274' ||
+        hash === '#my444controlcenter17822274' ||
+        hash === '#/admin-login' ||
         hash === '#admin-login' ||
-        search.includes('admin-login') ||
-        path === '/controldgbvjhbvbnvnbnv' ||
-        path.startsWith('/controldgbvjhbvbnvnbnv') ||
-        hash.includes('controldgbvjhbvbnvnbnv')
+        search.includes('my444controlcenter17822274') ||
+        search.includes('admin-login')
       ) {
         return 'admin';
       }

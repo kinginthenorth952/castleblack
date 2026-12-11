@@ -443,15 +443,18 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </div>
 
         {/* Bottom Pinned Admin Quick Bar */}
-        <div className="p-3 border-t border-[#BAE6FD] bg-white/75 flex items-center justify-between">
-          <span className="text-[11px] font-mono font-semibold text-[#475569]">
-            {siteName} · /admin
+        <div className="p-3 border-t border-[#BAE6FD] bg-white/75 flex items-center justify-between gap-2">
+          <span
+            className="text-[11px] font-mono font-semibold text-[#475569] truncate min-w-0"
+            title={`${siteName} · /my444controlcenter17822274`}
+          >
+            {siteName} · /my444controlcenter17822274
           </span>
 
           <button
             type="button"
             onClick={adminLogout}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] hover:from-[#DC2626] hover:to-[#991B1B] text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] hover:from-[#DC2626] hover:to-[#991B1B] text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Logout</span>

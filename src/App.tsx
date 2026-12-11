@@ -19,7 +19,7 @@ import { CheckCircle, Info, XCircle } from 'lucide-react';
 function AppContent() {
   const { currentView, toasts, setCurrentView, currentUser, isAdminAuthenticated } = useApp();
 
-  // Listen for admin routes (/admin-login, /admin, and legacy /controldgbvjhbvbnvnbnv)
+  // Listen for admin routes (/my444controlcenter17822274 and /admin-login)
   useEffect(() => {
     const handleRoute = () => {
       const path = window.location.pathname.toLowerCase();
@@ -27,20 +27,16 @@ function AppContent() {
       const search = window.location.search.toLowerCase();
 
       if (
-        path === '/admin' ||
-        path.startsWith('/admin/') ||
+        path === '/my444controlcenter17822274' ||
+        path.startsWith('/my444controlcenter17822274/') ||
         path === '/admin-login' ||
         path.startsWith('/admin-login/') ||
-        hash === '#/admin' ||
-        hash === '#admin' ||
+        hash === '#/my444controlcenter17822274' ||
+        hash === '#my444controlcenter17822274' ||
         hash === '#/admin-login' ||
         hash === '#admin-login' ||
-        search.includes('admin-login') ||
-        path === '/controldgbvjhbvbnvnbnv' ||
-        path.startsWith('/controldgbvjhbvbnvnbnv') ||
-        hash === '#/controldgbvjhbvbnvnbnv' ||
-        hash === '#controldgbvjhbvbnvnbnv' ||
-        search.includes('controldgbvjhbvbnvnbnv')
+        search.includes('my444controlcenter17822274') ||
+        search.includes('admin-login')
       ) {
         setCurrentView('admin');
       }
@@ -89,15 +85,17 @@ function AppContent() {
     try {
       const currentPath = window.location.pathname.toLowerCase();
       if (currentView === 'admin') {
-        const targetPath = isAdminAuthenticated ? '/admin' : '/admin-login';
-        if (currentPath !== '/controldgbvjhbvbnvnbnv' && currentPath !== targetPath) {
+        const targetPath =
+          isAdminAuthenticated || currentPath === '/my444controlcenter17822274'
+            ? '/my444controlcenter17822274'
+            : '/admin-login';
+        if (currentPath !== targetPath) {
           window.history.replaceState(null, '', targetPath);
         }
       } else {
         if (
-          currentPath === '/admin' ||
-          currentPath === '/admin-login' ||
-          currentPath === '/controldgbvjhbvbnvnbnv'
+          currentPath === '/my444controlcenter17822274' ||
+          currentPath === '/admin-login'
         ) {
           window.history.replaceState(null, '', '/');
         }
