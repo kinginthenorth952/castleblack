@@ -60,6 +60,7 @@ import { WeeklySalaryTab } from '../components/admin/WeeklySalaryTab';
 import { ExpensesTab } from '../components/admin/ExpensesTab';
 import { WithdrawSlabsTab } from '../components/admin/WithdrawSlabsTab';
 import { SecurityAuditTab } from '../components/admin/SecurityAuditTab';
+import { AdminAnalyticsOverview } from '../components/admin/AdminAnalyticsOverview';
 import { compressLogoFile } from '../utils/imageUpload';
 
 export function AdminView() {
@@ -731,6 +732,21 @@ export function AdminView() {
                   </button>
                 </div>
               </div>
+
+              {/* Analytics & Financial Overview (Live Firestore Metrics) */}
+              <AdminAnalyticsOverview
+                users={users}
+                deposits={deposits}
+                withdrawals={withdrawals}
+                userPlans={userPlans}
+                transactions={transactions}
+                onNavigateTab={(tab, filter) => {
+                  if (filter?.deposit) setDepositFilter(filter.deposit);
+                  if (filter?.withdraw) setWithdrawFilter(filter.withdraw);
+                  if (filter?.user) setUserStatusFilter(filter.user);
+                  setCurrentTab(tab);
+                }}
+              />
 
               {/* Automated Framework & Quick Operational Shortcuts */}
               <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white flex flex-wrap items-center justify-between gap-3 shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
