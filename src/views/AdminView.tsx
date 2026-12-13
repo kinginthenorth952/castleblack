@@ -250,9 +250,33 @@ export function AdminView() {
   };
 
   // =========================================================================
-  // ADMIN LOGIN & FIRST-TIME SETUP GATE (/admin-login)
+  // ADMIN LOGIN & FIRST-TIME SETUP GATE
   // =========================================================================
   if (!isAdminAuthenticated) {
+    if (typeof window !== 'undefined' && window.location.pathname.toLowerCase() === '/admin-login') {
+      return (
+        <div className="min-h-screen bg-[#FBF9F4] text-[#0F172A] flex flex-col items-center justify-center p-6 text-center font-sans">
+          <div className="w-full max-w-md bg-white rounded-2xl p-8 border border-[#E6E0D4] shadow-lg space-y-4">
+            <ShieldAlert className="w-12 h-12 text-rose-600 mx-auto" />
+            <h1 className="font-jakarta text-2xl font-extrabold text-[#0F172A]">Route Disabled</h1>
+            <p className="text-sm text-[#334155] leading-relaxed">
+              The direct <code className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-rose-600 font-bold">/admin-login</code> route has been disabled for enhanced security. Access the administrative control panel through authorized application entry points.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                window.history.replaceState({}, '', '/');
+                setCurrentView('landing');
+              }}
+              className="w-full min-h-[44px] rounded-xl bg-[#0A4D4E] hover:bg-[#063839] text-white font-bold text-sm transition cursor-pointer"
+            >
+              Return to Home
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen bg-transparent text-[#0F172A] flex flex-col justify-between font-sans antialiased selection:bg-[#0A4D4E] selection:text-white">
         {/* Executive Deep Emerald-Teal Header matching Main Site */}
