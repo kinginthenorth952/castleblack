@@ -50,17 +50,17 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45 backdrop-blur-xs animate-fadeIn">
-      <div className="w-full max-w-lg rounded-2xl bg-gradient-to-b from-white to-[#EAF6FF] border border-white p-6 shadow-[0_20px_50px_rgba(2,132,199,0.25)] text-[#0F172A] relative">
+      <div className="w-full max-w-lg rounded-2xl bg-white border border-[#E6E0D4] p-6 shadow-[0_20px_50px_rgba(10,77,78,0.18)] text-[#0F172A] relative">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-xl bg-white border border-[#BAE6FD] text-[#475569] hover:text-[#0F172A] transition cursor-pointer"
+          className="absolute top-4 right-4 p-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A] transition cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Modal Header */}
-        <div className="flex items-center gap-3 pb-4 border-b border-[#BAE6FD]">
+        <div className="flex items-center gap-3 pb-4 border-b border-[#EFE8DC]">
           <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white flex items-center justify-center shadow-sm shrink-0">
             <DollarSign className="w-6 h-6" />
           </div>
@@ -68,7 +68,7 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
             <h2 className="font-jakarta text-lg font-bold text-[#0F172A]">
               Distribute Daily Profit
             </h2>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#334155]">
               Trigger daily investment return credits for all active plans · Automated ROI
             </p>
           </div>
@@ -84,26 +84,26 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
               <h3 className="font-jakarta text-xl font-bold text-[#0F172A]">
                 Yield Disbursed Successfully
               </h3>
-              <p className="text-xs text-[#475569] mt-1">
+              <p className="text-xs text-[#334155] mt-1">
                 Investor wallets have been credited and verified in the central ledger.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 bg-white/90 p-3.5 rounded-xl border border-[#BAE6FD]">
+            <div className="grid grid-cols-3 gap-2.5 bg-[#FBF9F4] p-3.5 rounded-xl border border-[#E6E0D4]">
               <div>
-                <span className="text-[10px] text-[#64748B] font-bold block">Total Amount</span>
+                <span className="text-[11px] text-[#475569] font-bold block">Total Amount</span>
                 <span className="text-sm font-bold text-[#15803D] font-mono tabular-nums">
                   Rs {distributionResult.totalDistributed.toLocaleString()}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#64748B] font-bold block">Investors Credited</span>
+                <span className="text-[11px] text-[#475569] font-bold block">Investors Credited</span>
                 <span className="text-sm font-bold text-[#0F172A] font-mono tabular-nums">
                   {distributionResult.usersCredited}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#64748B] font-bold block">Plans Processed</span>
+                <span className="text-[11px] text-[#475569] font-bold block">Plans Processed</span>
                 <span className="text-sm font-bold text-[#D97706] font-mono tabular-nums">
                   {distributionResult.plansCredited}
                 </span>
@@ -116,7 +116,7 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
                 setDistributionResult(null);
                 onClose();
               }}
-              className="w-full min-h-[44px] py-3 rounded-xl bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] hover:from-[#2563EB] hover:to-[#1E40AF] text-white font-bold text-xs transition cursor-pointer shadow-sm"
+              className="w-full min-h-[44px] py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-bold text-xs transition cursor-pointer shadow-sm"
             >
               Done &amp; Return to Dashboard
             </button>
@@ -124,33 +124,33 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
         ) : (
           <div className="py-4 space-y-4">
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-xl bg-white/90 border border-[#BAE6FD]">
-                <div className="flex items-center gap-1.5 text-xs text-[#475569] mb-1">
+              <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
+                <div className="flex items-center gap-1.5 text-xs text-[#334155] font-semibold mb-1">
                   <TrendingUp className="w-3.5 h-3.5 text-[#15803D]" />
                   <span>Calculated Daily Pool</span>
                 </div>
                 <div className="text-lg font-bold text-[#15803D] font-mono tabular-nums">
                   Rs {estimatedPayout.toLocaleString()}
                 </div>
-                <span className="text-[10px] text-[#64748B]">Across active tiers</span>
+                <span className="text-[11px] text-[#475569]">Across active tiers</span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-white/90 border border-[#BAE6FD]">
-                <div className="flex items-center gap-1.5 text-xs text-[#475569] mb-1">
-                  <Users className="w-3.5 h-3.5 text-[#0284C7]" />
+              <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
+                <div className="flex items-center gap-1.5 text-xs text-[#334155] font-semibold mb-1">
+                  <Users className="w-3.5 h-3.5 text-[#0A4D4E]" />
                   <span>Beneficiary Investors</span>
                 </div>
                 <div className="text-lg font-bold text-[#0F172A] font-mono tabular-nums">
                   {totalEligibleUsers}
                 </div>
-                <span className="text-[10px] text-[#64748B]">Accounts queued</span>
+                <span className="text-[11px] text-[#475569]">Accounts queued</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-white/90 border border-[#BAE6FD] flex items-center justify-between text-xs">
+            <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#0284C7]" />
-                <span className="text-[#475569] font-medium">Distribution Cycle</span>
+                <Calendar className="w-4 h-4 text-[#0A4D4E]" />
+                <span className="text-[#334155] font-semibold">Distribution Cycle</span>
               </div>
               <span className="font-mono font-bold text-[#0F172A]">
                 {new Date().toLocaleDateString('en-US', {
@@ -162,7 +162,7 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#FEF7E6] border border-[#FDE68A] flex items-start gap-2.5 text-xs text-[#92400E]">
+            <div className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] flex items-start gap-2.5 text-xs text-[#92400E]">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
               <p className="leading-relaxed text-[11px]">
                 Confirming below immediately credits every active user plan&apos;s daily return to their main wallet balance and creates an audit ledger entry.
@@ -173,7 +173,7 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 min-h-[44px] py-3 rounded-xl bg-white border border-[#BAE6FD] hover:bg-[#F0F9FF] text-xs font-bold text-[#475569] hover:text-[#0F172A] transition cursor-pointer"
+                className="flex-1 min-h-[44px] py-3 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] hover:bg-[#F2EFE7] text-xs font-bold text-[#334155] hover:text-[#0F172A] transition cursor-pointer"
               >
                 Cancel
               </button>

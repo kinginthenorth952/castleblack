@@ -19,19 +19,19 @@ export function BottomNav() {
   return (
     <>
       <div className="fixed bottom-0 inset-x-0 z-40 max-w-lg mx-auto pointer-events-none pb-2.5 px-2.5 sm:px-3">
-        <nav className="pointer-events-auto w-full h-16 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white shadow-[0_8px_28px_rgba(2,132,199,0.2)] text-[#0F172A] flex items-center justify-around px-1.5 gap-1">
+        <nav className="pointer-events-auto w-full h-16 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E6E0D4] shadow-[0_10px_28px_rgba(10,77,78,0.14)] text-[#0F172A] flex items-center justify-around px-1.5 gap-1">
           {/* Home */}
           <button
             type="button"
             onClick={() => setCurrentView('dashboard')}
             className={`flex-1 flex flex-col items-center justify-center min-h-[46px] h-12 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap ${
               currentView === 'dashboard'
-                ? 'bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white font-bold shadow-sm'
-                : 'text-[#475569] hover:text-[#0284C7] hover:bg-[#E0F2FE]/70'
+                ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold shadow-xs'
+                : 'text-[#334155] hover:text-[#0A4D4E] hover:bg-[#F5F2EA]'
             }`}
           >
-            <Home className={`w-4 h-4 ${currentView === 'dashboard' ? 'text-white' : 'text-[#0284C7]'}`} />
-            <span className="text-[11px] mt-0.5">Home</span>
+            <Home className={`w-4 h-4 ${currentView === 'dashboard' ? 'text-[#FCD34D]' : 'text-[#0A4D4E]'}`} />
+            <span className="text-[11px] font-semibold mt-0.5">Home</span>
           </button>
 
           {/* Plans */}
@@ -40,19 +40,19 @@ export function BottomNav() {
             onClick={() => setCurrentView('plans')}
             className={`flex-1 flex flex-col items-center justify-center min-h-[46px] h-12 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap ${
               currentView === 'plans'
-                ? 'bg-gradient-to-b from-[#34D399] to-[#059669] text-white font-bold shadow-sm'
-                : 'text-[#475569] hover:text-[#059669] hover:bg-[#ECFDF5]'
+                ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold shadow-xs'
+                : 'text-[#334155] hover:text-[#0A4D4E] hover:bg-[#F5F2EA]'
             }`}
           >
-            <Layers className={`w-4 h-4 ${currentView === 'plans' ? 'text-white' : 'text-[#10B981]'}`} />
-            <span className="text-[11px] mt-0.5">Plans</span>
+            <Layers className={`w-4 h-4 ${currentView === 'plans' ? 'text-[#FCD34D]' : 'text-[#15803D]'}`} />
+            <span className="text-[11px] font-semibold mt-0.5">Plans</span>
           </button>
 
           {/* Center Quick Actions */}
           <button
             type="button"
             onClick={() => setShowQuickSheet(true)}
-            className="mx-1 w-12 h-12 rounded-xl bg-gradient-to-b from-[#FB923C] via-[#F59E0B] to-[#EA580C] hover:from-[#F97316] hover:to-[#C2410C] border border-white/60 text-white flex items-center justify-center transition-transform active:scale-95 cursor-pointer shrink-0 shadow-[0_4px_14px_rgba(234,88,12,0.32)]"
+            className="mx-1 w-12 h-12 rounded-xl bg-gradient-to-b from-[#FB923C] via-[#F97316] to-[#C2410C] hover:brightness-105 border-2 border-white text-white flex items-center justify-center transition-transform active:scale-95 cursor-pointer shrink-0 shadow-[0_4px_14px_rgba(234,88,12,0.3)]"
             title="Open Quick Utilities"
             aria-label="Open Quick Utilities"
           >
@@ -65,13 +65,13 @@ export function BottomNav() {
             onClick={() => setCurrentView('invest-logs')}
             className={`flex-1 flex flex-col items-center justify-center min-h-[46px] h-12 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap ${
               currentView === 'invest-logs'
-                ? 'bg-gradient-to-b from-[#60A5FA] to-[#2563EB] text-white font-bold shadow-sm'
-                : 'text-[#475569] hover:text-[#2563EB] hover:bg-[#EFF6FF]'
+                ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold shadow-xs'
+                : 'text-[#334155] hover:text-[#0A4D4E] hover:bg-[#F5F2EA]'
             }`}
             title="My Active Plans"
           >
-            <FileText className={`w-4 h-4 ${currentView === 'invest-logs' ? 'text-white' : 'text-[#2563EB]'}`} />
-            <span className="text-[11px] mt-0.5">My Plans</span>
+            <FileText className={`w-4 h-4 ${currentView === 'invest-logs' ? 'text-[#FCD34D]' : 'text-[#D97706]'}`} />
+            <span className="text-[11px] font-semibold mt-0.5">My Plans</span>
           </button>
 
           {/* Profile */}
@@ -80,12 +80,12 @@ export function BottomNav() {
             onClick={() => setCurrentView('profile')}
             className={`flex-1 flex flex-col items-center justify-center min-h-[46px] h-12 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap ${
               currentView === 'profile'
-                ? 'bg-gradient-to-b from-[#A78BFA] to-[#7C3AED] text-white font-bold shadow-sm'
-                : 'text-[#475569] hover:text-[#7C3AED] hover:bg-[#F5F3FF]'
+                ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold shadow-xs'
+                : 'text-[#334155] hover:text-[#0A4D4E] hover:bg-[#F5F2EA]'
             }`}
           >
-            <User className={`w-4 h-4 ${currentView === 'profile' ? 'text-white' : 'text-[#7C3AED]'}`} />
-            <span className="text-[11px] mt-0.5">Profile</span>
+            <User className={`w-4 h-4 ${currentView === 'profile' ? 'text-[#FCD34D]' : 'text-[#0A4D4E]'}`} />
+            <span className="text-[11px] font-semibold mt-0.5">Profile</span>
           </button>
         </nav>
       </div>

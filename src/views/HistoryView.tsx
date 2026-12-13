@@ -36,20 +36,20 @@ export function HistoryView({
       case 'approved':
       case 'completed':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D]">
-            <CheckCircle className="w-3 h-3" /> Approved
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D]">
+            <CheckCircle className="w-3.5 h-3.5" /> Approved
           </span>
         );
       case 'rejected':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#B91C1C]">
-            <XCircle className="w-3 h-3" /> Rejected
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#B91C1C]">
+            <XCircle className="w-3.5 h-3.5" /> Rejected
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#D97706]">
-            <Clock className="w-3 h-3" /> Pending
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#D97706]">
+            <Clock className="w-3.5 h-3.5" /> Pending
           </span>
         );
     }
@@ -58,7 +58,7 @@ export function HistoryView({
   return (
     <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] flex flex-col items-center">
       <Header
-        title={settings?.siteName || 'Systems Hub Pay'}
+        title={settings?.siteName || 'System Invest'}
         subtitle="History & Logs"
         showBack
       />
@@ -69,10 +69,10 @@ export function HistoryView({
           {(['DEPOSITS', 'WITHDRAWALS', 'TRANSACTIONS'] as const).map((tab) => {
             const tabColor =
               tab === 'DEPOSITS'
-                ? 'from-[#22C55E] to-[#15803D]'
+                ? 'from-[#16A34A] to-[#15803D]'
                 : tab === 'WITHDRAWALS'
                   ? 'from-[#FB923C] to-[#D97706]'
-                  : 'from-[#3B82F6] to-[#1D4ED8]';
+                  : 'from-[#0D5A5B] to-[#063839]';
             return (
               <button
                 key={tab}
@@ -81,7 +81,7 @@ export function HistoryView({
                 className={`min-h-[44px] py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                   activeTab === tab
                     ? `bg-gradient-to-b ${tabColor} text-white shadow-xs`
-                    : 'bg-white/90 border border-[#BAE6FD] text-[#475569] hover:text-[#0F172A]'
+                    : 'bg-white border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A]'
                 }`}
               >
                 {tab === 'DEPOSITS'
@@ -96,13 +96,13 @@ export function HistoryView({
 
         {/* Search Bar */}
         <div className="relative">
-          <Search className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0284C7]" />
+          <Search className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
           <input
             type="text"
             placeholder="Search by transaction ID or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/95 border border-[#BAE6FD] text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0284C7] shadow-xs"
+            className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-[#E6E0D4] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] shadow-xs"
           />
         </div>
 
@@ -110,7 +110,7 @@ export function HistoryView({
         {activeTab === 'DEPOSITS' && (
           <div className="space-y-3">
             {userDeposits.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white text-center text-[#475569] text-xs shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
+              <div className="p-8 rounded-2xl bg-white border border-[#E6E0D4] text-center text-[#475569] text-xs shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
                 No deposit records found.
               </div>
             ) : (
@@ -121,18 +121,18 @@ export function HistoryView({
                 .map((dep) => (
                   <div
                     key={dep.id}
-                    className="p-4 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] flex flex-col space-y-2.5"
+                    className="p-4 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] flex flex-col space-y-2.5"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#15803D] text-white flex items-center justify-center shrink-0">
                           <ArrowDownLeft className="w-4 h-4" />
                         </div>
                         <div>
                           <span className="text-xs font-bold text-[#0F172A] block">
                             Manual Deposit ({dep.gateway})
                           </span>
-                          <span className="text-[11px] text-[#475569] tabular-nums">
+                          <span className="text-xs text-[#475569] tabular-nums">
                             {new Date(dep.createdAt).toLocaleString()}
                           </span>
                         </div>
@@ -145,18 +145,18 @@ export function HistoryView({
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-[#BAE6FD] flex items-center justify-between text-[11px] text-[#475569] font-mono">
+                    <div className="pt-2.5 border-t border-[#EFE8DC] flex items-center justify-between text-xs text-[#334155] font-mono">
                       <span>TID: {dep.transactionId}</span>
                       <button
                         type="button"
                         onClick={() => handleCopy(dep.transactionId)}
-                        className="text-[#0284C7] hover:underline flex items-center gap-1 font-sans text-xs font-bold cursor-pointer"
+                        className="text-[#0A4D4E] hover:underline flex items-center gap-1 font-sans text-xs font-bold cursor-pointer"
                       >
-                        <Copy className="w-3 h-3" /> Copy
+                        <Copy className="w-3.5 h-3.5" /> Copy
                       </button>
                     </div>
                     {dep.rejectionReason && (
-                      <div className="text-[11px] text-red-700 bg-red-50 p-2.5 rounded-xl border border-red-200">
+                      <div className="text-xs text-red-700 bg-red-50 p-2.5 rounded-xl border border-red-200">
                         Reason: {dep.rejectionReason}
                       </div>
                     )}
@@ -169,7 +169,7 @@ export function HistoryView({
         {activeTab === 'WITHDRAWALS' && (
           <div className="space-y-3">
             {userWithdrawals.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white text-center text-[#475569] text-xs shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
+              <div className="p-8 rounded-2xl bg-white border border-[#E6E0D4] text-center text-[#475569] text-xs shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
                 No withdrawal records found.
               </div>
             ) : (
@@ -182,18 +182,18 @@ export function HistoryView({
                 .map((wd) => (
                   <div
                     key={wd.id}
-                    className="p-4 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] flex flex-col space-y-2.5"
+                    className="p-4 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] flex flex-col space-y-2.5"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#D97706] text-white flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#EA580C] text-white flex items-center justify-center shrink-0">
                           <ArrowUpRight className="w-4 h-4" />
                         </div>
                         <div>
                           <span className="text-xs font-bold text-[#0F172A] block">
                             Withdraw ({wd.gateway})
                           </span>
-                          <span className="text-[11px] text-[#475569] tabular-nums">
+                          <span className="text-xs text-[#475569] tabular-nums">
                             {new Date(wd.createdAt).toLocaleString()}
                           </span>
                         </div>
@@ -206,9 +206,9 @@ export function HistoryView({
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-[#BAE6FD] flex items-center justify-between text-[11px] text-[#0F172A]">
+                    <div className="pt-2.5 border-t border-[#EFE8DC] flex items-center justify-between text-xs text-[#0F172A]">
                       <span>Recipient: {wd.accountName}</span>
-                      <span className="font-mono text-[#475569]">{wd.accountNumber}</span>
+                      <span className="font-mono text-[#334155]">{wd.accountNumber}</span>
                     </div>
                   </div>
                 ))
@@ -219,7 +219,7 @@ export function HistoryView({
         {activeTab === 'TRANSACTIONS' && (
           <div className="space-y-2.5">
             {userTransactions.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white text-center text-[#475569] text-xs shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
+              <div className="p-8 rounded-2xl bg-white border border-[#E6E0D4] text-center text-[#475569] text-xs shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
                 No transaction logs yet.
               </div>
             ) : (
@@ -237,11 +237,11 @@ export function HistoryView({
                   return (
                     <div
                       key={tx.id}
-                      className="p-3.5 rounded-2xl bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 border border-white flex items-center justify-between shadow-[0_8px_24px_rgba(2,132,199,0.1)]"
+                      className="p-3.5 rounded-2xl bg-white border border-[#E6E0D4] flex items-center justify-between shadow-[0_6px_20px_rgba(10,77,78,0.05)]"
                     >
                       <div>
                         <p className="text-xs font-bold text-[#0F172A]">{tx.description}</p>
-                        <span className="text-[11px] text-[#475569] block mt-0.5 tabular-nums">
+                        <span className="text-xs text-[#475569] block mt-0.5 tabular-nums">
                           {new Date(tx.createdAt).toLocaleString()}
                         </span>
                       </div>

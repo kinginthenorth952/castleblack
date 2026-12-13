@@ -47,7 +47,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 
-// Helper to sanitize any legacy site titles or branding to Systems Hub Pay
+// Helper to sanitize any legacy site titles or branding to System Invest
 export function sanitizeSettings(settings: any): SystemSettings {
   if (!settings) return { ...INITIAL_SETTINGS };
   const copy = { ...INITIAL_SETTINGS, ...settings };
@@ -55,17 +55,21 @@ export function sanitizeSettings(settings: any): SystemSettings {
   for (const key of Object.keys(copy)) {
     if (typeof copy[key] === 'string') {
       let val = copy[key];
-      val = val.replace(/sikkapoultryfarm/gi, 'systemshubpay');
-      val = val.replace(/hilalrozgar(?=official|channel|_support|_|\.|\/|$)/gi, 'systemshubpay');
-      val = val.replace(/HILALROZGAR/g, 'SYSTEMS HUB PAY');
-      val = val.replace(/Hilal\s*Rozgar/gi, 'Systems Hub Pay');
-      val = val.replace(/Sikka Poultry Farm/gi, 'Systems Hub Pay');
-      val = val.replace(/Sikka Poultry/gi, 'Systems Hub Pay');
-      val = val.replace(/SarmayaXProfit/gi, 'Systems Hub Pay');
-      val = val.replace(/Sarmaya Profit/gi, 'Systems Hub Pay');
-      val = val.replace(/Sarmaya/gi, 'Systems Hub Pay');
-      val = val.replace(/National Savings/gi, 'Systems Hub Pay');
-      val = val.replace(/Prime Invest/gi, 'Systems Hub Pay');
+      val = val.replace(/sikkapoultryfarm|systemshubpay/gi, 'systeminvest');
+      val = val.replace(/hilalrozgar(?=official|channel|_support|_|\.|\/|$)/gi, 'systeminvest');
+      val = val.replace(/HILALROZGAR|SYSTEMS?\s*HUB\s*PAY/g, 'SYSTEM INVEST');
+      val = val.replace(/Systems?\s*Hub\s*Pay/gi, 'System Invest');
+      val = val.replace(/Hilal\s*Rozgar/gi, 'System Invest');
+      val = val.replace(/Sikka Poultry Farm/gi, 'System Invest');
+      val = val.replace(/Sikka Poultry/gi, 'System Invest');
+      val = val.replace(/SarmayaXProfit/gi, 'System Invest');
+      val = val.replace(/Sarmaya Profit/gi, 'System Invest');
+      val = val.replace(/Sarmaya/gi, 'System Invest');
+      val = val.replace(/National Savings/gi, 'System Invest');
+      val = val.replace(/Prime Invest/gi, 'System Invest');
+      if (key === 'siteSubtitle' && /Secure Your Future, Grow Your Wealth/i.test(val)) {
+        val = 'Online Investment Platform';
+      }
       copy[key] = val;
     }
   }
@@ -74,16 +78,17 @@ export function sanitizeSettings(settings: any): SystemSettings {
 
 export function sanitizePlans(list: InvestmentPlan[]): InvestmentPlan[] {
   return list.map((plan) => {
-    if (/sikka|poultry|broiler|hatchery|flock|shed|egg|feed mill|hilal/i.test(plan.name)) {
+    if (/sikka|poultry|broiler|hatchery|flock|shed|egg|feed mill|hilal|systems?\s*hub\s*pay/i.test(plan.name)) {
       const replacement = INITIAL_PLANS.find((p) => p.id === plan.id);
       return {
         ...plan,
         name: replacement
           ? replacement.name
           : plan.name
-              .replace(/sikka/gi, 'SYSTEMS HUB PAY')
+              .replace(/systems?\s*hub\s*pay/gi, 'SYSTEM INVEST')
+              .replace(/sikka/gi, 'SYSTEM INVEST')
               .replace(/poultry/gi, 'GROWTH')
-              .replace(/hilal/gi, 'SYSTEMS HUB PAY'),
+              .replace(/hilal/gi, 'SYSTEM INVEST'),
       };
     }
     return plan;
@@ -366,15 +371,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ? {
                   ...INITIAL_ADMIN_MEMBERS[0],
                   ...m,
-                  name: m.name.replace(/Hilal\s*Rozgar/gi, 'Systems Hub Pay'),
-                  email: m.email.replace(/hilalrozgar/gi, 'systemshubpay'),
+                  name: m.name
+                    .replace(/Hilal\s*Rozgar/gi, 'System Invest')
+                    .replace(/Systems?\s*Hub\s*Pay/gi, 'System Invest'),
+                  email: m.email
+                    .replace(/hilalrozgar/gi, 'systeminvest')
+                    .replace(/systemshubpay/gi, 'systeminvest'),
                   username: m.username || 'admin',
                   password: m.password || 'Admin@1234',
                 }
               : {
                   ...m,
-                  name: m.name.replace(/Hilal\s*Rozgar/gi, 'Systems Hub Pay'),
-                  email: m.email.replace(/hilalrozgar/gi, 'systemshubpay'),
+                  name: m.name
+                    .replace(/Hilal\s*Rozgar/gi, 'System Invest')
+                    .replace(/Systems?\s*Hub\s*Pay/gi, 'System Invest'),
+                  email: m.email
+                    .replace(/hilalrozgar/gi, 'systeminvest')
+                    .replace(/systemshubpay/gi, 'systeminvest'),
                 }
           );
         }
@@ -391,9 +404,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return parsed.map((acc) => ({
           ...acc,
           accountTitle: acc.accountTitle
-            .replace(/SIKKA POULTRY FARM/gi, 'SYSTEMS HUB PAY')
-            .replace(/SIKKA POULTRY/gi, 'SYSTEMS HUB PAY')
-            .replace(/HILAL\s*ROZGAR/gi, 'SYSTEMS HUB PAY'),
+            .replace(/SIKKA POULTRY FARM/gi, 'SYSTEM INVEST')
+            .replace(/SIKKA POULTRY/gi, 'SYSTEM INVEST')
+            .replace(/HILAL\s*ROZGAR/gi, 'SYSTEM INVEST')
+            .replace(/SYSTEMS?\s*HUB\s*PAY/gi, 'SYSTEM INVEST'),
         }));
       } catch { /* ignore */ }
     }
@@ -416,8 +430,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return parsed.map((t) => ({
           ...t,
           linkUrl: t.linkUrl
-            .replace(/sikkapoultryfarm/gi, 'systemshubpay')
-            .replace(/hilalrozgar/gi, 'systemshubpay'),
+            .replace(/sikkapoultryfarm/gi, 'systeminvest')
+            .replace(/hilalrozgar/gi, 'systeminvest')
+            .replace(/systemshubpay/gi, 'systeminvest'),
         }));
       } catch { /* ignore */ }
     }

@@ -141,7 +141,7 @@ function AppContent() {
   const showBottomNav = currentUser && !['login', 'register', 'admin', 'landing'].includes(currentView);
 
   return (
-    <div className="min-h-screen relative bg-transparent text-[#0F172A] selection:bg-[#0284C7] selection:text-white font-sans antialiased transition-colors duration-200">
+    <div className="min-h-screen relative bg-transparent text-[#0F172A] selection:bg-[#0A4D4E] selection:text-white font-sans antialiased transition-colors duration-200">
       <LiveAnimatedBg />
 
       {/* Dynamic View */}
@@ -159,17 +159,17 @@ function AppContent() {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`px-4 py-2.5 rounded-xl border shadow-[0_10px_30px_rgba(11,60,109,0.1)] backdrop-blur-md flex items-center gap-2.5 text-xs font-medium max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
+              className={`px-4 py-3 rounded-xl border shadow-[0_10px_30px_rgba(10,77,78,0.12)] flex items-center gap-2.5 text-xs sm:text-[13px] font-medium max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
                 toast.type === 'success'
-                  ? 'bg-white border-[#E2E8F0] text-[#0F172A]'
+                  ? 'bg-white border-[#BCE3D0] text-[#0F172A]'
                   : toast.type === 'error'
                     ? 'bg-white border-red-200 text-red-700'
-                    : 'bg-white border-[#E2E8F0] text-[#0F172A]'
+                    : 'bg-white border-[#E6E0D4] text-[#0F172A]'
               }`}
             >
-              {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0 text-[#0B3C6D]" />}
+              {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0 text-[#15803D]" />}
               {toast.type === 'error' && <XCircle className="w-4 h-4 shrink-0 text-[#B91C1C]" />}
-              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D99B26]" />}
+              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D97706]" />}
               <span>{toast.message}</span>
             </div>
           ))}

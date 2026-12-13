@@ -58,17 +58,17 @@ export const SecurityAuditTab: React.FC<{
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md p-5 rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
         <div className="flex items-center gap-3">
           <div
-            className={`w-12 h-12 rounded-xl text-white flex items-center justify-center shadow-md shrink-0 ${
+            className={`w-12 h-12 rounded-xl text-white flex items-center justify-center shadow-sm shrink-0 ${
               activeSection === 'weak_passwords'
-                ? 'bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9]'
+                ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839]'
                 : 'bg-gradient-to-br from-[#EF4444] to-[#B91C1C]'
             }`}
           >
             {activeSection === 'weak_passwords' ? (
-              <KeyRound className="w-6 h-6" />
+              <KeyRound className="w-6 h-6 text-[#FCD34D]" />
             ) : (
               <ShieldAlert className="w-6 h-6" />
             )}
@@ -77,20 +77,20 @@ export const SecurityAuditTab: React.FC<{
             <h2 className="font-jakarta text-lg font-bold text-[#0F172A]">
               Platform Security &amp; Fraud Prevention
             </h2>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#334155]">
               Audit vulnerable account credentials and enforce hardware fingerprint IP blocks.
             </p>
           </div>
         </div>
 
         {/* Sub-Tab Navigation */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white border border-[#BAE6FD]">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
           <button
             onClick={() => setActiveSection('weak_passwords')}
             className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeSection === 'weak_passwords'
-                ? 'bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white shadow-sm'
-                : 'text-[#475569] hover:text-[#0F172A]'
+                ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
+                : 'text-[#334155] hover:text-[#0F172A]'
             }`}
           >
             <KeyRound className="w-3.5 h-3.5" />
@@ -101,7 +101,7 @@ export const SecurityAuditTab: React.FC<{
             className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeSection === 'blocked_devices'
                 ? 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white shadow-sm'
-                : 'text-[#475569] hover:text-[#0F172A]'
+                : 'text-[#334155] hover:text-[#0F172A]'
             }`}
           >
             <ShieldAlert className="w-3.5 h-3.5" />
@@ -111,9 +111,9 @@ export const SecurityAuditTab: React.FC<{
       </div>
 
       {/* Session Security Safeguard Card */}
-      <div className="bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md border border-white p-4 sm:p-5 rounded-2xl shadow-[0_8px_24px_rgba(2,132,199,0.12)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-[#E6E0D4] p-4 sm:p-5 rounded-2xl shadow-[0_6px_20px_rgba(10,77,78,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-200 text-[#15803D] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#BBF7D0] text-[#15803D] flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
@@ -121,11 +121,11 @@ export const SecurityAuditTab: React.FC<{
               <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">
                 Session Expiry &amp; Inactivity Timeout Guard
               </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-mono font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#BBF7D0] text-[#15803D] text-[11px] font-mono font-bold">
                 15m Limit / 2m Early Alert
               </span>
             </div>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <p className="text-xs text-[#334155] mt-0.5">
               Protects unattended investor and admin sessions from unauthorized asset manipulation.
             </p>
           </div>
@@ -134,7 +134,7 @@ export const SecurityAuditTab: React.FC<{
         <button
           id="btn-admin-test-session-warning"
           onClick={() => window.dispatchEvent(new CustomEvent('trigger-session-warning-test'))}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] hover:from-[#0284C7] hover:to-[#0369A1] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95 shrink-0 cursor-pointer"
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95 shrink-0 cursor-pointer"
         >
           <span>Test Session Modal</span>
         </button>
@@ -142,17 +142,17 @@ export const SecurityAuditTab: React.FC<{
 
       {activeSection === 'weak_passwords' ? (
         <div className="space-y-4">
-          <div className="bg-amber-50/95 border border-amber-200 p-4 rounded-2xl flex items-start gap-3 text-xs text-amber-900">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="bg-[#FFFBEB] border border-[#FDE68A] p-4 rounded-2xl flex items-start gap-3 text-xs text-[#92400E]">
+            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
             <p>
               The automated credential heuristic scanner flags users who registered with common dictionary passwords, sequential numbers (123456), or repetitive characters. You can trigger forced resets before approving large withdrawals.
             </p>
           </div>
 
-          <div className="bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-[#475569]">
-                <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
+              <table className="w-full text-left text-xs text-[#334155]">
+                <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase font-jakarta font-bold text-[11px] border-b border-[#D5E6E4]">
                   <tr>
                     <th className="px-4 py-3">Investor Profile</th>
                     <th className="px-4 py-3">Risk Assessment</th>
@@ -162,29 +162,29 @@ export const SecurityAuditTab: React.FC<{
                     <th className="px-4 py-3 text-right">Mitigation</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E0F2FE]">
+                <tbody className="divide-y divide-[#EFE8DC]">
                   {weakPasswords.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-[#64748B]">
+                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-[#475569]">
                         No weak passwords flagged. All member accounts meet security thresholds.
                       </td>
                     </tr>
                   ) : (
                     weakPasswords.map((wp) => (
-                      <tr key={wp.id} className="hover:bg-[#F0F9FF] transition">
+                      <tr key={wp.id} className="hover:bg-[#FBF9F4] transition">
                         <td className="px-4 py-3.5">
                           <div className="font-bold text-[#0F172A] text-xs">{wp.username}</div>
-                          <span className="text-[10px] text-[#64748B] font-mono block">
+                          <span className="text-[11px] text-[#475569] font-mono block">
                             {wp.mobile}
                           </span>
                         </td>
 
                         <td className="px-4 py-3.5">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
                               wp.riskLevel === 'CRITICAL'
                                 ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                                : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                : 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]'
                             }`}
                           >
                             {wp.riskLevel}
@@ -203,11 +203,11 @@ export const SecurityAuditTab: React.FC<{
 
                         <td className="px-4 py-3.5">
                           {wp.forceResetRequired ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
                               Reset Mandated
                             </span>
                           ) : (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0]">
                               Active Session
                             </span>
                           )}
@@ -216,7 +216,7 @@ export const SecurityAuditTab: React.FC<{
                         <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
                           <button
                             onClick={() => adminLoginAsUser(wp.id)}
-                            className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-sm"
+                            className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#D97706] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-sm cursor-pointer"
                             title="Login as this investor"
                           >
                             <UserCheck className="w-3.5 h-3.5" />
@@ -225,9 +225,9 @@ export const SecurityAuditTab: React.FC<{
                           <button
                             onClick={() => adminForceResetPassword(wp.id)}
                             disabled={wp.forceResetRequired}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
                               wp.forceResetRequired
-                                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                ? 'bg-[#F2EFE7] text-[#64748B] cursor-not-allowed'
                                 : 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white shadow-sm'
                             }`}
                           >
@@ -255,10 +255,10 @@ export const SecurityAuditTab: React.FC<{
             </button>
           </div>
 
-          <div className="bg-gradient-to-b from-white/95 to-[#E8F6FF]/95 backdrop-blur-md rounded-2xl border border-white shadow-[0_8px_24px_rgba(2,132,199,0.12)] overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-[#475569]">
-                <thead className="bg-[#E0F2FE]/80 text-[#0369A1] uppercase font-jakarta font-bold text-[10px] border-b border-[#BAE6FD]">
+              <table className="w-full text-left text-xs text-[#334155]">
+                <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase font-jakarta font-bold text-[11px] border-b border-[#D5E6E4]">
                   <tr>
                     <th className="px-4 py-3">IP Address / Fingerprint</th>
                     <th className="px-4 py-3">Reason for Blacklist</th>
@@ -268,22 +268,22 @@ export const SecurityAuditTab: React.FC<{
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E0F2FE]">
+                <tbody className="divide-y divide-[#EFE8DC]">
                   {blockedDevices.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-[#64748B]">
+                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-[#475569]">
                         No blocked devices or IP addresses on record.
                       </td>
                     </tr>
                   ) : (
                     blockedDevices.map((dev) => (
-                      <tr key={dev.id} className="hover:bg-[#F0F9FF] transition">
+                      <tr key={dev.id} className="hover:bg-[#FBF9F4] transition">
                         <td className="px-4 py-3.5">
                           <div className="font-mono font-bold text-[#0F172A] text-xs flex items-center gap-1.5">
-                            <Globe className="w-3.5 h-3.5 text-rose-500" />
+                            <Globe className="w-3.5 h-3.5 text-rose-600" />
                             <span>{dev.ipAddress}</span>
                           </div>
-                          <span className="text-[10px] text-[#64748B] font-mono block truncate max-w-[180px]">
+                          <span className="text-[11px] text-[#475569] font-mono block truncate max-w-[180px]">
                             {dev.deviceFingerprint}
                           </span>
                         </td>
@@ -293,16 +293,16 @@ export const SecurityAuditTab: React.FC<{
                         </td>
 
                         <td className="px-4 py-3.5">
-                          <span className="font-mono text-xs font-bold text-[#0284C7]">
+                          <span className="font-mono text-xs font-bold text-[#0A4D4E]">
                             {dev.associatedUsername || 'Guest / Multiple'}
                           </span>
                         </td>
 
-                        <td className="px-4 py-3.5 text-[11px] text-[#64748B] max-w-xs truncate">
+                        <td className="px-4 py-3.5 text-[11px] text-[#475569] max-w-xs truncate">
                           {dev.userAgent}
                         </td>
 
-                        <td className="px-4 py-3.5 text-[11px] text-[#64748B] font-mono">
+                        <td className="px-4 py-3.5 text-[11px] text-[#475569] font-mono">
                           {dev.blockedAt}
                         </td>
 
@@ -324,10 +324,10 @@ export const SecurityAuditTab: React.FC<{
 
           {showBlockModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
-              <div className="w-full max-w-md rounded-2xl bg-white border border-[#BAE6FD] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(2,132,199,0.22)]">
+              <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
                 <button
                   onClick={() => setShowBlockModal(false)}
-                  className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] hover:bg-[#E0F2FE]"
+                  className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -335,13 +335,13 @@ export const SecurityAuditTab: React.FC<{
                 <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
                   Blacklist Device or IP
                 </h3>
-                <p className="text-xs text-[#475569] mb-4">
+                <p className="text-xs text-[#334155] mb-4">
                   Block incoming connections and account creation.
                 </p>
 
                 <form onSubmit={handleBlockSubmit} className="space-y-3.5">
                   <div>
-                    <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                    <label className="text-[11px] text-[#334155] font-bold block mb-1">
                       IP Address
                     </label>
                     <input
@@ -350,12 +350,12 @@ export const SecurityAuditTab: React.FC<{
                       placeholder="e.g. 182.185.22.91"
                       value={ipAddress}
                       onChange={(e) => setIpAddress(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                    <label className="text-[11px] text-[#334155] font-bold block mb-1">
                       Blacklist Reason
                     </label>
                     <input
@@ -364,12 +364,12 @@ export const SecurityAuditTab: React.FC<{
                       placeholder="e.g. Sybil referral farming / Fake receipts"
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] text-[#475569] font-bold block mb-1">
+                    <label className="text-[11px] text-[#334155] font-bold block mb-1">
                       Associated Username (Optional)
                     </label>
                     <input
@@ -377,7 +377,7 @@ export const SecurityAuditTab: React.FC<{
                       placeholder="e.g. multi_bot_user"
                       value={associatedUsername}
                       onChange={(e) => setAssociatedUsername(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#BAE6FD] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                     />
                   </div>
 
@@ -385,13 +385,13 @@ export const SecurityAuditTab: React.FC<{
                     <button
                       type="button"
                       onClick={() => setShowBlockModal(false)}
-                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-xs font-bold text-[#0369A1]"
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-bold text-[#334155] cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs shadow-md"
+                      className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs shadow-md cursor-pointer"
                     >
                       Blacklist Device
                     </button>
