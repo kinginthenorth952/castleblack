@@ -5,11 +5,14 @@ import {
   CheckCircle,
   Clock,
   Copy,
+  Eye,
   Search,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
+import { isSafeImageUrl } from '../utils/imageUpload';
 
 export function HistoryView({
   defaultTab = 'DEPOSITS',
@@ -21,6 +24,7 @@ export function HistoryView({
     defaultTab
   );
   const [searchQuery, setSearchQuery] = useState('');
+  const [previewImg, setPreviewImg] = useState<string | null>(null);
 
   const userDeposits = deposits.filter((d) => d.userId === currentUser?.id);
   const userWithdrawals = withdrawals.filter((w) => w.userId === currentUser?.id);
@@ -206,9 +210,20 @@ export function HistoryView({
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-[#EFE8DC] flex items-center justify-between text-xs text-[#0F172A]">
+                    <div className="pt-2.5 border-t border-[#EFE8DC] flex items-center justify-between text-xs text-[#0F172A] gap-2 flex-wrap">
                       <span>Recipient: {wd.accountName}</span>
-                      <span className="font-mono text-[#334155]">{wd.accountNumber}</span>
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-[#334155]">{wd.accountNumber}</span>
+                        {isSafeImageUrl(wd.screenshotUrl) && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewImg(wd.screenshotUrl || null)}
+                            className="px-2.5 py-1 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] hover:bg-[#D5E9E7] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" /> Screenshot
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))
@@ -262,6 +277,31 @@ export function HistoryView({
           </div>
         )}
       </main>
+
+      {previewImg && isSafeImageUrl(previewImg) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/60 backdrop-blur-sm">
+          <div className="relative max-w-md w-full bg-white rounded-2xl p-5 border border-[#E6E0D4] shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
+            <button
+              type="button"
+              onClick={() => setPreviewImg(null)}
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3] cursor-pointer"
+              aria-label="Close preview"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="font-jakarta text-sm font-bold text-[#0F172A] mb-3">
+              Withdrawal Screenshot
+            </h3>
+            <div className="rounded-xl overflow-hidden bg-[#FBF9F4] border border-[#E6E0D4] max-h-[70vh] flex items-center justify-center">
+              <img
+                src={previewImg}
+                alt="Withdrawal attachment"
+                className="w-full object-contain max-h-[70vh]"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

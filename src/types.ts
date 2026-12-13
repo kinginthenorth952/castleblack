@@ -74,6 +74,7 @@ export interface WithdrawRecord {
   amount: number;
   accountNumber: string;
   accountName: string;
+  screenshotUrl?: string;
   status: 'pending' | 'approved' | 'rejected';
   rejectionReason?: string;
   createdAt: string;

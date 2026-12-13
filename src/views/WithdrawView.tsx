@@ -5,10 +5,13 @@ import {
   Building,
   Lock,
   Send,
+  UploadCloud,
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
 import { EasypaisaLogo, JazzcashLogo } from '../components/PrimeInvestLogo';
+import { compressScreenshotFile } from '../utils/imageUpload';
 
 export function WithdrawView() {
   const { currentUser, settings, submitWithdraw, setCurrentView, showToast } = useApp();
@@ -16,10 +19,32 @@ export function WithdrawView() {
   const [amount, setAmount] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [accountName, setAccountName] = useState('');
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const [isProcessingImg, setIsProcessingImg] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const availableBalance = currentUser?.balance || 0;
   const isWithdrawLocked = Boolean(currentUser?.withdrawLocked);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Screenshot file size exceeds 5MB.', 'error');
+      return;
+    }
+    setIsProcessingImg(true);
+    try {
+      const compressed = await compressScreenshotFile(file, 960);
+      setScreenshotPreview(compressed);
+      showToast('Screenshot attached successfully.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to process selected screenshot.', 'error');
+    } finally {
+      setIsProcessingImg(false);
+      e.target.value = '';
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,12 +73,18 @@ export function WithdrawView() {
       return;
     }
 
+    if (!screenshotPreview) {
+      showToast('Please attach a screenshot before submitting your withdrawal request.', 'error');
+      return;
+    }
+
     setIsSubmitting(true);
     const ok = await submitWithdraw(
       gateway,
       numAmount,
       accountNumber.trim(),
-      accountName.trim()
+      accountName.trim(),
+      screenshotPreview
     );
     setIsSubmitting(false);
 
@@ -248,6 +279,52 @@ export function WithdrawView() {
               />
             </div>
 
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-[#334155] block">
+                Attach Screenshot <span className="text-[#EA580C]">*</span>
+              </label>
+
+              {screenshotPreview ? (
+                <div className="relative rounded-xl overflow-hidden border border-[#E6E0D4] bg-[#FBF9F4] p-2">
+                  <img
+                    src={screenshotPreview}
+                    alt="Withdrawal verification screenshot"
+                    className="w-full max-h-48 object-contain rounded-lg mx-auto"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setScreenshotPreview(null)}
+                    className="absolute top-3 right-3 p-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 transition cursor-pointer"
+                    aria-label="Remove screenshot"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <label className="border-2 border-dashed border-[#C8E1DF] hover:border-[#0A4D4E] rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer bg-[#FBF9F4] transition-colors duration-200 text-center">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-xs">
+                    <UploadCloud className="w-5 h-5" />
+                  </div>
+                  <p className="text-xs font-bold text-[#0F172A] mt-2">
+                    {isProcessingImg ? 'Processing screenshot...' : 'Upload Verification Screenshot'}
+                  </p>
+                  <p className="text-xs text-[#475569] mt-0.5">
+                    JPG, PNG or WEBP (Max 5MB)
+                  </p>
+                  <span className="mt-3 px-3.5 py-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] text-xs font-bold">
+                    Choose File
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg,image/webp"
+                    onChange={handleFileChange}
+                    disabled={isProcessingImg}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+
             <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] flex items-start gap-2.5 text-xs text-[#334155]">
               <AlertCircle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
               <p className="leading-relaxed">
@@ -257,7 +334,7 @@ export function WithdrawView() {
 
             <button
               type="submit"
-              disabled={isWithdrawLocked || isSubmitting || availableBalance < settings.minWithdraw}
+              disabled={isWithdrawLocked || isSubmitting || isProcessingImg || availableBalance < settings.minWithdraw}
               className="w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-b from-[#FB923C] via-[#F97316] to-[#C2410C] hover:brightness-105 text-white font-bold text-xs uppercase tracking-wider transition-transform active:scale-95 flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer shadow-[0_6px_16px_rgba(234,88,12,0.28)]"
             >
               {isWithdrawLocked ? <Lock className="w-4 h-4" /> : <Send className="w-4 h-4" />}

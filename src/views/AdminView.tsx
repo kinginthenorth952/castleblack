@@ -76,7 +76,7 @@ import {
   AdminAnalyticsOverview,
   AnalyticsDrilldownFilter,
 } from '../components/admin/AdminAnalyticsOverview';
-import { compressLogoFile } from '../utils/imageUpload';
+import { compressLogoFile, isSafeImageUrl } from '../utils/imageUpload';
 
 export function AdminView() {
   const {
@@ -142,7 +142,7 @@ export function AdminView() {
   };
 
   // Admin Login Form
-  const [adminUsername, setAdminUsername] = useState('admin');
+  const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [showAdminPassword, setShowAdminPassword] = useState(false);
 
@@ -165,6 +165,7 @@ export function AdminView() {
 
   // Modals state
   const [selectedProofImg, setSelectedProofImg] = useState<string | null>(null);
+  const [selectedProofTitle, setSelectedProofTitle] = useState('Payment Receipt');
   const [rejectDepositId, setRejectDepositId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [balanceModalUser, setBalanceModalUser] = useState<User | null>(null);
@@ -291,7 +292,7 @@ export function AdminView() {
                   <input
                     id="input-admin-username"
                     type="text"
-                    placeholder="Enter admin username (e.g. admin)"
+                    placeholder="Enter admin username or email"
                     value={adminUsername}
                     onChange={(e) => setAdminUsername(e.target.value)}
                     className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
@@ -339,42 +340,6 @@ export function AdminView() {
                 <span>Sign In to Admin Panel</span>
               </button>
             </form>
-
-            {/* Quick Access Default Admin Credentials Card */}
-            <div className="mt-5 p-4 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-left space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#0A4D4E] flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0A4D4E]" />
-                  <span>Default Super Admin Account</span>
-                </span>
-                <span className="text-[11px] font-mono font-bold text-[#15803D] bg-emerald-100 px-2 py-0.5 rounded-full">
-                  Active
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono bg-white p-2.5 rounded-lg border border-[#E6E0D4]">
-                <div>
-                  <span className="text-[11px] text-[#475569] block font-sans font-medium">Username</span>
-                  <span className="font-bold text-[#0F172A]">admin</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[#475569] block font-sans font-medium">Password</span>
-                  <span className="font-bold text-[#0A4D4E]">Admin@1234</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAdminUsername('admin');
-                  setAdminPassword('Admin@1234');
-                  adminLogin('admin', 'Admin@1234');
-                }}
-                className="w-full min-h-[40px] py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-xs shadow-[0_6px_14px_rgba(22,163,74,0.25)] transition cursor-pointer"
-              >
-                1-Click Sign In as Super Admin
-              </button>
-            </div>
 
             <div className="mt-5 pt-4 border-t border-[#E6E0D4] flex items-center justify-between text-xs">
               <button
@@ -1041,6 +1006,18 @@ export function AdminView() {
                             <span className="font-mono font-bold tabular-nums text-rose-600">
                               Rs {wd.amount.toLocaleString()}
                             </span>
+                            {wd.screenshotUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedProofTitle('Withdrawal Screenshot');
+                                  setSelectedProofImg(wd.screenshotUrl || null);
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" /> Proof
+                              </button>
+                            )}
                             <button
                               onClick={() => adminApproveWithdraw(wd.id)}
                               className="px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white text-[11px] font-bold shadow-xs"
@@ -1913,7 +1890,10 @@ export function AdminView() {
                         <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
                           {dep.screenshotUrl ? (
                             <button
-                              onClick={() => setSelectedProofImg(dep.screenshotUrl || null)}
+                              onClick={() => {
+                                setSelectedProofTitle('Deposit Payment Receipt');
+                                setSelectedProofImg(dep.screenshotUrl || null);
+                              }}
                               className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -1993,7 +1973,10 @@ export function AdminView() {
                               <td className="px-4 py-3.5">
                                 {dep.screenshotUrl ? (
                                   <button
-                                    onClick={() => setSelectedProofImg(dep.screenshotUrl || null)}
+                                    onClick={() => {
+                                      setSelectedProofTitle('Deposit Payment Receipt');
+                                      setSelectedProofImg(dep.screenshotUrl || null);
+                                    }}
                                     className="px-2.5 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 font-bold transition"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
@@ -2309,26 +2292,44 @@ export function AdminView() {
                           </div>
                         </div>
 
-                        {wd.status === 'pending' ? (
-                          <div className="flex items-center gap-2 pt-1">
+                        <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
+                          {wd.screenshotUrl ? (
                             <button
-                              onClick={() => adminApproveWithdraw(wd.id)}
-                              className="flex-1 min-h-[40px] py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm active:scale-95 text-center"
+                              type="button"
+                              onClick={() => {
+                                setSelectedProofTitle('Withdrawal Screenshot');
+                                setSelectedProofImg(wd.screenshotUrl || null);
+                              }}
+                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                             >
-                              Disburse
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View Screenshot</span>
                             </button>
-                            <button
-                              onClick={() => adminRejectWithdraw(wd.id, 'Account detail mismatch')}
-                              className="flex-1 min-h-[40px] py-2 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs active:scale-95 text-center"
-                            >
-                              Reject &amp; Refund
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="text-right text-[11px] text-[#475569] font-mono">
-                            Settled on {wd.createdAt?.substring(0, 10)}
-                          </div>
-                        )}
+                          ) : (
+                            <span className="text-[11px] text-[#475569] italic">No screenshot</span>
+                          )}
+
+                          {wd.status === 'pending' ? (
+                            <div className="flex items-center gap-2 flex-1 justify-end">
+                              <button
+                                onClick={() => adminApproveWithdraw(wd.id)}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm active:scale-95 text-center"
+                              >
+                                Disburse
+                              </button>
+                              <button
+                                onClick={() => adminRejectWithdraw(wd.id, 'Account detail mismatch')}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs active:scale-95 text-center"
+                              >
+                                Reject &amp; Refund
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-[#475569] font-mono">
+                              Settled on {wd.createdAt?.substring(0, 10)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -2343,6 +2344,7 @@ export function AdminView() {
                             <th className="px-4 py-3">Receiving Account</th>
                             <th className="px-4 py-3">Gross Amount</th>
                             <th className="px-4 py-3">Net Payout</th>
+                            <th className="px-4 py-3">Screenshot</th>
                             <th className="px-4 py-3">Status</th>
                             <th className="px-4 py-3">Requested</th>
                             <th className="px-4 py-3 text-right">Approval Action</th>
@@ -2368,6 +2370,23 @@ export function AdminView() {
                               </td>
                               <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
                                 Rs {wd.amount.toLocaleString()}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                {wd.screenshotUrl ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedProofTitle('Withdrawal Screenshot');
+                                      setSelectedProofImg(wd.screenshotUrl || null);
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 font-bold transition cursor-pointer"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>View Proof</span>
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-[#475569] italic">No screenshot</span>
+                                )}
                               </td>
                               <td className="px-4 py-3.5">
                                 <span
@@ -3254,7 +3273,7 @@ export function AdminView() {
       />
 
       {/* Receipt Screenshot Modal */}
-      {selectedProofImg && (
+      {selectedProofImg && isSafeImageUrl(selectedProofImg) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/60 backdrop-blur-sm">
           <div className="relative max-w-lg w-full bg-white rounded-2xl p-5 border border-[#E6E0D4] shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
             <button
@@ -3264,12 +3283,12 @@ export function AdminView() {
               <X className="w-5 h-5" />
             </button>
             <h3 className="font-jakarta text-sm font-bold text-[#0F172A] mb-3">
-              Deposit Payment Receipt
+              {selectedProofTitle}
             </h3>
             <div className="rounded-xl overflow-hidden bg-[#FBF9F4] border border-[#E6E0D4] max-h-[70vh] flex items-center justify-center">
               <img
                 src={selectedProofImg}
-                alt="Deposit Proof"
+                alt={selectedProofTitle}
                 className="w-full object-contain max-h-[70vh]"
               />
             </div>

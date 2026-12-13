@@ -60,6 +60,7 @@
         "amount": { "type": "number" },
         "accountNumber": { "type": "string" },
         "accountName": { "type": "string" },
+        "screenshotUrl": { "type": "string" },
         "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
         "rejectionReason": { "type": "string" },
         "createdAt": { "type": "string" },

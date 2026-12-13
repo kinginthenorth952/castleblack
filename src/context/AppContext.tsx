@@ -144,7 +144,7 @@ interface AppContextType {
 
   // User Actions
   submitDeposit: (gateway: string, amount: number, transactionId: string, screenshotUrl?: string, planId?: string) => Promise<boolean>;
-  submitWithdraw: (gateway: string, amount: number, accountNumber: string, accountName: string) => Promise<boolean>;
+  submitWithdraw: (gateway: string, amount: number, accountNumber: string, accountName: string, screenshotUrl?: string) => Promise<boolean>;
   buyPlanWithBalance: (planId: string) => Promise<boolean>;
   playWheelSpin: (cost: number, prize: number) => { success: boolean; prize: number };
   playCoinFlip: (choice: 'heads' | 'tails', stake: number, win: boolean, reward: number) => boolean;
@@ -967,7 +967,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     gateway: string,
     amount: number,
     accountNumber: string,
-    accountName: string
+    accountName: string,
+    screenshotUrl?: string
   ): Promise<boolean> => {
     if (!currentUser) return false;
 
@@ -994,6 +995,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       amount,
       accountNumber,
       accountName,
+      ...(screenshotUrl ? { screenshotUrl } : {}),
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
