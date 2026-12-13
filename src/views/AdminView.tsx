@@ -1067,6 +1067,9 @@ export function AdminView() {
                       {pendingWithdrawals.slice(0, 4).map((wd) => {
                         const matchedSlips = getMatchedDepositSlips(wd);
                         const primarySlip = matchedSlips[0];
+                        const slipWithImage = matchedSlips.find((s) =>
+                          isSafeImageUrl(s.screenshotUrl)
+                        );
                         return (
                           <div
                             key={wd.id}
@@ -1100,25 +1103,27 @@ export function AdminView() {
                               <span className="font-mono font-bold tabular-nums text-rose-600">
                                 Rs {wd.amount.toLocaleString()}
                               </span>
+                              {slipWithImage && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedProofTitle(
+                                      `Deposit Slip • ${slipWithImage.gateway} (${slipWithImage.transactionId || slipWithImage.id})`
+                                    );
+                                    setSelectedProofImg(slipWithImage.screenshotUrl || null);
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#EAF4F3] hover:bg-[#D5E9E7] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Eye className="w-3 h-3" /> View Slip
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => openWithdrawCheckModal(wd)}
                                 className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                               >
-                                <FileText className="w-3 h-3" /> Deposit Slip ({matchedSlips.length})
+                                <FileText className="w-3 h-3" /> All Slips ({matchedSlips.length})
                               </button>
-                              {wd.screenshotUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedProofTitle('Withdrawal Screenshot');
-                                    setSelectedProofImg(wd.screenshotUrl || null);
-                                  }}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                  <Eye className="w-3 h-3" /> Proof
-                                </button>
-                              )}
                               <button
                                 onClick={() => adminApproveWithdraw(wd.id)}
                                 className="px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white text-[11px] font-bold shadow-xs"
@@ -2353,6 +2358,9 @@ export function AdminView() {
                     {filteredWithdrawals.map((wd) => {
                       const matchedSlips = getMatchedDepositSlips(wd);
                       const primarySlip = matchedSlips[0];
+                      const slipWithImage = matchedSlips.find((s) =>
+                        isSafeImageUrl(s.screenshotUrl)
+                      );
                       return (
                         <div
                           key={wd.id}
@@ -2402,7 +2410,7 @@ export function AdminView() {
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-bold text-[#0F172A] inline-flex items-center gap-1.5">
                                 <FileText className="w-3.5 h-3.5 text-[#0A4D4E]" />
-                                Deposit Slip (Admin Only)
+                                Attached Deposit Slip (Admin Only)
                               </span>
                               <span className="px-2 py-0.5 rounded-full bg-white text-[#0A4D4E] border border-[#E6E0D4] text-[10px] font-bold">
                                 {matchedSlips.length} slip{matchedSlips.length === 1 ? '' : 's'}
@@ -2418,20 +2426,20 @@ export function AdminView() {
                                     {primarySlip.gateway} &bull; {formatRs(primarySlip.amount)} ({primarySlip.status})
                                   </div>
                                 </div>
-                                {isSafeImageUrl(primarySlip.screenshotUrl) && (
+                                {slipWithImage && (
                                   <button
                                     type="button"
                                     onClick={() => {
                                       setSelectedProofTitle(
-                                        `Deposit Slip • ${primarySlip.gateway} (${primarySlip.transactionId || primarySlip.id})`
+                                        `Deposit Slip • ${slipWithImage.gateway} (${slipWithImage.transactionId || slipWithImage.id})`
                                       );
-                                      setSelectedProofImg(primarySlip.screenshotUrl || null);
+                                      setSelectedProofImg(slipWithImage.screenshotUrl || null);
                                     }}
-                                    className="w-11 h-11 rounded-lg overflow-hidden border border-[#C8E1DF] bg-white shrink-0 cursor-pointer"
+                                    className="w-12 h-12 rounded-lg overflow-hidden border border-[#C8E1DF] bg-white shrink-0 cursor-pointer"
                                     aria-label="Preview deposit slip image"
                                   >
                                     <img
-                                      src={primarySlip.screenshotUrl}
+                                      src={slipWithImage.screenshotUrl}
                                       alt="Deposit slip thumbnail"
                                       className="w-full h-full object-cover"
                                     />
@@ -2443,35 +2451,50 @@ export function AdminView() {
                                 No deposit slip recorded yet for this account.
                               </p>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => openWithdrawCheckModal(wd)}
-                              className="w-full min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                              <FileText className="w-3.5 h-3.5" />
-                              <span>
-                                {matchedSlips.length > 0
-                                  ? `Check Deposit Slips (${matchedSlips.length})`
-                                  : 'Check Deposit Records'}
-                              </span>
-                            </button>
+                            <div className="flex items-center gap-2">
+                              {slipWithImage && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedProofTitle(
+                                      `Deposit Slip • ${slipWithImage.gateway} (${slipWithImage.transactionId || slipWithImage.id})`
+                                    );
+                                    setSelectedProofImg(slipWithImage.screenshotUrl || null);
+                                  }}
+                                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E9E7] text-[#0A4D4E] border border-[#C8E1DF] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>View Slip</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openWithdrawCheckModal(wd)}
+                                className="flex-1 min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                              >
+                                <FileText className="w-3.5 h-3.5" />
+                                <span>
+                                  {matchedSlips.length > 0
+                                    ? `Check Deposit Slips (${matchedSlips.length})`
+                                    : 'Check Deposit Records'}
+                                </span>
+                              </button>
+                            </div>
                           </div>
 
                           <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
-                            {wd.screenshotUrl ? (
+                            {isSafeImageUrl(wd.screenshotUrl) && (
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setSelectedProofTitle('Withdrawal Screenshot');
+                                  setSelectedProofTitle('Legacy Withdrawal Attachment');
                                   setSelectedProofImg(wd.screenshotUrl || null);
                                 }}
                                 className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
-                                <span>View Screenshot</span>
+                                <span>WD Attachment</span>
                               </button>
-                            ) : (
-                              <span className="text-[11px] text-[#475569] italic">No screenshot</span>
                             )}
 
                             {wd.status === 'pending' ? (
@@ -2510,8 +2533,7 @@ export function AdminView() {
                             <th className="px-4 py-3">Receiving Account</th>
                             <th className="px-4 py-3">Gross Amount</th>
                             <th className="px-4 py-3">Net Payout</th>
-                            <th className="px-4 py-3">Deposit Slip (Admin)</th>
-                            <th className="px-4 py-3">Screenshot</th>
+                            <th className="px-4 py-3">Deposit Slip (Admin Only)</th>
                             <th className="px-4 py-3">Status</th>
                             <th className="px-4 py-3">Requested</th>
                             <th className="px-4 py-3 text-right">Approval Action</th>
@@ -2521,6 +2543,9 @@ export function AdminView() {
                           {filteredWithdrawals.map((wd) => {
                             const matchedSlips = getMatchedDepositSlips(wd);
                             const primarySlip = matchedSlips[0];
+                            const slipWithImage = matchedSlips.find((s) =>
+                              isSafeImageUrl(s.screenshotUrl)
+                            );
                             return (
                               <tr key={wd.id} className="hover:bg-[#FBF9F4] transition">
                                 <td className="px-4 py-3.5">
@@ -2542,7 +2567,7 @@ export function AdminView() {
                                   Rs {wd.amount.toLocaleString()}
                                 </td>
                                 <td className="px-4 py-3.5">
-                                  <div className="space-y-1">
+                                  <div className="space-y-1.5">
                                     {primarySlip ? (
                                       <div className="text-[11px] leading-tight">
                                         <span className="font-mono font-bold text-[#0F172A] block">
@@ -2557,36 +2582,36 @@ export function AdminView() {
                                         No deposit slip
                                       </span>
                                     )}
-                                    <button
-                                      type="button"
-                                      onClick={() => openWithdrawCheckModal(wd)}
-                                      className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 inline-flex items-center gap-1.5 text-[11px] font-bold transition cursor-pointer"
-                                    >
-                                      <FileText className="w-3.5 h-3.5" />
-                                      <span>
-                                        {matchedSlips.length > 0
-                                          ? `View Slips (${matchedSlips.length})`
-                                          : 'Check DB'}
-                                      </span>
-                                    </button>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      {slipWithImage && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setSelectedProofTitle(
+                                              `Deposit Slip • ${slipWithImage.gateway} (${slipWithImage.transactionId || slipWithImage.id})`
+                                            );
+                                            setSelectedProofImg(slipWithImage.screenshotUrl || null);
+                                          }}
+                                          className="px-2.5 py-1 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E9E7] text-[#0A4D4E] border border-[#C8E1DF] inline-flex items-center gap-1 text-[11px] font-bold transition cursor-pointer"
+                                        >
+                                          <Eye className="w-3.5 h-3.5" />
+                                          <span>View Slip</span>
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => openWithdrawCheckModal(wd)}
+                                        className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 inline-flex items-center gap-1 text-[11px] font-bold transition cursor-pointer"
+                                      >
+                                        <FileText className="w-3.5 h-3.5" />
+                                        <span>
+                                          {matchedSlips.length > 0
+                                            ? `All Slips (${matchedSlips.length})`
+                                            : 'Check DB'}
+                                        </span>
+                                      </button>
+                                    </div>
                                   </div>
-                                </td>
-                                <td className="px-4 py-3.5">
-                                  {wd.screenshotUrl ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedProofTitle('Withdrawal Screenshot');
-                                        setSelectedProofImg(wd.screenshotUrl || null);
-                                      }}
-                                      className="px-2.5 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 font-bold transition cursor-pointer"
-                                    >
-                                      <Eye className="w-3.5 h-3.5" />
-                                      <span>View Proof</span>
-                                    </button>
-                                  ) : (
-                                    <span className="text-[11px] text-[#475569] italic">No screenshot</span>
-                                  )}
                                 </td>
                                 <td className="px-4 py-3.5">
                                   <span

@@ -11,6 +11,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
 import { QRCodeDisplay } from '../components/QRCodeDisplay';
+import { compressScreenshotFile } from '../utils/imageUpload';
 
 export function ManualDepositView() {
   const {
@@ -54,19 +55,25 @@ export function ManualDepositView() {
     setTimeout(() => setCopiedName(false), 2000);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isProcessingSlip, setIsProcessingSlip] = useState(false);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 4 * 1024 * 1024) {
-        showToast('Image file size exceeds 4MB.', 'error');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setScreenshotPreview(event.target?.result as string);
-        showToast('Screenshot uploaded successfully.', 'success');
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Image file size exceeds 5MB.', 'error');
+      return;
+    }
+    setIsProcessingSlip(true);
+    try {
+      const compressed = await compressScreenshotFile(file, 960);
+      setScreenshotPreview(compressed);
+      showToast('Deposit slip uploaded successfully.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Please upload a valid JPG, PNG, or WEBP deposit slip.', 'error');
+    } finally {
+      setIsProcessingSlip(false);
+      e.target.value = '';
     }
   };
 
@@ -327,18 +334,19 @@ export function ManualDepositView() {
                       <UploadCloud className="w-5 h-5" />
                     </div>
                     <p className="text-xs font-bold text-[#0F172A] mt-2">
-                      Upload Payment Screenshot
+                      {isProcessingSlip ? 'Processing deposit slip...' : 'Upload Payment Screenshot'}
                     </p>
                     <p className="text-xs text-[#475569] mt-0.5">
-                      JPG, PNG or WEBP (Max 4MB)
+                      JPG, PNG or WEBP (Max 5MB)
                     </p>
                     <span className="mt-3 px-3.5 py-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] text-xs font-bold">
                       Choose File
                     </span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/jpg,image/webp"
                       onChange={handleFileChange}
+                      disabled={isProcessingSlip}
                       className="hidden"
                     />
                   </label>
@@ -368,7 +376,7 @@ export function ManualDepositView() {
 
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isProcessingSlip}
                 className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-b from-[#16A34A] to-[#15803D] hover:brightness-105 text-white font-bold text-xs uppercase tracking-wider transition-transform active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-[0_6px_16px_rgba(21,128,61,0.25)]"
               >
                 <Send className="w-3.5 h-3.5" />
