@@ -43,9 +43,13 @@ import {
   Clock,
   Send,
   Download,
+  Copy,
+  FileText,
 } from 'lucide-react';
+import { collection, getDocs, limit, query, where } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useApp } from '../context/AppContext';
-import { InvestmentPlan, SystemSettings, User } from '../types';
+import { DepositRecord, InvestmentPlan, SystemSettings, User, WithdrawRecord } from '../types';
 import { PrimeInvestLogo } from '../components/PrimeInvestLogo';
 import { resolveWhatsAppUrl } from '../utils/whatsapp';
 import {
@@ -178,6 +182,9 @@ export function AdminView() {
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
   const [showNewUserPwd, setShowNewUserPwd] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [inspectWithdraw, setInspectWithdraw] = useState<WithdrawRecord | null>(null);
+  const [cloudDepositSlips, setCloudDepositSlips] = useState<DepositRecord[]>([]);
+  const [loadingDepositSlips, setLoadingDepositSlips] = useState(false);
 
   // Settings form state
   const [editSettings, setEditSettings] = useState<SystemSettings>(settings);
@@ -469,6 +476,73 @@ export function AdminView() {
     if (withdrawFilter === 'REJECTED') return wd.status === 'rejected';
     return true;
   });
+
+  const getMatchedDepositSlips = (
+    wd: WithdrawRecord,
+    extraSlips: DepositRecord[] = []
+  ): DepositRecord[] => {
+    const merged = new Map<string, DepositRecord>();
+    const wdUsername = (wd.username || '').trim().toLowerCase();
+    const matchesTarget = (dep: DepositRecord) =>
+      dep.userId === wd.userId ||
+      (wdUsername !== '' && (dep.username || '').trim().toLowerCase() === wdUsername);
+
+    deposits.forEach((dep) => {
+      if (matchesTarget(dep)) merged.set(dep.id, dep);
+    });
+    extraSlips.forEach((dep) => {
+      if (matchesTarget(dep)) merged.set(dep.id, dep);
+    });
+
+    const statusWeight: Record<DepositRecord['status'], number> = {
+      approved: 0,
+      pending: 1,
+      rejected: 2,
+    };
+
+    return Array.from(merged.values()).sort((a, b) => {
+      const rankDiff = (statusWeight[a.status] ?? 3) - (statusWeight[b.status] ?? 3);
+      if (rankDiff !== 0) return rankDiff;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+  };
+
+  const openWithdrawCheckModal = async (wd: WithdrawRecord) => {
+    if (!isAdminAuthenticated) return;
+    setInspectWithdraw(wd);
+    const localMatches = getMatchedDepositSlips(wd);
+    setCloudDepositSlips(localMatches);
+    setLoadingDepositSlips(true);
+
+    try {
+      const q = query(
+        collection(db, 'deposits'),
+        where('userId', '==', wd.userId),
+        limit(25)
+      );
+      const snap = await getDocs(q);
+      const fetched = snap.docs.map((docSnap) => ({
+        ...(docSnap.data() as DepositRecord),
+        id: docSnap.id,
+      }));
+      setCloudDepositSlips(getMatchedDepositSlips(wd, fetched));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'deposits');
+    } finally {
+      setLoadingDepositSlips(false);
+    }
+  };
+
+  const copyAdminText = async (value: string, label: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        showToast(`${label} copied`, 'success');
+      }
+    } catch {
+      showToast('Copy not permitted in this browser context', 'info');
+    }
+  };
 
   const inspectedUser = profileModalUser
     ? users.find((u) => u.id === profileModalUser.id) || profileModalUser
@@ -990,49 +1064,77 @@ export function AdminView() {
                     </div>
                   ) : (
                     <div className="space-y-2.5">
-                      {pendingWithdrawals.slice(0, 4).map((wd) => (
-                        <div
-                          key={wd.id}
-                          className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                        >
-                          <div>
-                            <div className="font-bold text-[#0F172A]">{wd.accountName}</div>
-                            <span className="text-[11px] text-[#334155] font-mono">
-                              {wd.gateway} &bull; {wd.accountNumber}
-                            </span>
-                          </div>
+                      {pendingWithdrawals.slice(0, 4).map((wd) => {
+                        const matchedSlips = getMatchedDepositSlips(wd);
+                        const primarySlip = matchedSlips[0];
+                        return (
+                          <div
+                            key={wd.id}
+                            className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="space-y-0.5">
+                              <div className="font-bold text-[#0F172A]">
+                                {wd.accountName}
+                                {wd.username ? (
+                                  <span className="ml-1.5 text-[11px] font-normal text-[#475569]">
+                                    (@{wd.username})
+                                  </span>
+                                ) : null}
+                              </div>
+                              <span className="text-[11px] text-[#334155] font-mono block">
+                                {wd.gateway} &bull; {wd.accountNumber}
+                              </span>
+                              {primarySlip ? (
+                                <span className="text-[11px] text-[#0A4D4E] font-mono font-semibold block">
+                                  Deposit Slip: TID {primarySlip.transactionId || primarySlip.id} &bull;{' '}
+                                  {formatRs(primarySlip.amount)} ({primarySlip.status})
+                                </span>
+                              ) : (
+                                <span className="text-[11px] text-[#64748B] italic block">
+                                  No deposit slip found
+                                </span>
+                              )}
+                            </div>
 
-                          <div className="flex items-center gap-2 flex-wrap justify-end">
-                            <span className="font-mono font-bold tabular-nums text-rose-600">
-                              Rs {wd.amount.toLocaleString()}
-                            </span>
-                            {wd.screenshotUrl && (
+                            <div className="flex items-center gap-2 flex-wrap justify-end">
+                              <span className="font-mono font-bold tabular-nums text-rose-600">
+                                Rs {wd.amount.toLocaleString()}
+                              </span>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelectedProofTitle('Withdrawal Screenshot');
-                                  setSelectedProofImg(wd.screenshotUrl || null);
-                                }}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                onClick={() => openWithdrawCheckModal(wd)}
+                                className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                               >
-                                <Eye className="w-3 h-3" /> Proof
+                                <FileText className="w-3 h-3" /> Deposit Slip ({matchedSlips.length})
                               </button>
-                            )}
-                            <button
-                              onClick={() => adminApproveWithdraw(wd.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white text-[11px] font-bold shadow-xs"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => adminRejectWithdraw(wd.id, 'Account details mismatch')}
-                              className="px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white text-[11px] font-bold shadow-xs"
-                            >
-                              Reject &amp; Refund
-                            </button>
+                              {wd.screenshotUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedProofTitle('Withdrawal Screenshot');
+                                    setSelectedProofImg(wd.screenshotUrl || null);
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Eye className="w-3 h-3" /> Proof
+                                </button>
+                              )}
+                              <button
+                                onClick={() => adminApproveWithdraw(wd.id)}
+                                className="px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white text-[11px] font-bold shadow-xs"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => adminRejectWithdraw(wd.id, 'Account details mismatch')}
+                                className="px-2.5 py-1.5 rounded-lg bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white text-[11px] font-bold shadow-xs"
+                              >
+                                Reject &amp; Refund
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -2248,90 +2350,154 @@ export function AdminView() {
                 <>
                   {/* Mobile Cards View (< md) */}
                   <div className="grid grid-cols-1 gap-3 md:hidden">
-                    {filteredWithdrawals.map((wd) => (
-                      <div
-                        key={wd.id}
-                        className="p-4 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.06)] space-y-3"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <span className="font-bold text-[#0F172A] text-sm block">
-                              {wd.username || wd.userId}
-                            </span>
-                            <span className="text-[11px] text-[#475569] font-mono">{wd.id}</span>
-                          </div>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
-                              wd.status === 'approved'
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                : wd.status === 'rejected'
-                                ? 'bg-rose-100 text-rose-800 border border-rose-200'
-                                : 'bg-amber-100 text-amber-800 border border-amber-200'
-                            }`}
-                          >
-                            {wd.status}
-                          </span>
-                        </div>
-
-                        <div className="bg-[#FBF9F4] p-3 rounded-xl border border-[#E6E0D4] space-y-1.5 text-xs">
+                    {filteredWithdrawals.map((wd) => {
+                      const matchedSlips = getMatchedDepositSlips(wd);
+                      const primarySlip = matchedSlips[0];
+                      return (
+                        <div
+                          key={wd.id}
+                          className="p-4 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.06)] space-y-3"
+                        >
                           <div className="flex items-center justify-between">
-                            <span className="text-[#475569]">Beneficiary:</span>
-                            <span className="font-bold text-[#0F172A]">{wd.accountName}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-[#475569]">Gateway &amp; No:</span>
-                            <span className="font-mono font-bold text-[#0A4D4E]">
-                              {wd.gateway} &bull; {wd.accountNumber}
+                            <div>
+                              <span className="font-bold text-[#0F172A] text-sm block">
+                                {wd.username || wd.userId}
+                              </span>
+                              <span className="text-[11px] text-[#475569] font-mono">{wd.id}</span>
+                            </div>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
+                                wd.status === 'approved'
+                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                  : wd.status === 'rejected'
+                                  ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                  : 'bg-amber-100 text-amber-800 border border-amber-200'
+                              }`}
+                            >
+                              {wd.status}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between pt-1.5 border-t border-[#EFE8DC]">
-                            <span className="text-[#475569]">Net Payout:</span>
-                            <span className="font-mono font-bold tabular-nums text-[#15803D] text-sm">
-                              Rs {wd.amount.toLocaleString()}
-                            </span>
-                          </div>
-                        </div>
 
-                        <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
-                          {wd.screenshotUrl ? (
+                          <div className="bg-[#FBF9F4] p-3 rounded-xl border border-[#E6E0D4] space-y-1.5 text-xs">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[#475569]">Beneficiary:</span>
+                              <span className="font-bold text-[#0F172A]">{wd.accountName}</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[#475569]">Gateway &amp; No:</span>
+                              <span className="font-mono font-bold text-[#0A4D4E]">
+                                {wd.gateway} &bull; {wd.accountNumber}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between pt-1.5 border-t border-[#EFE8DC]">
+                              <span className="text-[#475569]">Net Payout:</span>
+                              <span className="font-mono font-bold tabular-nums text-[#15803D] text-sm">
+                                Rs {wd.amount.toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Auto-Fetched Deposit Slip (Admin Only) */}
+                          <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[#0F172A] inline-flex items-center gap-1.5">
+                                <FileText className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                                Deposit Slip (Admin Only)
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-white text-[#0A4D4E] border border-[#E6E0D4] text-[10px] font-bold">
+                                {matchedSlips.length} slip{matchedSlips.length === 1 ? '' : 's'}
+                              </span>
+                            </div>
+                            {primarySlip ? (
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-mono font-bold text-[#0A4D4E] truncate">
+                                    TID: {primarySlip.transactionId || primarySlip.id}
+                                  </div>
+                                  <div className="text-[11px] text-[#334155]">
+                                    {primarySlip.gateway} &bull; {formatRs(primarySlip.amount)} ({primarySlip.status})
+                                  </div>
+                                </div>
+                                {isSafeImageUrl(primarySlip.screenshotUrl) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedProofTitle(
+                                        `Deposit Slip • ${primarySlip.gateway} (${primarySlip.transactionId || primarySlip.id})`
+                                      );
+                                      setSelectedProofImg(primarySlip.screenshotUrl || null);
+                                    }}
+                                    className="w-11 h-11 rounded-lg overflow-hidden border border-[#C8E1DF] bg-white shrink-0 cursor-pointer"
+                                    aria-label="Preview deposit slip image"
+                                  >
+                                    <img
+                                      src={primarySlip.screenshotUrl}
+                                      alt="Deposit slip thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-[#475569] italic">
+                                No deposit slip recorded yet for this account.
+                              </p>
+                            )}
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedProofTitle('Withdrawal Screenshot');
-                                setSelectedProofImg(wd.screenshotUrl || null);
-                              }}
-                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                              onClick={() => openWithdrawCheckModal(wd)}
+                              className="w-full min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>View Screenshot</span>
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>
+                                {matchedSlips.length > 0
+                                  ? `Check Deposit Slips (${matchedSlips.length})`
+                                  : 'Check Deposit Records'}
+                              </span>
                             </button>
-                          ) : (
-                            <span className="text-[11px] text-[#475569] italic">No screenshot</span>
-                          )}
+                          </div>
 
-                          {wd.status === 'pending' ? (
-                            <div className="flex items-center gap-2 flex-1 justify-end">
+                          <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
+                            {wd.screenshotUrl ? (
                               <button
-                                onClick={() => adminApproveWithdraw(wd.id)}
-                                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm active:scale-95 text-center"
+                                type="button"
+                                onClick={() => {
+                                  setSelectedProofTitle('Withdrawal Screenshot');
+                                  setSelectedProofImg(wd.screenshotUrl || null);
+                                }}
+                                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                               >
-                                Disburse
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>View Screenshot</span>
                               </button>
-                              <button
-                                onClick={() => adminRejectWithdraw(wd.id, 'Account detail mismatch')}
-                                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs active:scale-95 text-center"
-                              >
-                                Reject &amp; Refund
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-[11px] text-[#475569] font-mono">
-                              Settled on {wd.createdAt?.substring(0, 10)}
-                            </span>
-                          )}
+                            ) : (
+                              <span className="text-[11px] text-[#475569] italic">No screenshot</span>
+                            )}
+
+                            {wd.status === 'pending' ? (
+                              <div className="flex items-center gap-2 flex-1 justify-end">
+                                <button
+                                  onClick={() => adminApproveWithdraw(wd.id)}
+                                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm active:scale-95 text-center"
+                                >
+                                  Disburse
+                                </button>
+                                <button
+                                  onClick={() => adminRejectWithdraw(wd.id, 'Account detail mismatch')}
+                                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs active:scale-95 text-center"
+                                >
+                                  Reject &amp; Refund
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] text-[#475569] font-mono">
+                                Settled on {wd.createdAt?.substring(0, 10)}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Desktop Table View (>= md) */}
@@ -2344,6 +2510,7 @@ export function AdminView() {
                             <th className="px-4 py-3">Receiving Account</th>
                             <th className="px-4 py-3">Gross Amount</th>
                             <th className="px-4 py-3">Net Payout</th>
+                            <th className="px-4 py-3">Deposit Slip (Admin)</th>
                             <th className="px-4 py-3">Screenshot</th>
                             <th className="px-4 py-3">Status</th>
                             <th className="px-4 py-3">Requested</th>
@@ -2351,83 +2518,117 @@ export function AdminView() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#EFE8DC]">
-                          {filteredWithdrawals.map((wd) => (
-                            <tr key={wd.id} className="hover:bg-[#FBF9F4] transition">
-                              <td className="px-4 py-3.5">
-                                <span className="font-bold text-[#0F172A] block">
-                                  {wd.username || wd.userId}
-                                </span>
-                                <span className="text-[11px] text-[#475569] font-mono">{wd.id}</span>
-                              </td>
-                              <td className="px-4 py-3.5">
-                                <span className="font-bold text-[#0F172A] block">{wd.accountName}</span>
-                                <span className="text-[11px] text-[#0A4D4E] font-mono font-semibold">
-                                  {wd.gateway} &bull; {wd.accountNumber}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-rose-600 text-xs">
-                                Rs {wd.amount.toLocaleString()}
-                              </td>
-                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
-                                Rs {wd.amount.toLocaleString()}
-                              </td>
-                              <td className="px-4 py-3.5">
-                                {wd.screenshotUrl ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedProofTitle('Withdrawal Screenshot');
-                                      setSelectedProofImg(wd.screenshotUrl || null);
-                                    }}
-                                    className="px-2.5 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 font-bold transition cursor-pointer"
+                          {filteredWithdrawals.map((wd) => {
+                            const matchedSlips = getMatchedDepositSlips(wd);
+                            const primarySlip = matchedSlips[0];
+                            return (
+                              <tr key={wd.id} className="hover:bg-[#FBF9F4] transition">
+                                <td className="px-4 py-3.5">
+                                  <span className="font-bold text-[#0F172A] block">
+                                    {wd.username || wd.userId}
+                                  </span>
+                                  <span className="text-[11px] text-[#475569] font-mono">{wd.id}</span>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span className="font-bold text-[#0F172A] block">{wd.accountName}</span>
+                                  <span className="text-[11px] text-[#0A4D4E] font-mono font-semibold">
+                                    {wd.gateway} &bull; {wd.accountNumber}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-rose-600 text-xs">
+                                  Rs {wd.amount.toLocaleString()}
+                                </td>
+                                <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
+                                  Rs {wd.amount.toLocaleString()}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <div className="space-y-1">
+                                    {primarySlip ? (
+                                      <div className="text-[11px] leading-tight">
+                                        <span className="font-mono font-bold text-[#0F172A] block">
+                                          TID: {primarySlip.transactionId || primarySlip.id}
+                                        </span>
+                                        <span className="text-[#475569]">
+                                          {primarySlip.gateway} &bull; {formatRs(primarySlip.amount)} ({primarySlip.status})
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span className="text-[11px] text-[#64748B] italic block">
+                                        No deposit slip
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => openWithdrawCheckModal(wd)}
+                                      className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 inline-flex items-center gap-1.5 text-[11px] font-bold transition cursor-pointer"
+                                    >
+                                      <FileText className="w-3.5 h-3.5" />
+                                      <span>
+                                        {matchedSlips.length > 0
+                                          ? `View Slips (${matchedSlips.length})`
+                                          : 'Check DB'}
+                                      </span>
+                                    </button>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  {wd.screenshotUrl ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedProofTitle('Withdrawal Screenshot');
+                                        setSelectedProofImg(wd.screenshotUrl || null);
+                                      }}
+                                      className="px-2.5 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 font-bold transition cursor-pointer"
+                                    >
+                                      <Eye className="w-3.5 h-3.5" />
+                                      <span>View Proof</span>
+                                    </button>
+                                  ) : (
+                                    <span className="text-[11px] text-[#475569] italic">No screenshot</span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
+                                      wd.status === 'approved'
+                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                        : wd.status === 'rejected'
+                                        ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                        : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                    }`}
                                   >
-                                    <Eye className="w-3.5 h-3.5" />
-                                    <span>View Proof</span>
-                                  </button>
-                                ) : (
-                                  <span className="text-[11px] text-[#475569] italic">No screenshot</span>
-                                )}
-                              </td>
-                              <td className="px-4 py-3.5">
-                                <span
-                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
-                                    wd.status === 'approved'
-                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                      : wd.status === 'rejected'
-                                      ? 'bg-rose-100 text-rose-800 border border-rose-200'
-                                      : 'bg-amber-100 text-amber-800 border border-amber-200'
-                                  }`}
-                                >
-                                  {wd.status}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3.5 text-[#475569] font-mono text-[11px]">
-                                {wd.createdAt?.substring(0, 10)}
-                              </td>
-                              <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
-                                {wd.status === 'pending' ? (
-                                  <>
-                                    <button
-                                      onClick={() => adminApproveWithdraw(wd.id)}
-                                      className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm transition cursor-pointer"
-                                    >
-                                      Disburse
-                                    </button>
-                                    <button
-                                      onClick={() =>
-                                        adminRejectWithdraw(wd.id, 'Account detail mismatch')
-                                      }
-                                      className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs transition cursor-pointer"
-                                    >
-                                      Reject &amp; Refund
-                                    </button>
-                                  </>
-                                ) : (
-                                  <span className="text-[11px] text-[#475569] font-medium">Settled</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
+                                    {wd.status}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 text-[#475569] font-mono text-[11px]">
+                                  {wd.createdAt?.substring(0, 10)}
+                                </td>
+                                <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                                  {wd.status === 'pending' ? (
+                                    <>
+                                      <button
+                                        onClick={() => adminApproveWithdraw(wd.id)}
+                                        className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-sm transition cursor-pointer"
+                                      >
+                                        Disburse
+                                      </button>
+                                      <button
+                                        onClick={() =>
+                                          adminRejectWithdraw(wd.id, 'Account detail mismatch')
+                                        }
+                                        className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs transition cursor-pointer"
+                                      >
+                                        Reject &amp; Refund
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <span className="text-[11px] text-[#475569] font-medium">Settled</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -3295,6 +3496,285 @@ export function AdminView() {
           </div>
         </div>
       )}
+
+      {/* Admin-Only Withdrawal & Auto-Fetched Deposit Slip Verification Modal */}
+      {isAdminAuthenticated && inspectWithdraw && (() => {
+        const matchedUser = users.find((u) => u.id === inspectWithdraw.userId);
+        const modalSlips = getMatchedDepositSlips(inspectWithdraw, cloudDepositSlips);
+        const approvedSlipsTotal = modalSlips
+          .filter((s) => s.status === 'approved')
+          .reduce((sum, s) => sum + (s.amount || 0), 0);
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/65 backdrop-blur-sm">
+            <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-white border border-[#E6E0D4] text-[#0F172A] shadow-[0_24px_60px_rgba(10,77,78,0.24)] overflow-hidden">
+              {/* Header */}
+              <div className="px-5 py-4 bg-gradient-to-r from-[#0A4D4E] to-[#063839] text-white flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-jakarta text-base font-extrabold">
+                      Withdrawal Verification &amp; Deposit Slips
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold uppercase tracking-wide">
+                      Admin Only &bull; Auto-Fetched
+                    </span>
+                  </div>
+                  <p className="text-xs text-white/80 mt-0.5 font-mono">
+                    {inspectWithdraw.username || inspectWithdraw.userId} &bull; Request {inspectWithdraw.id}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectWithdraw(null)}
+                  className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                  aria-label="Close deposit slip verification"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+                {/* Withdrawal Summary */}
+                <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <span className="text-[11px] text-[#475569] block">Withdraw Amount</span>
+                    <span className="font-mono font-extrabold text-rose-600 text-sm tabular-nums">
+                      {formatRs(inspectWithdraw.amount)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-[#475569] block">Receiving Account</span>
+                    <span className="font-bold text-[#0F172A] block truncate">
+                      {inspectWithdraw.accountName}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#0A4D4E]">
+                      {inspectWithdraw.gateway} &bull; {inspectWithdraw.accountNumber}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-[#475569] block">Wallet Balance</span>
+                    <span className="font-mono font-bold text-[#0F172A] tabular-nums">
+                      {formatRs(matchedUser?.balance || 0)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-[#475569] block">Approved Deposits</span>
+                    <span className="font-mono font-bold text-[#15803D] tabular-nums">
+                      {formatRs(approvedSlipsTotal || matchedUser?.totalDeposit || 0)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* User's Attached Withdrawal Screenshot (if provided) */}
+                {isSafeImageUrl(inspectWithdraw.screenshotUrl) && (
+                  <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+                        <Receipt className="w-4 h-4 text-[#0A4D4E]" />
+                        Attached Withdrawal Screenshot
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedProofTitle('Withdrawal Verification Screenshot');
+                          setSelectedProofImg(inspectWithdraw.screenshotUrl || null);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-[#E6E0D4] hover:bg-[#EAF4F3] text-[#0A4D4E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3" /> Zoom
+                      </button>
+                    </div>
+                    <div className="rounded-lg overflow-hidden bg-white border border-[#E6E0D4] max-h-44 flex items-center justify-center">
+                      <img
+                        src={inspectWithdraw.screenshotUrl}
+                        alt="Withdrawal Screenshot"
+                        className="w-full max-h-44 object-contain"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Auto-Fetched Deposit Transaction Slips */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="font-jakarta text-sm font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-[#0A4D4E]" />
+                        Auto-Fetched Deposit Transaction Slips ({modalSlips.length})
+                      </h4>
+                      <p className="text-[11px] text-[#475569]">
+                        Automatically matched from this investor&apos;s deposit history &mdash; visible strictly to admins.
+                      </p>
+                    </div>
+                    {loadingDepositSlips && (
+                      <span className="px-2.5 py-1 rounded-full bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold inline-flex items-center gap-1.5">
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                        Syncing database...
+                      </span>
+                    )}
+                  </div>
+
+                  {modalSlips.length === 0 ? (
+                    <div className="p-6 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-center space-y-1">
+                      <p className="text-xs font-bold text-[#0F172A]">
+                        No deposit transaction slips found for this investor
+                      </p>
+                      <p className="text-[11px] text-[#475569]">
+                        This user has no recorded manual deposit slips (earnings may come from referrals or admin credits).
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {modalSlips.map((slip) => {
+                        const linkedPlan = slip.planId
+                          ? plans.find((p) => p.id === slip.planId)
+                          : undefined;
+                        return (
+                          <div
+                            key={slip.id}
+                            className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] space-y-2.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="px-2.5 py-0.5 rounded-full bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold">
+                                  {slip.gateway}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                    slip.status === 'approved'
+                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                      : slip.status === 'rejected'
+                                      ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                      : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  }`}
+                                >
+                                  {slip.status}
+                                </span>
+                                {linkedPlan && (
+                                  <span className="text-[11px] font-semibold text-[#334155]">
+                                    Plan: {linkedPlan.name}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-mono font-extrabold text-sm text-[#15803D] tabular-nums">
+                                {formatRs(slip.amount)}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-white px-3 py-2 rounded-lg border border-[#E6E0D4]">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[11px] font-bold text-[#475569]">TRX / TID:</span>
+                                <span className="font-mono font-bold text-[#0F172A] truncate">
+                                  {slip.transactionId || 'N/A'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-mono text-[#475569]">
+                                  {slip.createdAt?.replace('T', ' ').substring(0, 16)}
+                                </span>
+                                {slip.transactionId && (
+                                  <button
+                                    type="button"
+                                    onClick={() => copyAdminText(slip.transactionId, 'Transaction ID')}
+                                    className="px-2 py-1 rounded-md bg-[#FBF9F4] hover:bg-[#EAF4F3] border border-[#E6E0D4] text-[#0A4D4E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Copy className="w-3 h-3" /> Copy
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {isSafeImageUrl(slip.screenshotUrl) ? (
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[11px] font-bold text-[#334155]">
+                                    Deposit Slip Image
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedProofTitle(
+                                        `Deposit Slip • ${slip.gateway} (${slip.transactionId || slip.id})`
+                                      );
+                                      setSelectedProofImg(slip.screenshotUrl || null);
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-white border border-[#E6E0D4] hover:bg-[#EAF4F3] text-[#0A4D4E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Eye className="w-3 h-3" /> Zoom Full Slip
+                                  </button>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedProofTitle(
+                                      `Deposit Slip • ${slip.gateway} (${slip.transactionId || slip.id})`
+                                    );
+                                    setSelectedProofImg(slip.screenshotUrl || null);
+                                  }}
+                                  className="w-full rounded-lg overflow-hidden bg-white border border-[#E6E0D4] max-h-56 flex items-center justify-center cursor-pointer hover:border-[#0A4D4E] transition"
+                                >
+                                  <img
+                                    src={slip.screenshotUrl}
+                                    alt={`Deposit slip ${slip.transactionId}`}
+                                    className="w-full max-h-56 object-contain"
+                                  />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="px-3 py-2 rounded-lg bg-white border border-dashed border-[#D5CDBE] text-[11px] text-[#475569] italic">
+                                No receipt image attached to this deposit record.
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Footer Actions */}
+              <div className="px-5 py-3.5 bg-[#FBF9F4] border-t border-[#E6E0D4] flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setInspectWithdraw(null)}
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white border border-[#E6E0D4] text-[#0A4D4E] text-xs font-bold hover:bg-[#EAF4F3] cursor-pointer"
+                >
+                  Close
+                </button>
+                {inspectWithdraw.status === 'pending' && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        adminRejectWithdraw(
+                          inspectWithdraw.id,
+                          'Deposit / account verification mismatch'
+                        );
+                        setInspectWithdraw(null);
+                      }}
+                      className="min-h-[38px] px-4 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white text-xs font-bold shadow-xs cursor-pointer"
+                    >
+                      Reject &amp; Refund
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        adminApproveWithdraw(inspectWithdraw.id);
+                        setInspectWithdraw(null);
+                      }}
+                      className="min-h-[38px] px-4 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white text-xs font-bold shadow-sm cursor-pointer"
+                    >
+                      Approve &amp; Disburse
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Rejection Reason Modal */}
       {rejectDepositId && (

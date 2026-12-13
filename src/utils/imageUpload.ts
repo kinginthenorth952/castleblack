@@ -97,7 +97,7 @@ export function isSafeImageUrl(url?: string | null): boolean {
   if (!url || typeof url !== 'string') return false;
   const trimmed = url.trim();
   return (
-    /^data:image\/(png|jpeg|jpg|webp);base64,[a-zA-Z0-9+/=]+$/.test(trimmed) ||
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=\s]+$/i.test(trimmed) ||
     /^https:\/\/.+/.test(trimmed) ||
     /^\/assets\/.+/.test(trimmed)
   );
