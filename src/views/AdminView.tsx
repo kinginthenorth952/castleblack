@@ -85,7 +85,10 @@ import { compressLogoFile, isSafeImageUrl } from '../utils/imageUpload';
 export function AdminView() {
   const {
     isAdminAuthenticated,
+    adminNeedsSetup,
+    isAdminAuthLoading,
     adminLogin,
+    adminSetupFirstRun,
     deposits,
     withdrawals,
     users,
@@ -145,10 +148,19 @@ export function AdminView() {
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Admin Login Form
+  // Admin Login & First-Time Setup Form
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [adminLoginSubmitting, setAdminLoginSubmitting] = useState(false);
+
+  const [setupName, setSetupName] = useState('');
+  const [setupUsername, setSetupUsername] = useState('');
+  const [setupEmail, setSetupEmail] = useState('');
+  const [setupPassword, setSetupPassword] = useState('');
+  const [setupConfirmPassword, setSetupConfirmPassword] = useState('');
+  const [showSetupPassword, setShowSetupPassword] = useState(false);
+  const [setupSubmitting, setSetupSubmitting] = useState(false);
 
   // Tables Search & Filters
   const [searchUser, setSearchUser] = useState('');
@@ -196,17 +208,26 @@ export function AdminView() {
   // Plan edit and add modal state
   const [editingPlan, setEditingPlan] = useState<InvestmentPlan | null>(null);
   const [showAddPlanModal, setShowAddPlanModal] = useState(false);
-  const [newPlan, setNewPlan] = useState({
+  const [newPlan, setNewPlan] = useState<{
+    name: string;
+    price: number;
+    dailyEarning: number;
+    totalEarning: number;
+    durationDays: number;
+    gradient: string;
+    iconType: InvestmentPlan['iconType'];
+    colorTag: string;
+    isActive: boolean;
+  }>({
     name: '',
     price: 1000,
     dailyEarning: 80,
     totalEarning: 4800,
     durationDays: 60,
-    icon: 'TrendingUp',
-    badge: 'NEW TIER',
-    popular: false,
-    color: 'from-blue-600 to-cyan-500',
-    features: 'Daily Automated ROI, Instant Gateway Payouts, 24/7 Capital Security',
+    gradient: 'from-emerald-600 via-teal-600 to-cyan-600',
+    iconType: 'chart',
+    colorTag: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    isActive: true,
   });
 
   const siteName = settings?.siteName || 'System Invest';
@@ -229,7 +250,7 @@ export function AdminView() {
   };
 
   // =========================================================================
-  // ADMIN LOGIN ROUTE (/admin-login)
+  // ADMIN LOGIN & FIRST-TIME SETUP GATE (/admin-login)
   // =========================================================================
   if (!isAdminAuthenticated) {
     return (
@@ -251,7 +272,7 @@ export function AdminView() {
             <button
               type="button"
               onClick={() => setCurrentView('landing')}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5 transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white text-[13px] font-bold flex items-center gap-1.5 transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Home</span>
@@ -259,96 +280,241 @@ export function AdminView() {
           </div>
         </header>
 
-        {/* Center Crisp White Admin Login Card */}
+        {/* Center Crisp White Admin Access Card */}
         <main className="w-full max-w-md mx-auto my-auto px-3 sm:px-4 py-8 sm:py-12">
           <div className="w-full bg-white rounded-2xl p-6 sm:p-8 border border-[#E6E0D4] shadow-[0_14px_36px_rgba(10,77,78,0.12)] text-center">
             <div className="flex justify-center mb-3">
               <PrimeInvestLogo size="lg" customLogoUrl={settings?.logoUrl} />
             </div>
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF4F3] border border-[#C8E1DF] text-[11px] font-bold font-mono text-[#0A4D4E] mb-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF4F3] border border-[#C8E1DF] text-xs font-bold text-[#0A4D4E] mb-2">
               <ShieldCheck className="w-3.5 h-3.5 text-[#0A4D4E]" />
-              <span>
-                {typeof window !== 'undefined' &&
-                window.location.pathname.toLowerCase() === '/admin-login'
-                  ? '/admin-login'
-                  : '/my444controlcenter17822274'}
-              </span>
+              <span>Administrative Portal</span>
             </span>
 
-            <h2 className="font-jakarta text-2xl sm:text-[26px] font-extrabold text-[#0F172A] tracking-tight leading-tight">
-              {siteName} Admin Login
-            </h2>
-            <p className="text-xs sm:text-sm text-[#334155] mt-1 leading-relaxed">
-              Sign in with your administrator username and password to manage platform operations.
-            </p>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                adminLogin(adminUsername, adminPassword);
-              }}
-              className="mt-6 text-left space-y-4"
-            >
-              <div>
-                <label className="text-xs font-bold text-[#0A4D4E] block mb-1.5">
-                  Admin Username or Email
-                </label>
-                <div className="relative">
-                  <UserCheck className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
-                  <input
-                    id="input-admin-username"
-                    type="text"
-                    placeholder="Enter admin username or email"
-                    value={adminUsername}
-                    onChange={(e) => setAdminUsername(e.target.value)}
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
-                    required
-                  />
-                </div>
+            {isAdminAuthLoading ? (
+              <div className="py-10 space-y-3">
+                <RefreshCw className="w-7 h-7 text-[#0A4D4E] animate-spin mx-auto" />
+                <p className="text-sm font-semibold text-[#334155]">
+                  Checking administrator session...
+                </p>
               </div>
+            ) : adminNeedsSetup ? (
+              <>
+                <h2 className="font-jakarta text-2xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+                  Configure Super Admin
+                </h2>
+                <p className="text-[13px] sm:text-sm text-[#334155] mt-1 leading-relaxed">
+                  No administrator account exists yet. Create your primary Super Admin credentials to secure this console.
+                </p>
 
-              <div>
-                <label className="text-xs font-bold text-[#0A4D4E] block mb-1.5">
-                  Admin Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
-                  <input
-                    id="input-admin-password"
-                    type={showAdminPassword ? 'text' : 'password'}
-                    placeholder="Enter admin password"
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
-                    required
-                  />
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (setupPassword.trim().length < 8) {
+                      showToast('Password must be at least 8 characters long.', 'error');
+                      return;
+                    }
+                    if (setupPassword.trim() !== setupConfirmPassword.trim()) {
+                      showToast('Passwords do not match. Please re-enter.', 'error');
+                      return;
+                    }
+                    setSetupSubmitting(true);
+                    try {
+                      const ok = await adminSetupFirstRun({
+                        name: setupName.trim(),
+                        username: setupUsername.trim(),
+                        email: setupEmail.trim(),
+                        password: setupPassword.trim(),
+                      });
+                      if (ok) {
+                        setSetupPassword('');
+                        setSetupConfirmPassword('');
+                      }
+                    } finally {
+                      setSetupSubmitting(false);
+                    }
+                  }}
+                  className="mt-6 text-left space-y-3.5"
+                >
+                  <div>
+                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Operations Director"
+                      value={setupName}
+                      onChange={(e) => setSetupName(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                      Admin Username
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      placeholder="e.g. sys_director"
+                      value={setupUsername}
+                      onChange={(e) => setSetupUsername(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm font-mono text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                      Admin Email
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="admin@yourdomain.com"
+                      value={setupEmail}
+                      onChange={(e) => setSetupEmail(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                      Password (min 8 characters)
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
+                      <input
+                        type={showSetupPassword ? 'text' : 'password'}
+                        required
+                        minLength={8}
+                        placeholder="Create a strong password"
+                        value={setupPassword}
+                        onChange={(e) => setSetupPassword(e.target.value)}
+                        className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowSetupPassword(!showSetupPassword)}
+                        className="absolute right-3 top-3 text-[#475569] hover:text-[#0F172A] p-0.5 cursor-pointer"
+                        aria-label="Toggle setup password visibility"
+                      >
+                        {showSetupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                      Confirm Password
+                    </label>
+                    <input
+                      type={showSetupPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      placeholder="Re-enter password"
+                      value={setupConfirmPassword}
+                      onChange={(e) => setSetupConfirmPassword(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                    />
+                  </div>
+
                   <button
-                    type="button"
-                    onClick={() => setShowAdminPassword(!showAdminPassword)}
-                    className="absolute right-3 top-3 text-[#475569] hover:text-[#0F172A] p-0.5 cursor-pointer"
-                    aria-label="Toggle password visibility"
+                    type="submit"
+                    disabled={setupSubmitting}
+                    className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-jakarta font-bold text-sm shadow-[0_8px_20px_rgba(10,77,78,0.28)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
-                    {showAdminPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>{setupSubmitting ? 'Configuring Console...' : 'Create Super Admin & Sign In'}</span>
                   </button>
-                </div>
-              </div>
+                </form>
+              </>
+            ) : (
+              <>
+                <h2 className="font-jakarta text-2xl sm:text-[26px] font-extrabold text-[#0F172A] tracking-tight leading-tight">
+                  {siteName} Admin Login
+                </h2>
+                <p className="text-[13px] sm:text-sm text-[#334155] mt-1 leading-relaxed">
+                  Sign in with your administrator username and password to manage platform operations.
+                </p>
 
-              <button
-                id="btn-admin-submit"
-                type="submit"
-                className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-jakarta font-bold text-sm shadow-[0_8px_20px_rgba(10,77,78,0.28)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>Sign In to Admin Panel</span>
-              </button>
-            </form>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setAdminLoginSubmitting(true);
+                    try {
+                      await adminLogin(adminUsername, adminPassword);
+                      setAdminPassword('');
+                    } finally {
+                      setAdminLoginSubmitting(false);
+                    }
+                  }}
+                  className="mt-6 text-left space-y-4"
+                >
+                  <div>
+                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                      Admin Username or Email
+                    </label>
+                    <div className="relative">
+                      <UserCheck className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
+                      <input
+                        id="input-admin-username"
+                        type="text"
+                        placeholder="Enter admin username or email"
+                        value={adminUsername}
+                        onChange={(e) => setAdminUsername(e.target.value)}
+                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                        required
+                      />
+                    </div>
+                  </div>
 
-            <div className="mt-5 pt-4 border-t border-[#E6E0D4] flex items-center justify-between text-xs">
+                  <div>
+                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                      Admin Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
+                      <input
+                        id="input-admin-password"
+                        type={showAdminPassword ? 'text' : 'password'}
+                        placeholder="Enter admin password"
+                        value={adminPassword}
+                        onChange={(e) => setAdminPassword(e.target.value)}
+                        className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAdminPassword(!showAdminPassword)}
+                        className="absolute right-3 top-3 text-[#475569] hover:text-[#0F172A] p-0.5 cursor-pointer"
+                        aria-label="Toggle password visibility"
+                      >
+                        {showAdminPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    id="btn-admin-submit"
+                    type="submit"
+                    disabled={adminLoginSubmitting}
+                    className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-jakarta font-bold text-sm shadow-[0_8px_20px_rgba(10,77,78,0.28)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>{adminLoginSubmitting ? 'Verifying...' : 'Sign In to Admin Panel'}</span>
+                  </button>
+                </form>
+              </>
+            )}
+
+            <div className="mt-5 pt-4 border-t border-[#E6E0D4] flex items-center justify-between text-[13px]">
               <button
                 type="button"
                 onClick={() => setCurrentView('landing')}
@@ -669,8 +835,8 @@ export function AdminView() {
     if (!activePasswordUser) return;
     const cleanNew = newPasswordInput.trim();
     const cleanConfirm = confirmPasswordInput.trim();
-    if (cleanNew.length < 6) {
-      showToast('New password must be at least 6 characters long.', 'error');
+    if (cleanNew.length < 8) {
+      showToast('New password must be at least 8 characters long.', 'error');
       return;
     }
     if (cleanNew !== cleanConfirm) {
@@ -783,13 +949,13 @@ export function AdminView() {
                     }
                     setCurrentTab(tab.id);
                   }}
-                  className={`flex-shrink-0 min-h-[38px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer ${
+                  className={`flex-shrink-0 min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-bold transition active:scale-95 cursor-pointer ${
                     isActive
                       ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
                       : 'bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] hover:bg-[#EAF4F3]'
                   }`}
                 >
-                  <TabIcon className="w-3.5 h-3.5" />
+                  <TabIcon className="w-4 h-4" />
                   <span>{tab.label}</span>
                   {tab.badge ? (
                     <span
@@ -811,31 +977,31 @@ export function AdminView() {
           {currentTab === 'DASHBOARD' && (
             <div className="space-y-5 sm:space-y-6">
               {/* Header Title Card */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 sm:p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-5 sm:p-6 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
                 <div>
                   <h1 className="font-jakarta text-xl sm:text-2xl font-extrabold tracking-tight text-[#0F172A]">
                     Admin Operations Console
                   </h1>
-                  <p className="text-xs font-medium mt-0.5 text-[#334155]">
+                  <p className="text-[13px] font-medium mt-0.5 text-[#334155]">
                     {siteName} &bull; Live action queues, automated ROI engine &amp; user controls
                   </p>
                 </div>
-                <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-[#EAF4F3] border border-[#C8E1DF] text-[#0A4D4E] text-[11px] font-bold">
+                <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-[#EAF4F3] border border-[#C8E1DF] text-[#0A4D4E] text-xs font-bold">
                   Automated Framework Active
                 </span>
               </div>
 
               {/* Action Queues Banner */}
               <div className="w-full rounded-2xl bg-white border border-[#E6E0D4] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-sm shrink-0">
+                <div className="flex items-center gap-3 w-full sm:w-auto">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-sm shrink-0">
                     <RefreshCw className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="font-jakarta text-sm font-bold text-[#0F172A] block">
+                    <span className="font-jakarta text-[15px] font-bold text-[#0F172A] block">
                       Operational Action Queues
                     </span>
-                    <span className="text-xs text-[#334155]">
+                    <span className="text-[13px] text-[#334155]">
                       Verify incoming deposits and disburse withdrawal payouts
                     </span>
                   </div>
@@ -966,20 +1132,20 @@ export function AdminView() {
                       <div className="w-8 h-8 rounded-lg bg-emerald-100 text-[#15803D] flex items-center justify-center">
                         <ArrowDownLeft className="w-4 h-4" />
                       </div>
-                      <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">
+                      <h3 className="font-jakarta text-[15px] font-bold text-[#0F172A]">
                         Pending Deposits Verification ({pendingDeposits.length})
                       </h3>
                     </div>
                     <button
                       onClick={() => setCurrentTab('DEPOSITS')}
-                      className="text-xs text-[#0A4D4E] font-bold hover:underline cursor-pointer"
+                      className="text-[13px] text-[#0A4D4E] font-bold hover:underline cursor-pointer"
                     >
                       View All &rarr;
                     </button>
                   </div>
 
                   {pendingDeposits.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-[#334155] bg-[#FBF9F4] rounded-xl border border-[#E6E0D4]">
+                    <div className="py-8 text-center text-[13px] text-[#334155] bg-[#FBF9F4] rounded-xl border border-[#E6E0D4]">
                       All deposit proofs approved. No pending verifications in queue.
                     </div>
                   ) : (
@@ -987,7 +1153,7 @@ export function AdminView() {
                       {pendingDeposits.slice(0, 4).map((dep) => (
                         <div
                           key={dep.id}
-                          className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                          className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
                         >
                           <div>
                             <div className="font-bold text-[#0F172A] flex items-center gap-1.5 flex-wrap">
@@ -999,7 +1165,7 @@ export function AdminView() {
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-[#334155] font-mono">
+                            <span className="text-xs text-[#334155] font-mono">
                               TxID: {dep.transactionId} ({dep.username || dep.userId})
                             </span>
                           </div>
@@ -1008,10 +1174,13 @@ export function AdminView() {
                             <span className="font-mono font-bold tabular-nums text-[#15803D]">
                               Rs {dep.amount.toLocaleString()}
                             </span>
-                            {dep.screenshotUrl && (
+                            {isSafeImageUrl(dep.screenshotUrl) && (
                               <button
-                                onClick={() => setSelectedProofImg(dep.screenshotUrl || null)}
-                                className="p-1.5 rounded-lg bg-white border border-[#E6E0D4] text-[#0A4D4E] hover:bg-[#EAF4F3]"
+                                onClick={() => {
+                                  setSelectedProofTitle('Deposit Payment Receipt');
+                                  setSelectedProofImg(dep.screenshotUrl || null);
+                                }}
+                                className="p-1.5 rounded-lg bg-white border border-[#E6E0D4] text-[#0A4D4E] hover:bg-[#EAF4F3] cursor-pointer"
                                 title="View Receipt Screenshot"
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -1046,20 +1215,20 @@ export function AdminView() {
                       <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
                         <ArrowUpRight className="w-4 h-4" />
                       </div>
-                      <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">
+                      <h3 className="font-jakarta text-[15px] font-bold text-[#0F172A]">
                         Pending Withdrawals Disbursals ({pendingWithdrawals.length})
                       </h3>
                     </div>
                     <button
                       onClick={() => setCurrentTab('WITHDRAWALS')}
-                      className="text-xs text-[#0A4D4E] font-bold hover:underline cursor-pointer"
+                      className="text-[13px] text-[#0A4D4E] font-bold hover:underline cursor-pointer"
                     >
                       View All &rarr;
                     </button>
                   </div>
 
                   {pendingWithdrawals.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-[#334155] bg-[#FBF9F4] rounded-xl border border-[#E6E0D4]">
+                    <div className="py-8 text-center text-[13px] text-[#334155] bg-[#FBF9F4] rounded-xl border border-[#E6E0D4]">
                       All withdrawal claims processed and disbursed.
                     </div>
                   ) : (
@@ -1073,7 +1242,7 @@ export function AdminView() {
                         return (
                           <div
                             key={wd.id}
-                            className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                            className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
                           >
                             <div className="space-y-0.5">
                               <div className="font-bold text-[#0F172A]">
@@ -1162,10 +1331,10 @@ export function AdminView() {
                   <Sliders className="w-6 h-6" />
                 </div>
                 <div>
-                  <h2 className="font-jakarta text-lg font-extrabold text-[#0F172A]">
+                  <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
                     Project Settings &amp; Brand Controls
                   </h2>
-                  <p className="text-xs text-[#334155]">
+                  <p className="text-[13px] text-[#334155]">
                     Configure platform name, WhatsApp channels, withdrawal limits, notices, and payment logos.
                   </p>
                 </div>
@@ -1173,13 +1342,13 @@ export function AdminView() {
 
               <form onSubmit={handleSaveSettings} className="space-y-6">
                 <div className="p-6 rounded-2xl bg-white border border-[#E6E0D4] space-y-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                  <h3 className="font-jakarta text-sm font-bold text-[#0F172A] border-b border-[#E6E0D4] pb-2">
+                  <h3 className="font-jakarta text-[15px] font-bold text-[#0F172A] border-b border-[#E6E0D4] pb-2">
                     Brand Identity &amp; Logo
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs text-[#334155] font-bold block mb-1">
+                      <label className="text-[13px] text-[#334155] font-bold block mb-1.5">
                         Platform Brand Name
                       </label>
                       <input
@@ -1188,12 +1357,12 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, siteName: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs text-[#334155] font-bold block mb-1">
+                      <label className="text-[13px] text-[#334155] font-bold block mb-1.5">
                         Brand Subtitle / Motto
                       </label>
                       <input
@@ -1202,29 +1371,29 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, siteSubtitle: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                       />
                     </div>
                   </div>
 
                   {/* Brand Logo Upload */}
                   <div className="pt-2">
-                    <label className="text-xs text-[#334155] font-bold block mb-1.5">
-                      Upload Brand Logo
+                    <label className="text-[13px] text-[#334155] font-bold block mb-1.5">
+                      Upload Brand Logo (PNG, JPG, WebP, GIF)
                     </label>
                     <div className="flex items-center gap-3 flex-wrap">
-                      {editSettings.logoUrl && (
+                      {isSafeImageUrl(editSettings.logoUrl) && (
                         <img
                           src={editSettings.logoUrl}
                           alt="Brand Logo"
-                          className="w-10 h-10 rounded-xl object-contain bg-[#FBF9F4] border border-[#E6E0D4] p-1"
+                          className="w-11 h-11 rounded-xl object-contain bg-[#FBF9F4] border border-[#E6E0D4] p-1"
                         />
                       )}
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
                         onChange={handleLogoUpload}
-                        className="text-xs text-[#334155] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0A4D4E] file:text-white hover:file:bg-[#063839] cursor-pointer"
+                        className="text-[13px] text-[#334155] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-[13px] file:font-bold file:bg-[#0A4D4E] file:text-white hover:file:bg-[#063839] cursor-pointer"
                       />
                     </div>
                   </div>
@@ -1636,10 +1805,10 @@ export function AdminView() {
                     <Package className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="font-jakarta text-lg font-extrabold text-[#0F172A]">
+                    <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
                       Investment Plans ({plans.length})
                     </h2>
-                    <p className="text-xs text-[#334155]">
+                    <p className="text-[13px] text-[#334155]">
                       Manage pricing, daily yield rates, duration cycles, and tier visibility.
                     </p>
                   </div>
@@ -1647,7 +1816,7 @@ export function AdminView() {
 
                 <button
                   onClick={() => setShowAddPlanModal(true)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_6px_16px_rgba(22,163,74,0.28)] transition cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-[13px] flex items-center gap-1.5 shadow-[0_6px_16px_rgba(22,163,74,0.28)] transition cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create New Plan</span>
@@ -1663,8 +1832,14 @@ export function AdminView() {
                   >
                     <div>
                       <div className="flex items-start justify-between mb-3">
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF]">
-                          {plan.badge || 'ACTIVE TIER'}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                            plan.isActive !== false
+                              ? 'bg-[#EAF4F3] text-[#0A4D4E] border-[#C8E1DF]'
+                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}
+                        >
+                          {plan.isActive !== false ? 'ACTIVE TIER' : 'INACTIVE'}
                         </span>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -1684,19 +1859,19 @@ export function AdminView() {
                         </div>
                       </div>
 
-                      <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
+                      <h3 className="font-jakarta text-lg font-bold text-[#0F172A] mb-1">
                         {plan.name}
                       </h3>
                       <div className="py-2.5 border-y border-[#EFE8DC] my-2">
-                        <span className="text-[11px] text-[#475569] font-semibold block">
+                        <span className="text-xs text-[#475569] font-semibold block">
                           Capital Cost
                         </span>
-                        <div className="text-xl font-bold font-mono tabular-nums text-[#0F172A]">
+                        <div className="text-2xl font-bold font-mono tabular-nums text-[#0F172A]">
                           Rs {plan.price.toLocaleString()}
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 text-xs text-[#334155] mb-4">
+                      <div className="space-y-1.5 text-[13px] text-[#334155] mb-4">
                         <div className="flex justify-between">
                           <span>Daily Yield:</span>
                           <span className="font-mono font-bold tabular-nums text-[#15803D]">
@@ -1718,9 +1893,15 @@ export function AdminView() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#EFE8DC] flex items-center justify-between text-[11px] text-[#475569]">
+                    <div className="pt-3 border-t border-[#EFE8DC] flex items-center justify-between text-xs text-[#475569]">
                       <span className="font-mono">ID: {plan.id}</span>
-                      <span className="text-[#15803D] font-bold">Active in Catalog</span>
+                      <span
+                        className={`font-bold ${
+                          plan.isActive !== false ? 'text-[#15803D]' : 'text-slate-500'
+                        }`}
+                      >
+                        {plan.isActive !== false ? 'Active in Catalog' : 'Paused'}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -1767,23 +1948,23 @@ export function AdminView() {
                       <ArrowDownLeft className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
                     <div>
-                      <h2 className="font-jakarta text-base sm:text-lg font-extrabold text-[#0F172A]">
+                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
                         Deposit Approvals Queue
                       </h2>
-                      <p className="text-xs text-[#334155]">
+                      <p className="text-[13px] text-[#334155]">
                         Manual verification of Easypaisa, JazzCash, and Bank transfer receipts.
                       </p>
                     </div>
                   </div>
 
-                  <div className="relative w-full sm:w-64">
+                  <div className="relative w-full sm:w-72">
                     <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="Search username, gateway, TxID..."
                       value={searchDeposit}
                       onChange={(e) => setSearchDeposit(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
                     />
                   </div>
                 </div>
@@ -1995,19 +2176,19 @@ export function AdminView() {
                         </div>
 
                         <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
-                          {dep.screenshotUrl ? (
+                          {isSafeImageUrl(dep.screenshotUrl) ? (
                             <button
                               onClick={() => {
                                 setSelectedProofTitle('Deposit Payment Receipt');
                                 setSelectedProofImg(dep.screenshotUrl || null);
                               }}
-                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold"
+                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>View Proof</span>
                             </button>
                           ) : (
-                            <span className="text-[11px] text-[#475569] italic">No receipt</span>
+                            <span className="text-xs text-[#475569] italic">No receipt</span>
                           )}
 
                           {dep.status === 'pending' ? (
@@ -2041,16 +2222,16 @@ export function AdminView() {
                   {/* Desktop Table View (>= md) */}
                   <div className="hidden md:block bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs text-[#334155]">
-                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase font-jakarta font-bold text-[11px] border-b border-[#D5E6E4]">
+                      <table className="w-full text-left text-[13.5px] text-[#334155]">
+                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
                           <tr>
-                            <th className="px-4 py-3">Investor</th>
-                            <th className="px-4 py-3">Gateway &amp; TxID</th>
-                            <th className="px-4 py-3">Amount</th>
-                            <th className="px-4 py-3">Screenshot Proof</th>
-                            <th className="px-4 py-3">Status</th>
-                            <th className="px-4 py-3">Created</th>
-                            <th className="px-4 py-3 text-right">Verification</th>
+                            <th className="px-4 py-3.5">Investor</th>
+                            <th className="px-4 py-3.5">Gateway &amp; TxID</th>
+                            <th className="px-4 py-3.5">Amount</th>
+                            <th className="px-4 py-3.5">Screenshot Proof</th>
+                            <th className="px-4 py-3.5">Status</th>
+                            <th className="px-4 py-3.5">Created</th>
+                            <th className="px-4 py-3.5 text-right">Verification</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#EFE8DC]">
@@ -2060,11 +2241,11 @@ export function AdminView() {
                                 <span className="font-bold text-[#0F172A] block">
                                   {dep.username || dep.userId}
                                 </span>
-                                <span className="text-[11px] text-[#475569] font-mono">{dep.id}</span>
+                                <span className="text-xs text-[#475569] font-mono">{dep.id}</span>
                               </td>
                               <td className="px-4 py-3.5">
                                 <span className="font-bold text-[#0F172A] block">{dep.gateway}</span>
-                                <span className="text-[11px] text-[#0A4D4E] font-mono font-semibold">
+                                <span className="text-xs text-[#0A4D4E] font-mono font-semibold">
                                   {dep.transactionId}
                                 </span>
                                 {dep.planId && (
@@ -2074,23 +2255,23 @@ export function AdminView() {
                                   </span>
                                 )}
                               </td>
-                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
+                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-[13.5px]">
                                 Rs {dep.amount.toLocaleString()}
                               </td>
                               <td className="px-4 py-3.5">
-                                {dep.screenshotUrl ? (
+                                {isSafeImageUrl(dep.screenshotUrl) ? (
                                   <button
                                     onClick={() => {
                                       setSelectedProofTitle('Deposit Payment Receipt');
                                       setSelectedProofImg(dep.screenshotUrl || null);
                                     }}
-                                    className="px-2.5 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 font-bold transition"
+                                    className="px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold transition cursor-pointer"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                     <span>Receipt</span>
                                   </button>
                                 ) : (
-                                  <span className="text-[11px] text-[#475569] italic">No receipt</span>
+                                  <span className="text-xs text-[#475569] italic">No receipt</span>
                                 )}
                               </td>
                               <td className="px-4 py-3.5">
@@ -2157,23 +2338,23 @@ export function AdminView() {
                       <ArrowUpRight className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
                     <div>
-                      <h2 className="font-jakarta text-base sm:text-lg font-extrabold text-[#0F172A]">
+                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
                         Withdrawals Approvals Queue
                       </h2>
-                      <p className="text-xs text-[#334155]">
+                      <p className="text-[13px] text-[#334155]">
                         Direct payout transfers to investor Easypaisa, JazzCash, or bank accounts.
                       </p>
                     </div>
                   </div>
 
-                  <div className="relative w-full sm:w-64">
+                  <div className="relative w-full sm:w-72">
                     <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="Search username, account, gateway..."
                       value={searchWithdraw}
                       onChange={(e) => setSearchWithdraw(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
                     />
                   </div>
                 </div>
@@ -2526,17 +2707,17 @@ export function AdminView() {
                   {/* Desktop Table View (>= md) */}
                   <div className="hidden md:block bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs text-[#334155]">
-                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase font-jakarta font-bold text-[11px] border-b border-[#D5E6E4]">
+                      <table className="w-full text-left text-[13.5px] text-[#334155]">
+                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
                           <tr>
-                            <th className="px-4 py-3">Investor</th>
-                            <th className="px-4 py-3">Receiving Account</th>
-                            <th className="px-4 py-3">Gross Amount</th>
-                            <th className="px-4 py-3">Net Payout</th>
-                            <th className="px-4 py-3">Deposit Slip (Admin Only)</th>
-                            <th className="px-4 py-3">Status</th>
-                            <th className="px-4 py-3">Requested</th>
-                            <th className="px-4 py-3 text-right">Approval Action</th>
+                            <th className="px-4 py-3.5">Investor</th>
+                            <th className="px-4 py-3.5">Receiving Account</th>
+                            <th className="px-4 py-3.5">Gross Amount</th>
+                            <th className="px-4 py-3.5">Net Payout</th>
+                            <th className="px-4 py-3.5">Deposit Slip (Admin Only)</th>
+                            <th className="px-4 py-3.5">Status</th>
+                            <th className="px-4 py-3.5">Requested</th>
+                            <th className="px-4 py-3.5 text-right">Approval Action</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#EFE8DC]">
@@ -2552,18 +2733,18 @@ export function AdminView() {
                                   <span className="font-bold text-[#0F172A] block">
                                     {wd.username || wd.userId}
                                   </span>
-                                  <span className="text-[11px] text-[#475569] font-mono">{wd.id}</span>
+                                  <span className="text-xs text-[#475569] font-mono">{wd.id}</span>
                                 </td>
                                 <td className="px-4 py-3.5">
                                   <span className="font-bold text-[#0F172A] block">{wd.accountName}</span>
-                                  <span className="text-[11px] text-[#0A4D4E] font-mono font-semibold">
+                                  <span className="text-xs text-[#0A4D4E] font-mono font-semibold">
                                     {wd.gateway} &bull; {wd.accountNumber}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-rose-600 text-xs">
+                                <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-rose-600 text-[13.5px]">
                                   Rs {wd.amount.toLocaleString()}
                                 </td>
-                                <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs">
+                                <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-[13.5px]">
                                   Rs {wd.amount.toLocaleString()}
                                 </td>
                                 <td className="px-4 py-3.5">
@@ -2675,10 +2856,10 @@ export function AdminView() {
                       <Users className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
                     <div>
-                      <h2 className="font-jakarta text-base sm:text-lg font-extrabold text-[#0F172A]">
+                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
                         Investor Member Registry
                       </h2>
-                      <p className="text-xs text-[#334155]">
+                      <p className="text-[13px] text-[#334155]">
                         View full profiles, manage balances, change passwords, lock withdrawals, and block or unblock accounts.
                       </p>
                     </div>
@@ -2691,7 +2872,7 @@ export function AdminView() {
                       placeholder="Search username, name, or mobile..."
                       value={searchUser}
                       onChange={(e) => setSearchUser(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
                     />
                   </div>
                 </div>
@@ -3029,25 +3210,25 @@ export function AdminView() {
                   {/* Desktop Table View (>= md) */}
                   <div className="hidden md:block bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs text-[#334155]">
-                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase font-jakarta font-bold text-[11px] border-b border-[#D5E6E4]">
+                      <table className="w-full text-left text-[13.5px] text-[#334155]">
+                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
                           <tr>
-                            <th className="px-4 py-3">Member</th>
-                            <th className="px-4 py-3">Contact</th>
-                            <th className="px-4 py-3">Wallet Balance</th>
-                            <th className="px-4 py-3">Referral By</th>
-                            <th className="px-4 py-3">Status</th>
-                            <th className="px-4 py-3 text-right">Account Actions</th>
+                            <th className="px-4 py-3.5">Member</th>
+                            <th className="px-4 py-3.5">Contact</th>
+                            <th className="px-4 py-3.5">Wallet Balance</th>
+                            <th className="px-4 py-3.5">Referral By</th>
+                            <th className="px-4 py-3.5">Status</th>
+                            <th className="px-4 py-3.5 text-right">Account Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#EFE8DC]">
                           {filteredRegistryUsers.map((usr) => (
                             <tr key={usr.id} className="hover:bg-[#FBF9F4] transition">
                               <td className="px-4 py-3.5">
-                                <div className="font-bold text-[#0F172A] text-xs">
+                                <div className="font-bold text-[#0F172A] text-[13.5px]">
                                   @{usr.username}
                                 </div>
-                                <span className="text-[11px] text-[#475569] font-mono">
+                                <span className="text-xs text-[#475569] font-mono">
                                   {usr.firstName || usr.lastName
                                     ? `${usr.firstName} ${usr.lastName}`.trim()
                                     : usr.id}
@@ -3058,15 +3239,15 @@ export function AdminView() {
                                   {usr.mobile || usr.email}
                                 </span>
                                 {usr.email && usr.mobile && (
-                                  <span className="text-[11px] text-[#475569] font-mono">
+                                  <span className="text-xs text-[#475569] font-mono">
                                     {usr.email}
                                   </span>
                                 )}
                               </td>
-                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-xs whitespace-nowrap">
+                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-[13.5px] whitespace-nowrap">
                                 Rs {(usr.balance || 0).toLocaleString()}
                               </td>
-                              <td className="px-4 py-3.5 font-mono font-bold text-xs text-[#0A4D4E]">
+                              <td className="px-4 py-3.5 font-mono font-bold text-[13px] text-[#0A4D4E]">
                                 {usr.referralBy || 'Direct'}
                               </td>
                               <td className="px-4 py-3.5">
@@ -3217,23 +3398,23 @@ export function AdminView() {
                       <History className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
                     <div>
-                      <h2 className="font-jakarta text-base sm:text-lg font-extrabold text-[#0F172A]">
+                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
                         Platform Audit Ledger
                       </h2>
-                      <p className="text-xs text-[#334155]">
+                      <p className="text-[13px] text-[#334155]">
                         Immutable financial logs covering deposits, withdrawals, plan buys, referral commissions &amp; adjustments.
                       </p>
                     </div>
                   </div>
 
-                  <div className="relative w-full sm:w-64">
+                  <div className="relative w-full sm:w-72">
                     <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="Search username, TxID, log..."
                       value={searchTx}
                       onChange={(e) => setSearchTx(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
                     />
                   </div>
                 </div>
@@ -3432,36 +3613,36 @@ export function AdminView() {
                   {/* Desktop Table View (>= md) */}
                   <div className="hidden md:block bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs text-[#334155]">
-                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase font-jakarta font-bold text-[11px] border-b border-[#D5E6E4]">
+                      <table className="w-full text-left text-[13.5px] text-[#334155]">
+                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
                           <tr>
-                            <th className="px-4 py-3">TxID</th>
-                            <th className="px-4 py-3">Account</th>
-                            <th className="px-4 py-3">Type</th>
-                            <th className="px-4 py-3">Description</th>
-                            <th className="px-4 py-3">Amount</th>
-                            <th className="px-4 py-3">Date</th>
+                            <th className="px-4 py-3.5">TxID</th>
+                            <th className="px-4 py-3.5">Account</th>
+                            <th className="px-4 py-3.5">Type</th>
+                            <th className="px-4 py-3.5">Description</th>
+                            <th className="px-4 py-3.5">Amount</th>
+                            <th className="px-4 py-3.5">Date</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#EFE8DC]">
                           {filteredTransactions.slice(0, 200).map((tx) => (
                             <tr key={tx.id} className="hover:bg-[#FBF9F4] transition">
-                              <td className="px-4 py-3 font-mono text-[11px] font-bold text-[#0A4D4E]">
+                              <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#0A4D4E]">
                                 {tx.id}
                               </td>
-                              <td className="px-4 py-3 font-bold text-[#0F172A]">
+                              <td className="px-4 py-3.5 font-bold text-[#0F172A]">
                                 {tx.username || tx.userId}
                               </td>
-                              <td className="px-4 py-3">
+                              <td className="px-4 py-3.5">
                                 <span className="font-mono text-[11px] font-bold uppercase text-[#0A4D4E] bg-[#EAF4F3] px-2 py-0.5 rounded-full border border-[#C8E1DF]">
                                   {tx.type}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-xs text-[#334155]">{tx.description}</td>
-                              <td className="px-4 py-3 font-mono font-bold tabular-nums text-[#15803D]">
+                              <td className="px-4 py-3.5 text-[13px] text-[#334155]">{tx.description}</td>
+                              <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D]">
                                 Rs {(tx.amount || 0).toLocaleString()}
                               </td>
-                              <td className="px-4 py-3 text-[#475569] font-mono text-[11px]">
+                              <td className="px-4 py-3.5 text-[#475569] font-mono text-xs">
                                 {tx.createdAt?.replace('T', ' ').substring(0, 16)}
                               </td>
                             </tr>
@@ -4322,13 +4503,13 @@ export function AdminView() {
             <form onSubmit={handleChangeUserPassword} className="space-y-3.5">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs text-[#334155] font-bold">
-                    New Login Password (min 6 characters)
+                  <label className="text-[13px] text-[#334155] font-bold">
+                    New Login Password (min 8 characters)
                   </label>
                   <button
                     type="button"
                     onClick={handleGenerateUserPassword}
-                    className="text-xs font-bold text-[#0A4D4E] hover:text-[#063839] cursor-pointer"
+                    className="text-[13px] font-bold text-[#0A4D4E] hover:text-[#063839] cursor-pointer"
                   >
                     Generate Strong
                   </button>
@@ -4337,16 +4518,16 @@ export function AdminView() {
                   <input
                     type={showNewUserPwd ? 'text' : 'password'}
                     required
-                    minLength={6}
+                    minLength={8}
                     placeholder="Enter new password"
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
-                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 pr-10 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewUserPwd(!showNewUserPwd)}
-                    className="absolute right-3 top-2.5 text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                    className="absolute right-3 top-3 text-[#475569] hover:text-[#0F172A] cursor-pointer"
                     aria-label="Toggle new password visibility"
                   >
                     {showNewUserPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -4355,17 +4536,17 @@ export function AdminView() {
               </div>
 
               <div>
-                <label className="text-xs text-[#334155] font-bold block mb-1">
+                <label className="text-[13px] text-[#334155] font-bold block mb-1">
                   Confirm New Password
                 </label>
                 <input
                   type={showNewUserPwd ? 'text' : 'password'}
                   required
-                  minLength={6}
+                  minLength={8}
                   placeholder="Re-enter new password"
                   value={confirmPasswordInput}
                   onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
@@ -4465,20 +4646,30 @@ export function AdminView() {
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-3">
+            <h3 className="font-jakarta text-lg font-bold text-[#0F172A] mb-3">
               Edit Plan: {editingPlan.name}
             </h3>
 
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                adminUpdatePlan(editingPlan);
+                if (
+                  !editingPlan.name.trim() ||
+                  editingPlan.price <= 0 ||
+                  editingPlan.dailyEarning <= 0 ||
+                  editingPlan.totalEarning <= 0 ||
+                  editingPlan.durationDays < 1
+                ) {
+                  showToast('Enter valid positive plan title, amounts, and duration.', 'error');
+                  return;
+                }
+                adminUpdatePlan({ ...editingPlan, name: editingPlan.name.trim() });
                 setEditingPlan(null);
               }}
-              className="space-y-3"
+              className="space-y-3.5"
             >
               <div>
-                <label className="text-xs text-[#334155] font-bold block mb-1">
+                <label className="text-[13px] text-[#334155] font-bold block mb-1">
                   Plan Title
                 </label>
                 <input
@@ -4486,83 +4677,97 @@ export function AdminView() {
                   required
                   value={editingPlan.name}
                   onChange={(e) => setEditingPlan({ ...editingPlan, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
                     Price (PKR)
                   </label>
                   <input
                     type="number"
                     required
+                    min={1}
                     value={editingPlan.price}
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, price: Number(e.target.value) })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
                     Daily ROI (PKR)
                   </label>
                   <input
                     type="number"
                     required
+                    min={1}
                     value={editingPlan.dailyEarning}
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, dailyEarning: Number(e.target.value) })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
                     Total Target (PKR)
                   </label>
                   <input
                     type="number"
                     required
+                    min={1}
                     value={editingPlan.totalEarning}
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, totalEarning: Number(e.target.value) })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
                     Duration (Days)
                   </label>
                   <input
                     type="number"
                     required
+                    min={1}
                     value={editingPlan.durationDays}
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, durationDays: Number(e.target.value) })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
               </div>
+
+              <label className="flex items-center gap-2.5 pt-1 text-[13px] font-semibold text-[#334155] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editingPlan.isActive !== false}
+                  onChange={(e) => setEditingPlan({ ...editingPlan, isActive: e.target.checked })}
+                  className="w-4 h-4 accent-[#0A4D4E]"
+                />
+                <span>Show plan in investor catalog</span>
+              </label>
 
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingPlan(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-bold text-[#0A4D4E]"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[13px] font-bold text-[#0A4D4E] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold text-xs shadow-md"
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold text-[13px] shadow-md cursor-pointer"
                 >
                   Save Plan
                 </button>
@@ -4583,32 +4788,41 @@ export function AdminView() {
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-3">
+            <h3 className="font-jakarta text-lg font-bold text-[#0F172A] mb-3">
               Create New Investment Plan
             </h3>
 
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!newPlan.name) return;
+                const cleanTitle = newPlan.name.trim();
+                if (
+                  !cleanTitle ||
+                  newPlan.price <= 0 ||
+                  newPlan.dailyEarning <= 0 ||
+                  newPlan.totalEarning <= 0 ||
+                  newPlan.durationDays < 1
+                ) {
+                  showToast('Enter valid positive plan details.', 'error');
+                  return;
+                }
                 adminAddPlan({
-                  name: newPlan.name,
+                  name: cleanTitle,
                   price: Number(newPlan.price),
                   dailyEarning: Number(newPlan.dailyEarning),
                   totalEarning: Number(newPlan.totalEarning),
                   durationDays: Number(newPlan.durationDays),
-                  features: newPlan.features.split(',').map((s) => s.trim()),
-                  badge: newPlan.badge,
-                  popular: newPlan.popular,
-                  color: newPlan.color,
-                  icon: newPlan.icon,
+                  gradient: newPlan.gradient,
+                  iconType: newPlan.iconType,
+                  colorTag: newPlan.colorTag,
+                  isActive: newPlan.isActive,
                 });
                 setShowAddPlanModal(false);
               }}
-              className="space-y-3"
+              className="space-y-3.5"
             >
               <div>
-                <label className="text-xs text-[#334155] font-bold block mb-1">
+                <label className="text-[13px] text-[#334155] font-bold block mb-1">
                   Plan Title
                 </label>
                 <input
@@ -4617,66 +4831,70 @@ export function AdminView() {
                   placeholder="e.g. VIP Ultra Yield"
                   value={newPlan.name}
                   onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
                     Price (PKR)
                   </label>
                   <input
                     type="number"
                     required
+                    min={1}
                     value={newPlan.price}
                     onChange={(e) => setNewPlan({ ...newPlan, price: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
                     Daily Yield (PKR)
                   </label>
                   <input
                     type="number"
                     required
+                    min={1}
                     value={newPlan.dailyEarning}
                     onChange={(e) =>
                       setNewPlan({ ...newPlan, dailyEarning: Number(e.target.value) })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
                     Total Target (PKR)
                   </label>
                   <input
                     type="number"
                     required
+                    min={1}
                     value={newPlan.totalEarning}
                     onChange={(e) =>
                       setNewPlan({ ...newPlan, totalEarning: Number(e.target.value) })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
                     Duration (Days)
                   </label>
                   <input
                     type="number"
                     required
+                    min={1}
                     value={newPlan.durationDays}
                     onChange={(e) =>
                       setNewPlan({ ...newPlan, durationDays: Number(e.target.value) })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
               </div>
@@ -4685,13 +4903,13 @@ export function AdminView() {
                 <button
                   type="button"
                   onClick={() => setShowAddPlanModal(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-bold text-[#0A4D4E]"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[13px] font-bold text-[#0A4D4E] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-md"
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-[13px] shadow-md cursor-pointer"
                 >
                   Create Plan
                 </button>

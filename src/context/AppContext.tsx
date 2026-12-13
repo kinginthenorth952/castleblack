@@ -56,6 +56,16 @@ import {
   isFirestoreQuotaExceeded,
   isQuotaExceededError,
 } from '../firebase';
+import { isSafeImageUrl } from '../utils/imageUpload';
+import {
+  hashUserPassword,
+  isHashedPassword,
+  isSafeHttpUrl,
+  isValidUsername,
+  sanitizeMemberForClient,
+  sanitizeUserForStorage,
+  verifyUserPassword,
+} from '../utils/security';
 
 // Helper to sanitize any legacy site titles or branding to System Invest
 export function sanitizeSettings(settings: any): SystemSettings {
@@ -142,6 +152,8 @@ interface AppContextType {
   selectedPlanForDeposit: InvestmentPlan | null;
   setSelectedPlanForDeposit: (plan: InvestmentPlan | null) => void;
   isAdminAuthenticated: boolean;
+  adminNeedsSetup: boolean;
+  isAdminAuthLoading: boolean;
   currentAdminUser: AdminMember | null;
   isDbConnected: boolean;
   isQuotaExceeded: boolean;
@@ -168,7 +180,8 @@ interface AppContextType {
   linkUserReferral: (uplinerUsername: string) => Promise<boolean>;
 
   // Admin Actions
-  adminLogin: (usernameOrKey: string, password?: string) => boolean;
+  adminLogin: (usernameOrKey: string, password?: string) => Promise<boolean>;
+  adminSetupFirstRun: (data: { name: string; username: string; email: string; password: string }) => Promise<boolean>;
   adminLogout: () => void;
   adminLoginAsUser: (userId: string) => boolean;
   adminSetUserReferral: (userId: string, newReferralBy: string) => Promise<boolean>;
@@ -191,14 +204,18 @@ interface AppContextType {
   currencyAccounts: CurrencyAccount[];
   packageCategories: PackageCategory[];
   taskRewards: TaskReward[];
+  weeklySalaryTiers: WeeklySalaryTier[];
+  salaryClaims: SalaryClaim[];
   platformExpenses: PlatformExpense[];
   withdrawSlabs: WithdrawSlab[];
+  spinnerConfig: SpinnerGameConfig;
+  coinFlipConfig: CoinFlipConfig;
   weakPasswords: WeakPasswordUser[];
   blockedDevices: BlockedDevice[];
 
-  adminAddMember: (member: Omit<AdminMember, 'id'>) => void;
-  adminRemoveMember: (id: string) => void;
-  adminToggleMemberStatus: (id: string) => void;
+  adminAddMember: (member: Omit<AdminMember, 'id'>) => Promise<boolean>;
+  adminRemoveMember: (id: string) => Promise<boolean>;
+  adminToggleMemberStatus: (id: string) => Promise<boolean>;
 
   adminAddCurrencyAccount: (acc: Omit<CurrencyAccount, 'id'>) => void;
   adminUpdateCurrencyAccount: (acc: CurrencyAccount) => void;
@@ -212,10 +229,15 @@ interface AppContextType {
   adminToggleTaskReward: (id: string) => void;
   adminDeleteTaskReward: (id: string) => void;
 
+  adminApproveSalaryClaim: (claimId: string) => void;
+  adminRejectSalaryClaim: (claimId: string, reason?: string) => void;
+
   adminAddExpense: (expense: Omit<PlatformExpense, 'id'>) => void;
   adminDeleteExpense: (id: string) => void;
 
   adminUpdateWithdrawSlab: (slab: WithdrawSlab) => void;
+  adminUpdateSpinnerConfig: (config: Partial<SpinnerGameConfig>) => void;
+  adminUpdateCoinFlipConfig: (config: Partial<CoinFlipConfig>) => void;
 
   adminFlagWeakPassword: (userId: string, isFlagged: boolean) => void;
   adminForceResetPassword: (userId: string) => void;
@@ -238,7 +260,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.id) {
-          return parsed;
+          return sanitizeUserForStorage(parsed as User);
         }
       } catch { /* ignore */ }
     }
@@ -280,7 +302,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [users, setUsers] = useState<User[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_users`);
     if (saved) {
-      try { return JSON.parse(saved); } catch { /* ignore */ }
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((u) => sanitizeUserForStorage(u as User));
+        }
+      } catch { /* ignore */ }
     }
     return [];
   });
@@ -336,20 +363,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [selectedPlanForDeposit, setSelectedPlanForDeposit] = useState<InvestmentPlan | null>(null);
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_auth`) === 'true';
-  });
-  const [currentAdminUser, setCurrentAdminUser] = useState<AdminMember | null>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_current_admin`);
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch { /* ignore */ }
-    }
-    return localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_auth`) === 'true'
-      ? INITIAL_ADMIN_MEMBERS[0]
-      : null;
-  });
+  // Admin auth token & session live strictly in React/JS memory (never trusted from localStorage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
+  const [adminNeedsSetup, setAdminNeedsSetup] = useState<boolean>(false);
+  const [isAdminAuthLoading, setIsAdminAuthLoading] = useState<boolean>(true);
+  const [currentAdminUser, setCurrentAdminUser] = useState<AdminMember | null>(null);
+  const adminTokenRef = useRef<string | null>(null);
+  const isAdminAuthRef = useRef<boolean>(false);
+  const userPasswordCacheRef = useRef<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    adminTokenRef.current = adminToken;
+    isAdminAuthRef.current = isAdminAuthenticated;
+  }, [adminToken, isAdminAuthenticated]);
 
   // Global Theme State: Unified National Gold Warm Luxury Theme
   const [theme] = useState<ThemeMode>('gold');
@@ -372,42 +399,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
-  // Admin Feature Modules State
-  const [adminMembers, setAdminMembers] = useState<AdminMember[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_members`);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved) as AdminMember[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((m) =>
-            m.id === 'adm-1'
-              ? {
-                  ...INITIAL_ADMIN_MEMBERS[0],
-                  ...m,
-                  name: m.name
-                    .replace(/Hilal\s*Rozgar/gi, 'System Invest')
-                    .replace(/Systems?\s*Hub\s*Pay/gi, 'System Invest'),
-                  email: m.email
-                    .replace(/hilalrozgar/gi, 'systeminvest')
-                    .replace(/systemshubpay/gi, 'systeminvest'),
-                  username: m.username || 'admin',
-                  password: m.password || 'Admin@1234',
-                }
-              : {
-                  ...m,
-                  name: m.name
-                    .replace(/Hilal\s*Rozgar/gi, 'System Invest')
-                    .replace(/Systems?\s*Hub\s*Pay/gi, 'System Invest'),
-                  email: m.email
-                    .replace(/hilalrozgar/gi, 'systeminvest')
-                    .replace(/systemshubpay/gi, 'systeminvest'),
-                }
-          );
-        }
-      } catch { /* ignore */ }
-    }
-    return INITIAL_ADMIN_MEMBERS;
-  });
+  // Admin Feature Modules State (loaded from server API upon verified admin session)
+  const [adminMembers, setAdminMembers] = useState<AdminMember[]>(INITIAL_ADMIN_MEMBERS);
+
+  // Purge any legacy client-stored admin flags/credentials & query server setup status
+  useEffect(() => {
+    localStorage.removeItem(`${LOCAL_STORAGE_KEY}_admin_auth`);
+    localStorage.removeItem(`${LOCAL_STORAGE_KEY}_current_admin`);
+    localStorage.removeItem(`${LOCAL_STORAGE_KEY}_admin_members`);
+
+    let active = true;
+    fetch('/api/admin/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setAdminNeedsSetup(Boolean(data.needsSetup));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsAdminAuthLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [currencyAccounts, setCurrencyAccounts] = useState<CurrencyAccount[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_currency_accounts`);
@@ -521,27 +537,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastInfo[]>([]);
 
-  // Local Storage Mirroring for instant offline capability
+  // Local Storage Mirroring (strictly stripping passwords and excluding admin session secrets)
   useEffect(() => {
     if (currentUser) {
-      localStorage.setItem(`${LOCAL_STORAGE_KEY}_user`, JSON.stringify(currentUser));
+      localStorage.setItem(`${LOCAL_STORAGE_KEY}_user`, JSON.stringify(sanitizeUserForStorage(currentUser)));
     } else {
       localStorage.removeItem(`${LOCAL_STORAGE_KEY}_user`);
     }
-    localStorage.setItem(`${LOCAL_STORAGE_KEY}_users`, JSON.stringify(users));
+    localStorage.setItem(
+      `${LOCAL_STORAGE_KEY}_users`,
+      JSON.stringify(users.map((u) => sanitizeUserForStorage(u)))
+    );
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_plans`, JSON.stringify(plans));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_user_plans`, JSON.stringify(userPlans));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_deposits`, JSON.stringify(deposits));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_withdrawals`, JSON.stringify(withdrawals));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_transactions`, JSON.stringify(transactions));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_settings`, JSON.stringify(settings));
-    localStorage.setItem(`${LOCAL_STORAGE_KEY}_admin_auth`, String(isAdminAuthenticated));
-    if (currentAdminUser) {
-      localStorage.setItem(`${LOCAL_STORAGE_KEY}_current_admin`, JSON.stringify(currentAdminUser));
-    } else {
-      localStorage.removeItem(`${LOCAL_STORAGE_KEY}_current_admin`);
-    }
-    localStorage.setItem(`${LOCAL_STORAGE_KEY}_admin_members`, JSON.stringify(adminMembers));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_currency_accounts`, JSON.stringify(currencyAccounts));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_package_categories`, JSON.stringify(packageCategories));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_task_rewards`, JSON.stringify(taskRewards));
@@ -562,9 +574,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     withdrawals, 
     transactions, 
     settings, 
-    isAdminAuthenticated,
-    currentAdminUser,
-    adminMembers,
     currencyAccounts,
     packageCategories,
     taskRewards,
@@ -674,11 +683,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       if (refRes.status === 'fulfilled') {
-        const refs = refRes.value.docs.map((d) => d.data() as User);
+        const refs = refRes.value.docs.map((d) => sanitizeUserForStorage(d.data() as User));
         setUsers((prev) => {
           const merged = new Map<string, User>();
-          prev.forEach((u) => merged.set(u.id, u));
-          merged.set(user.id, user);
+          prev.forEach((u) => merged.set(u.id, sanitizeUserForStorage(u)));
+          merged.set(user.id, sanitizeUserForStorage(user));
           refs.forEach((r) => merged.set(r.id, r));
           return Array.from(merged.values());
         });
@@ -691,6 +700,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const loadAdminScopedData = useCallback(async () => {
+    if (!isAdminAuthRef.current || !adminTokenRef.current) return;
     if (isFirestoreQuotaExceeded()) {
       setIsQuotaExceeded(true);
       return;
@@ -716,7 +726,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (usersRes.status === 'fulfilled') {
         setIsDbConnected(true);
-        setUsers(usersRes.value.docs.map((d) => d.data() as User));
+        setUsers(
+          usersRes.value.docs.map((d) => {
+            const rawUser = d.data() as User;
+            if (rawUser.password) {
+              userPasswordCacheRef.current.set(rawUser.id, rawUser.password);
+            }
+            return sanitizeUserForStorage(rawUser);
+          })
+        );
       } else {
         checkErr(usersRes, OperationType.LIST, 'users');
       }
@@ -800,7 +818,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (docSnap) => {
         setIsDbConnected(true);
         if (docSnap.exists()) {
-          const updated = docSnap.data() as User;
+          const updated = sanitizeUserForStorage(docSnap.data() as User);
           setCurrentUser(updated);
           setUsers((prev) => {
             const exists = prev.some((u) => u.id === updated.id);
@@ -1026,14 +1044,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     planId?: string
   ): Promise<boolean> => {
     if (!currentUser) return false;
+    if (currentUser.status === 'blocked') {
+      showToast('Account is suspended. Deposits are disabled.', 'error');
+      return false;
+    }
+    if (settings.enableDeposits === false) {
+      showToast('Deposits are temporarily paused for maintenance.', 'error');
+      return false;
+    }
+
+    const cleanGateway = gateway.trim().slice(0, 64);
+    const cleanTrxId = transactionId.trim().slice(0, 128);
+    const minDep = Math.max(100, Number(settings.minDeposit) || 100);
+    const maxDep = Math.max(minDep, Number(settings.maxDeposit) || 5000000);
+
+    if (!cleanGateway || !cleanTrxId) {
+      showToast('Gateway and transaction ID are required.', 'error');
+      return false;
+    }
+    if (!Number.isFinite(amount) || amount < minDep || amount > maxDep) {
+      showToast(`Deposit amount must be between Rs${minDep.toLocaleString()} and Rs${maxDep.toLocaleString()}.`, 'error');
+      return false;
+    }
+    if (screenshotUrl && !isSafeImageUrl(screenshotUrl)) {
+      showToast('Invalid deposit receipt image format.', 'error');
+      return false;
+    }
+
+    const cleanAmount = Math.round(amount * 100) / 100;
 
     const newDeposit: DepositRecord = {
       id: `dep-${Date.now()}`,
       userId: currentUser.id,
       username: currentUser.username,
-      gateway,
-      amount,
-      transactionId,
+      gateway: cleanGateway,
+      amount: cleanAmount,
+      transactionId: cleanTrxId,
       screenshotUrl,
       status: 'pending',
       planId,
@@ -1042,7 +1088,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setDeposits((prev) => [newDeposit, ...prev]);
 
-    const updatedPending = (currentUser.pendingDeposit || 0) + amount;
+    const updatedPending = (currentUser.pendingDeposit || 0) + cleanAmount;
     setCurrentUser((prev) => {
       if (!prev) return null;
       return { ...prev, pendingDeposit: updatedPending };
@@ -1057,8 +1103,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       userId: currentUser.id,
       username: currentUser.username,
       type: 'deposit',
-      amount,
-      description: `Manual Deposit (${gateway}) - TID: ${transactionId}`,
+      amount: cleanAmount,
+      description: `Manual Deposit (${cleanGateway}) - TID: ${cleanTrxId}`.slice(0, 256),
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
@@ -1088,19 +1134,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     screenshotUrl?: string
   ): Promise<boolean> => {
     if (!currentUser) return false;
+    if (currentUser.status === 'blocked') {
+      showToast('Account is suspended. Withdrawals are disabled.', 'error');
+      return false;
+    }
+    if (settings.enableWithdrawals === false) {
+      showToast('Withdrawals are temporarily paused for maintenance.', 'error');
+      return false;
+    }
 
     if (currentUser.withdrawLocked) {
       showToast('Withdrawals are locked on your account. Please contact administration.', 'error');
       return false;
     }
 
-    if (currentUser.balance < amount) {
+    const minWd = Math.max(100, Number(settings.minWithdraw) || 200);
+    const maxWd = Math.max(minWd, Number(settings.maxWithdraw) || 500000);
+    const cleanAmount = Math.round(amount * 100) / 100;
+
+    if (!Number.isFinite(amount) || cleanAmount < minWd || cleanAmount > maxWd) {
+      showToast(`Withdrawal amount must be between Rs${minWd.toLocaleString()} and Rs${maxWd.toLocaleString()}.`, 'error');
+      return false;
+    }
+
+    if (currentUser.balance < cleanAmount) {
       showToast('Insufficient balance for withdrawal.', 'error');
       return false;
     }
 
-    if (amount < (settings.minWithdraw || 200)) {
-      showToast(`Minimum withdrawal is Rs${settings.minWithdraw || 200}.`, 'error');
+    const cleanGateway = gateway.trim().slice(0, 64);
+    const cleanAccNum = accountNumber.trim().slice(0, 64);
+    const cleanAccName = accountName.trim().slice(0, 64);
+    if (!cleanGateway || !cleanAccNum || !cleanAccName) {
+      showToast('Please enter valid payout gateway and account details.', 'error');
+      return false;
+    }
+    if (screenshotUrl && !isSafeImageUrl(screenshotUrl)) {
+      showToast('Invalid verification attachment image.', 'error');
       return false;
     }
 
@@ -1108,17 +1178,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `wd-${Date.now()}`,
       userId: currentUser.id,
       username: currentUser.username,
-      gateway,
-      amount,
-      accountNumber,
-      accountName,
+      gateway: cleanGateway,
+      amount: cleanAmount,
+      accountNumber: cleanAccNum,
+      accountName: cleanAccName,
       ...(screenshotUrl ? { screenshotUrl } : {}),
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
 
-    const nextBalance = currentUser.balance - amount;
-    const nextPendingWithdraw = (currentUser.pendingWithdraw || 0) + amount;
+    const nextBalance = Math.round((currentUser.balance - cleanAmount) * 100) / 100;
+    const nextPendingWithdraw = Math.round(((currentUser.pendingWithdraw || 0) + cleanAmount) * 100) / 100;
 
     setWithdrawals((prev) => [newWithdraw, ...prev]);
 
@@ -1148,8 +1218,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       userId: currentUser.id,
       username: currentUser.username,
       type: 'withdraw',
-      amount,
-      description: `Withdraw Request to ${accountName} (${accountNumber})`,
+      amount: cleanAmount,
+      description: `Withdraw Request to ${cleanAccName} (${cleanAccNum})`.slice(0, 256),
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
@@ -1174,23 +1244,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Buy Plan with Available Balance
   const buyPlanWithBalance = async (planId: string): Promise<boolean> => {
     if (!currentUser) return false;
+    if (currentUser.status === 'blocked') {
+      showToast('Account is suspended. Plan purchases are disabled.', 'error');
+      return false;
+    }
     const plan = plans.find((p) => p.id === planId);
-    if (!plan) return false;
+    if (!plan || !plan.isActive || !Number.isFinite(plan.price) || plan.price < 0) {
+      showToast('Selected investment plan is unavailable.', 'error');
+      return false;
+    }
 
     if (currentUser.balance < plan.price) {
       showToast('Insufficient balance. Please deposit funds first.', 'error');
       return false;
     }
 
-    const nextBalance = currentUser.balance - plan.price;
+    const nextBalance = Math.round((currentUser.balance - plan.price) * 100) / 100;
+    const nextInvested = Math.round(((currentUser.totalInvested || 0) + plan.price) * 100) / 100;
 
     setCurrentUser((prev) => {
       if (!prev) return null;
-      return { ...prev, balance: nextBalance };
+      return { ...prev, balance: nextBalance, totalInvested: nextInvested };
     });
 
     setUsers((prev) =>
-      prev.map((u) => (u.id === currentUser.id ? { ...u, balance: nextBalance } : u))
+      prev.map((u) =>
+        u.id === currentUser.id ? { ...u, balance: nextBalance, totalInvested: nextInvested } : u
+      )
     );
 
     const newActivePlan: UserActivePlan = {
@@ -1216,7 +1296,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       username: currentUser.username,
       type: 'plan_buy',
       amount: plan.price,
-      description: `Purchased ${plan.name}`,
+      description: `Purchased ${plan.name}`.slice(0, 256),
       status: 'completed',
       createdAt: new Date().toISOString(),
     };
@@ -1231,30 +1311,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     updateDoc(doc(db, 'users', currentUser.id), {
       balance: nextBalance,
+      totalInvested: nextInvested,
     }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `users/${currentUser.id}`));
 
     showToast(`Successfully subscribed to ${plan.name}!`, 'success');
     return true;
   };
 
-  // User Login with targeted Firestore lookup + local cache fallback
+  // User Login with targeted Firestore lookup + PBKDF2 password verification & transparent upgrade
   const userLogin = async (usernameOrNumber: string, password?: string): Promise<boolean> => {
     const raw = usernameOrNumber.trim();
     const clean = raw.toLowerCase();
     const cleanCompact = clean.replace(/\s+/g, '');
+    const cleanPassword = (password || '').trim();
+
     if (!clean) {
       showToast('Please enter your username.', 'error');
       return false;
     }
+    if (!cleanPassword) {
+      showToast('Please enter your password.', 'error');
+      return false;
+    }
 
-    let found = users.find(
-      (u) =>
-        u.username.toLowerCase() === clean ||
-        (u.mobile && u.mobile.replace(/\s+/g, '').toLowerCase() === cleanCompact) ||
-        (u.email && u.email.toLowerCase() === clean)
-    );
+    let found: User | undefined;
 
-    if (!found && !isFirestoreQuotaExceeded()) {
+    if (!isFirestoreQuotaExceeded()) {
       try {
         const byUsername = await getDocs(
           query(collection(db, 'users'), where('username', '==', clean), limit(1))
@@ -1284,20 +1366,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
+    if (!found) {
+      found = users.find(
+        (u) =>
+          u.username.toLowerCase() === clean ||
+          (u.mobile && u.mobile.replace(/\s+/g, '').toLowerCase() === cleanCompact) ||
+          (u.email && u.email.toLowerCase() === clean)
+      );
+    }
+
     if (found) {
       if (found.status === 'blocked') {
         showToast('Account is suspended. Please contact admin.', 'error');
         return false;
       }
-      if (found.password && password && found.password !== password) {
+
+      const storedHash = found.password || userPasswordCacheRef.current.get(found.id);
+      if (!storedHash) {
+        showToast(
+          isFirestoreQuotaExceeded()
+            ? 'Daily database read limit reached. Please retry after quota reset.'
+            : 'Unable to verify account credentials. Please retry.',
+          'error'
+        );
+        return false;
+      }
+
+      const isValidPwd = await verifyUserPassword(cleanPassword, storedHash);
+      if (!isValidPwd) {
         showToast('Incorrect password. Please try again.', 'error');
         return false;
       }
+
+      // Transparently upgrade legacy plaintext password to salted PBKDF2 hash
+      if (!isHashedPassword(storedHash)) {
+        try {
+          const upgradedHash = await hashUserPassword(cleanPassword);
+          userPasswordCacheRef.current.set(found.id, upgradedHash);
+          updateDoc(doc(db, 'users', found.id), { password: upgradedHash }).catch((e) =>
+            handleFirestoreError(e, OperationType.UPDATE, `users/${found.id}`)
+          );
+        } catch { /* ignore hash migration errors */ }
+      } else {
+        userPasswordCacheRef.current.set(found.id, storedHash);
+      }
+
+      const safeUser = sanitizeUserForStorage(found);
       setUsers((prev) =>
-        prev.some((u) => u.id === found!.id) ? prev : [found!, ...prev]
+        prev.some((u) => u.id === safeUser.id)
+          ? prev.map((u) => (u.id === safeUser.id ? safeUser : u))
+          : [safeUser, ...prev]
       );
-      setCurrentUser(found);
-      showToast(`Welcome back, ${found.username}!`, 'success');
+      setCurrentUser(safeUser);
+      showToast(`Welcome back, ${safeUser.username}!`, 'success');
       return true;
     } else if (isFirestoreQuotaExceeded()) {
       showToast('Daily database read limit reached. Please try again after quota reset or upgrade.', 'error');
@@ -1308,15 +1429,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Fresh User Registration (Targeted uniqueness & upliner check, stored in Firestore)
+  // Fresh User Registration (Targeted uniqueness, strong validation & PBKDF2 password hashing)
   const userRegister = async (data: Partial<User>): Promise<boolean> => {
-    const cleanUsername = (data.username || '').toLowerCase().trim();
+    const cleanUsername = (data.username || '').toLowerCase().trim().replace(/\s+/g, '');
     const cleanEmail = (data.email || '').toLowerCase().trim();
     const cleanMobile = (data.mobile || '').trim();
     const cleanMobileCompact = cleanMobile.replace(/\s+/g, '');
+    const cleanPassword = (data.password || '').trim();
 
-    if (!cleanUsername || !cleanMobile) {
-      showToast('Username and mobile number are required.', 'error');
+    if (!isValidUsername(cleanUsername)) {
+      showToast('Username must be 3-32 characters (letters, numbers, dots, underscores, or hyphens).', 'error');
+      return false;
+    }
+    if (!cleanMobile || cleanMobile.replace(/\D/g, '').length < 10 || cleanMobile.length > 20) {
+      showToast('Please enter a valid mobile number (at least 10 digits).', 'error');
+      return false;
+    }
+    if (cleanPassword.length < 6 || cleanPassword.length > 128) {
+      showToast('Password must be between 6 and 128 characters.', 'error');
       return false;
     }
 
@@ -1382,19 +1512,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uplinerUser && uplinerUser.username.toLowerCase() !== cleanUsername) {
         resolvedReferralBy = uplinerUser.username;
       } else if (rawRef.toLowerCase() !== cleanUsername) {
-        resolvedReferralBy = rawRef;
+        resolvedReferralBy = rawRef.slice(0, 64);
       }
     }
 
-    const newUser: User = {
+    let hashedPassword: string;
+    try {
+      hashedPassword = await hashUserPassword(cleanPassword);
+    } catch {
+      showToast('Unable to initialize secure registration. Please retry.', 'error');
+      return false;
+    }
+
+    const newUserForCloud: User = {
       id: `usr-${Date.now()}`,
-      firstName: data.firstName || cleanUsername,
-      lastName: data.lastName || '',
+      firstName: (data.firstName || cleanUsername).slice(0, 64),
+      lastName: (data.lastName || '').slice(0, 64),
       username: cleanUsername,
-      email: cleanEmail,
-      password: data.password || '',
+      email: cleanEmail.slice(0, 128),
+      password: hashedPassword,
       mobile: cleanMobile,
-      country: data.country || 'Pakistan',
+      country: (data.country || 'Pakistan').slice(0, 64),
       referralBy: resolvedReferralBy,
       balance: 0,
       pendingDeposit: 0,
@@ -1409,21 +1547,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString(),
     };
 
-    setUsers((prev) => [...prev, newUser]);
-    setCurrentUser(newUser);
+    userPasswordCacheRef.current.set(newUserForCloud.id, hashedPassword);
+    const safeNewUser = sanitizeUserForStorage(newUserForCloud);
 
-    // Save directly to Firestore collection 'users'
-    setDoc(doc(db, 'users', newUser.id), newUser).catch((e) =>
-      handleFirestoreError(e, OperationType.WRITE, `users/${newUser.id}`)
+    setUsers((prev) => [...prev, safeNewUser]);
+    setCurrentUser(safeNewUser);
+
+    // Save directly to Firestore collection 'users' (with salted PBKDF2 hash)
+    setDoc(doc(db, 'users', newUserForCloud.id), newUserForCloud).catch((e) =>
+      handleFirestoreError(e, OperationType.WRITE, `users/${newUserForCloud.id}`)
     );
 
     // If registered via a verified upliner, increment their teamCount & record transaction
     if (uplinerUser) {
       const newTeamCount = (uplinerUser.teamCount || 0) + 1;
-      const updatedUpliner: User = {
+      const updatedUpliner = sanitizeUserForStorage({
         ...uplinerUser,
         teamCount: newTeamCount,
-      };
+      });
 
       setUsers((prev) => prev.map((u) => (u.id === uplinerUser!.id ? updatedUpliner : u)));
 
@@ -1437,7 +1578,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         username: uplinerUser.username,
         type: 'referral_bonus',
         amount: 0,
-        description: `New partner @${newUser.username} joined via your referral invitation link!`,
+        description: `New partner @${safeNewUser.username} joined via your referral invitation link!`.slice(0, 256),
         status: 'completed',
         createdAt: new Date().toISOString(),
       };
@@ -1447,7 +1588,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
 
-    showToast(`Account created successfully! Welcome, ${newUser.username}.`, 'success');
+    showToast(`Account created successfully! Welcome, ${safeNewUser.username}.`, 'success');
     return true;
   };
 
@@ -1537,8 +1678,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
+  const ensureAdminSession = (): boolean => {
+    if (!isAdminAuthRef.current || !adminTokenRef.current) {
+      showToast('Administrator authentication is required for this action.', 'error');
+      return false;
+    }
+    return true;
+  };
+
   // Admin action: Set or modify any user's referral sponsor
   const adminSetUserReferral = async (userId: string, newReferralBy: string): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
     const target = users.find((u) => u.id === userId);
     if (!target) {
       showToast('User not found.', 'error');
@@ -1602,53 +1752,99 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Logged out of user account.', 'info');
   };
 
-  // Secure Admin Authentication
-  const adminLogin = (credentialOrUser: string, password?: string): boolean => {
-    const cred = credentialOrUser.trim();
-    const credLower = cred.toLowerCase();
-    const pwd = password ? password.trim() : '';
-
-    const matchedMember = adminMembers.find((m) => {
-      const matchesUsername = m.username && m.username.toLowerCase() === credLower;
-      const matchesEmail = m.email && m.email.toLowerCase() === credLower;
-      const effectivePwd = m.password || (m.id === 'adm-1' ? 'Admin@1234' : '');
-      return (matchesUsername || matchesEmail) && effectivePwd === pwd;
-    });
-
-    if (matchedMember) {
-      if (matchedMember.status === 'suspended') {
-        showToast('This admin account has been suspended.', 'error');
+  // Server-Verified First-Time Super Admin Bootstrap
+  const adminSetupFirstRun = async (data: {
+    name: string;
+    username: string;
+    email: string;
+    password: string;
+  }): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/admin/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.token || !json.admin) {
+        showToast(json.error || 'Failed to complete administrator setup.', 'error');
         return false;
       }
+      adminTokenRef.current = json.token;
+      isAdminAuthRef.current = true;
+      setAdminToken(json.token);
       setIsAdminAuthenticated(true);
-      setCurrentAdminUser({ ...matchedMember, lastActive: 'Active Now' });
-      setAdminMembers((prev) =>
-        prev.map((m) => (m.id === matchedMember.id ? { ...m, lastActive: 'Active Now' } : m))
-      );
-      showToast(`Welcome back, ${matchedMember.name}.`, 'success');
+      setAdminNeedsSetup(false);
+      setCurrentAdminUser(sanitizeMemberForClient(json.admin));
+      if (Array.isArray(json.members)) {
+        setAdminMembers(json.members.map(sanitizeMemberForClient));
+      }
+      showToast(`Super Admin @${json.admin.username} configured and signed in.`, 'success');
       return true;
+    } catch {
+      showToast('Unable to reach authentication server.', 'error');
+      return false;
+    }
+  };
+
+  // Server-Verified Admin Authentication (No hardcoded client credentials)
+  const adminLogin = async (credentialOrUser: string, password?: string): Promise<boolean> => {
+    const credential = credentialOrUser.trim();
+    const pwd = password ? password.trim() : '';
+
+    if (!credential || !pwd) {
+      showToast('Please enter admin username and password.', 'error');
+      return false;
     }
 
-    if (cred === 'sikk123@abc@123' && pwd === 'passsikk123@abc@123') {
-      const rootAdmin = adminMembers[0] || INITIAL_ADMIN_MEMBERS[0];
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential, password: pwd }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.token || !json.admin) {
+        showToast(json.error || 'Invalid admin username or password. Access denied.', 'error');
+        return false;
+      }
+      adminTokenRef.current = json.token;
+      isAdminAuthRef.current = true;
+      setAdminToken(json.token);
       setIsAdminAuthenticated(true);
-      setCurrentAdminUser(rootAdmin);
-      showToast('Admin session granted. Welcome to Control Center.', 'success');
+      setAdminNeedsSetup(false);
+      setCurrentAdminUser(sanitizeMemberForClient(json.admin));
+      if (Array.isArray(json.members)) {
+        setAdminMembers(json.members.map(sanitizeMemberForClient));
+      }
+      showToast(`Welcome back, ${json.admin.name}.`, 'success');
       return true;
+    } catch {
+      showToast('Unable to verify credentials with authentication server.', 'error');
+      return false;
     }
-
-    showToast('Invalid admin username or password. Access denied.', 'error');
-    return false;
   };
 
   const adminLogout = () => {
+    const token = adminTokenRef.current;
+    adminTokenRef.current = null;
+    isAdminAuthRef.current = false;
+    setAdminToken(null);
     setIsAdminAuthenticated(false);
     setCurrentAdminUser(null);
+    setAdminMembers([]);
+    if (token) {
+      fetch('/api/admin/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
     showToast('Admin logged out.', 'info');
   };
 
   // Admin Impersonation: Login directly as any user
   const adminLoginAsUser = (userId: string): boolean => {
+    if (!ensureAdminSession()) return false;
     const target = users.find(
       (u) =>
         u.id === userId ||
@@ -1659,7 +1855,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Target user account not found.', 'error');
       return false;
     }
-    setCurrentUser(target);
+    setCurrentUser(sanitizeUserForStorage(target));
     setCurrentView('dashboard');
     showToast(`Logged in as investor: ${target.username}. (Admin session active)`, 'success');
     return true;
@@ -1667,6 +1863,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Approve Deposit
   const adminApproveDeposit = (depositId: string) => {
+    if (!ensureAdminSession()) return;
     const dep = deposits.find((d) => d.id === depositId);
     if (!dep || dep.status !== 'pending') return;
 
@@ -1857,6 +2054,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Reject Deposit
   const adminRejectDeposit = (depositId: string, reason = 'Invalid payment proof') => {
+    if (!ensureAdminSession()) return;
     const dep = deposits.find((d) => d.id === depositId);
     if (!dep || dep.status !== 'pending') return;
 
@@ -1890,7 +2088,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       reviewedAt: new Date().toISOString(),
     }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `deposits/${depositId}`));
 
-    const rejectedDesc = `Deposit Rejected: ${reason}`;
+    const rejectedDesc = `Deposit Rejected: ${reason}`.slice(0, 256);
     setTransactions((prev) =>
       prev.map((t) =>
         t.description.includes(dep.transactionId)
@@ -1912,6 +2110,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Approve Withdraw
   const adminApproveWithdraw = (withdrawId: string) => {
+    if (!ensureAdminSession()) return;
     const wd = withdrawals.find((w) => w.id === withdrawId);
     if (!wd || wd.status !== 'pending') return;
 
@@ -1951,7 +2150,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       reviewedAt: new Date().toISOString(),
     }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `withdrawals/${withdrawId}`));
 
-    const approvedWdDesc = `Withdrawal Paid to ${wd.accountName} (${wd.accountNumber})`;
+    const approvedWdDesc = `Withdrawal Paid to ${wd.accountName} (${wd.accountNumber})`.slice(0, 256);
     setTransactions((prev) =>
       prev.map((t) =>
         t.userId === wd.userId && t.type === 'withdraw' && t.status === 'pending'
@@ -1975,6 +2174,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Reject Withdraw (Refunds to user)
   const adminRejectWithdraw = (withdrawId: string, reason = 'Incorrect account details') => {
+    if (!ensureAdminSession()) return;
     const wd = withdrawals.find((w) => w.id === withdrawId);
     if (!wd || wd.status !== 'pending') return;
 
@@ -2015,7 +2215,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       reviewedAt: new Date().toISOString(),
     }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `withdrawals/${withdrawId}`));
 
-    const rejectedWdDesc = `Withdrawal Rejected & Refunded: ${reason}`;
+    const rejectedWdDesc = `Withdrawal Rejected & Refunded: ${reason}`.slice(0, 256);
     setTransactions((prev) =>
       prev.map((t) =>
         t.userId === wd.userId && t.type === 'withdraw' && t.status === 'pending'
@@ -2039,10 +2239,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Update User Balance (Credit/Debit)
   const adminUpdateUserBalance = (userId: string, delta: number, note: string) => {
+    if (!ensureAdminSession()) return;
+    if (!Number.isFinite(delta)) return;
     const targetUser = users.find((u) => u.id === userId);
     if (!targetUser) return;
 
-    const nextBal = Math.max(0, (targetUser.balance || 0) + delta);
+    const nextBal = Math.max(0, Math.round(((targetUser.balance || 0) + delta) * 100) / 100);
 
     setUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, balance: nextBal } : u))
@@ -2058,7 +2260,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       username: targetUser.username,
       type: 'admin_adjustment',
       amount: Math.abs(delta),
-      description: `Admin balance adjustment (${delta >= 0 ? '+' : '-'}Rs${Math.abs(delta).toLocaleString()}): ${note}`,
+      description: `Admin balance adjustment (${delta >= 0 ? '+' : '-'}Rs${Math.abs(delta).toLocaleString()}): ${note}`.slice(0, 256),
       status: 'completed',
       createdAt: new Date().toISOString(),
     };
@@ -2077,6 +2279,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Set Exact User Balance
   const adminSetUserBalance = (userId: string, exactBalance: number, note: string) => {
+    if (!ensureAdminSession()) return;
+    if (!Number.isFinite(exactBalance) || exactBalance < 0) return;
     const targetUser = users.find((u) => u.id === userId);
     if (!targetUser) return;
 
@@ -2114,32 +2318,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`@${targetUser.username} balance set to Rs ${nextBal.toLocaleString()}.`, 'success');
   };
 
-  // Admin Change User Password
+  // Admin Change User Password (hashed with PBKDF2-SHA256)
   const adminChangeUserPassword = async (userId: string, newPassword: string): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
     const targetUser = users.find((u) => u.id === userId);
     if (!targetUser) {
       showToast('Target user account not found.', 'error');
       return false;
     }
     const cleanPwd = newPassword.trim();
-    if (cleanPwd.length < 6) {
-      showToast('New password must be at least 6 characters long.', 'error');
+    if (cleanPwd.length < 6 || cleanPwd.length > 128) {
+      showToast('New password must be between 6 and 128 characters long.', 'error');
       return false;
     }
 
-    setUsers((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, password: cleanPwd } : u))
-    );
-
-    if (currentUser && currentUser.id === userId) {
-      setCurrentUser((prev) => (prev ? { ...prev, password: cleanPwd } : null));
+    let hashedPwd: string;
+    try {
+      hashedPwd = await hashUserPassword(cleanPwd);
+    } catch {
+      showToast('Unable to hash password securely.', 'error');
+      return false;
     }
 
+    userPasswordCacheRef.current.set(userId, hashedPwd);
     setWeakPasswords((prev) =>
       prev.map((wp) => (wp.id === userId ? { ...wp, forceResetRequired: false } : wp))
     );
 
-    await updateDoc(doc(db, 'users', userId), { password: cleanPwd }).catch((e) =>
+    await updateDoc(doc(db, 'users', userId), { password: hashedPwd }).catch((e) =>
       handleFirestoreError(e, OperationType.UPDATE, `users/${userId}`)
     );
 
@@ -2149,6 +2355,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Toggle User Status (Active / Blocked)
   const adminToggleUserStatus = (userId: string) => {
+    if (!ensureAdminSession()) return;
     const target = users.find((u) => u.id === userId);
     if (!target) return;
     const nextStatus = target.status === 'active' ? 'blocked' : 'active';
@@ -2175,6 +2382,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Toggle User Withdraw Lock / Unlock
   const adminToggleUserWithdrawLock = (userId: string) => {
+    if (!ensureAdminSession()) return;
     const target = users.find((u) => u.id === userId);
     if (!target) return;
     const nextLocked = !Boolean(target.withdrawLocked);
@@ -2199,8 +2407,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  // Admin Update Settings
+  // Admin Update Settings (validating image and link URLs)
   const adminUpdateSettings = (newSettings: Partial<SystemSettings>) => {
+    if (!ensureAdminSession()) return;
+
+    const imageKeys: Array<keyof SystemSettings> = [
+      'logoUrl',
+      'qrCodeUrl',
+      'depositMethodLogoUrl',
+      'withdrawMethodLogoUrl',
+      'easypaisaLogoUrl',
+      'jazzcashLogoUrl',
+      'bankLogoUrl',
+    ];
+    for (const key of imageKeys) {
+      const val = newSettings[key];
+      if (typeof val === 'string' && val.trim() !== '' && !isSafeImageUrl(val)) {
+        showToast(`Invalid or unsafe image URL rejected for ${String(key)}.`, 'error');
+        return;
+      }
+    }
+
+    const linkKeys: Array<keyof SystemSettings> = [
+      'whatsappGroup',
+      'whatsappChannel',
+      'telegramSupport',
+      'appDownloadUrl',
+    ];
+    for (const key of linkKeys) {
+      const val = newSettings[key];
+      if (typeof val === 'string' && val.trim() !== '' && val.trim() !== '#' && !isSafeHttpUrl(val)) {
+        showToast(`Link URL for ${String(key)} must start with https:// or http://`, 'error');
+        return;
+      }
+    }
+
     const merged = { ...settings, ...newSettings };
     setSettings(merged);
     if (newSettings.defaultTheme) {
@@ -2216,6 +2457,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Update Plan
   const adminUpdatePlan = (plan: InvestmentPlan) => {
+    if (!ensureAdminSession()) return;
+    if (!plan.name.trim() || plan.price < 0 || plan.dailyEarning <= 0 || plan.totalEarning <= 0 || plan.durationDays <= 0) {
+      showToast('Invalid plan parameters. Prices and earnings must be positive.', 'error');
+      return;
+    }
     setPlans((prev) => prev.map((p) => (p.id === plan.id ? plan : p)));
 
     setDoc(doc(db, 'plans', plan.id), plan).catch((e) =>
@@ -2227,6 +2473,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Add Plan
   const adminAddPlan = (newPlanData: Omit<InvestmentPlan, 'id'>) => {
+    if (!ensureAdminSession()) return;
+    if (!newPlanData.name.trim() || newPlanData.price < 0 || newPlanData.dailyEarning <= 0 || newPlanData.totalEarning <= 0 || newPlanData.durationDays <= 0) {
+      showToast('Invalid plan parameters. Earnings and duration must be positive.', 'error');
+      return;
+    }
     const newPlan: InvestmentPlan = {
       ...newPlanData,
       id: `plan-${Date.now()}`,
@@ -2242,6 +2493,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Delete Plan
   const adminDeletePlan = (planId: string) => {
+    if (!ensureAdminSession()) return;
     setPlans((prev) => prev.filter((p) => p.id !== planId));
 
     deleteDoc(doc(db, 'plans', planId)).catch((e) =>
@@ -2251,32 +2503,87 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Plan removed.', 'info');
   };
 
-  // --- Admin Members Handlers ---
-  const adminAddMember = (member: Omit<AdminMember, 'id'>) => {
-    const newMember: AdminMember = {
-      ...member,
-      id: `adm-${Date.now()}`
-    };
-    setAdminMembers((prev) => [newMember, ...prev]);
-    showToast(`Staff member ${newMember.name} registered.`, 'success');
+  // --- Admin Members Handlers (Server-backed via /api/admin/members) ---
+  const adminAddMember = async (member: Omit<AdminMember, 'id'>): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
+    try {
+      const res = await fetch('/api/admin/members', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminTokenRef.current}`,
+        },
+        body: JSON.stringify(member),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Failed to register admin member.', 'error');
+        return false;
+      }
+      if (Array.isArray(json.members)) {
+        setAdminMembers(json.members.map(sanitizeMemberForClient));
+      }
+      showToast(`Staff member ${member.name} registered.`, 'success');
+      return true;
+    } catch {
+      showToast('Server error creating admin account.', 'error');
+      return false;
+    }
   };
 
-  const adminRemoveMember = (id: string) => {
-    setAdminMembers((prev) => prev.filter((m) => m.id !== id));
-    showToast('Admin member deleted.', 'info');
+  const adminRemoveMember = async (id: string): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
+    try {
+      const res = await fetch(`/api/admin/members/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminTokenRef.current}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Failed to remove admin member.', 'error');
+        return false;
+      }
+      if (Array.isArray(json.members)) {
+        setAdminMembers(json.members.map(sanitizeMemberForClient));
+      }
+      showToast('Admin member deleted.', 'info');
+      return true;
+    } catch {
+      showToast('Server error removing admin account.', 'error');
+      return false;
+    }
   };
 
-  const adminToggleMemberStatus = (id: string) => {
-    setAdminMembers((prev) =>
-      prev.map((m) =>
-        m.id === id ? { ...m, status: m.status === 'active' ? 'suspended' : 'active' } : m
-      )
-    );
-    showToast('Admin member status toggled.', 'info');
+  const adminToggleMemberStatus = async (id: string): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
+    try {
+      const res = await fetch(`/api/admin/members/${encodeURIComponent(id)}/toggle`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${adminTokenRef.current}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Failed to update admin status.', 'error');
+        return false;
+      }
+      if (Array.isArray(json.members)) {
+        setAdminMembers(json.members.map(sanitizeMemberForClient));
+      }
+      showToast('Admin member status toggled.', 'info');
+      return true;
+    } catch {
+      showToast('Server error toggling admin status.', 'error');
+      return false;
+    }
   };
 
   // --- Currency Accounts Handlers ---
   const adminAddCurrencyAccount = (acc: Omit<CurrencyAccount, 'id'>) => {
+    if (!ensureAdminSession()) return;
+    if (acc.qrCodeUrl && !isSafeImageUrl(acc.qrCodeUrl)) {
+      showToast('Invalid or unsafe QR code image URL.', 'error');
+      return;
+    }
     const newAcc: CurrencyAccount = {
       ...acc,
       id: `acc-${Date.now()}`
@@ -2286,11 +2593,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpdateCurrencyAccount = (acc: CurrencyAccount) => {
+    if (!ensureAdminSession()) return;
+    if (acc.qrCodeUrl && !isSafeImageUrl(acc.qrCodeUrl)) {
+      showToast('Invalid or unsafe QR code image URL.', 'error');
+      return;
+    }
     setCurrencyAccounts((prev) => prev.map((a) => (a.id === acc.id ? acc : a)));
     showToast(`Account ${acc.bankName} updated.`, 'success');
   };
 
   const adminToggleCurrencyAccount = (id: string) => {
+    if (!ensureAdminSession()) return;
     setCurrencyAccounts((prev) =>
       prev.map((a) =>
         a.id === id ? { ...a, status: a.status === 'active' ? 'inactive' : 'active' } : a
@@ -2300,12 +2613,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteCurrencyAccount = (id: string) => {
+    if (!ensureAdminSession()) return;
     setCurrencyAccounts((prev) => prev.filter((a) => a.id !== id));
     showToast('Currency account deleted.', 'info');
   };
 
   // --- Package Categories Handlers ---
   const adminAddCategory = (cat: Omit<PackageCategory, 'id'>) => {
+    if (!ensureAdminSession()) return;
     const newCat: PackageCategory = {
       ...cat,
       id: `cat-${Date.now()}`
@@ -2315,12 +2630,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteCategory = (id: string) => {
+    if (!ensureAdminSession()) return;
     setPackageCategories((prev) => prev.filter((c) => c.id !== id));
     showToast('Category deleted.', 'info');
   };
 
   // --- Tasks & Rewards Handlers ---
   const adminAddTaskReward = (task: Omit<TaskReward, 'id' | 'totalCompletions'>) => {
+    if (!ensureAdminSession()) return;
     const newTask: TaskReward = {
       ...task,
       id: `tsk-${Date.now()}`,
@@ -2331,6 +2648,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminToggleTaskReward = (id: string) => {
+    if (!ensureAdminSession()) return;
     setTaskRewards((prev) =>
       prev.map((t) =>
         t.id === id ? { ...t, status: t.status === 'active' ? 'inactive' : 'active' } : t
@@ -2340,14 +2658,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteTaskReward = (id: string) => {
+    if (!ensureAdminSession()) return;
     setTaskRewards((prev) => prev.filter((t) => t.id !== id));
     showToast('Task reward removed.', 'info');
   };
 
   // --- Weekly Salary Claims Handlers ---
   const adminApproveSalaryClaim = (claimId: string) => {
+    if (!ensureAdminSession()) return;
     const claim = salaryClaims.find((c) => c.id === claimId);
     if (!claim || claim.status !== 'pending') return;
+
+    const salaryPayout = Number(claim.amount ?? claim.salaryAmount ?? 0);
+    if (!Number.isFinite(salaryPayout) || salaryPayout <= 0) return;
 
     setSalaryClaims((prev) =>
       prev.map((c) =>
@@ -2357,10 +2680,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     );
 
-    // Credit user wallet if registered in users
-    const matchedUser = users.find((u) => u.id === claim.userId || u.username === claim.username);
+    const targetUsername = claim.username || claim.leaderUsername;
+    const matchedUser = users.find((u) => (claim.userId && u.id === claim.userId) || u.username === targetUsername);
     if (matchedUser) {
-      const nextBal = (matchedUser.balance || 0) + claim.amount;
+      const nextBal = (matchedUser.balance || 0) + salaryPayout;
       setUsers((prev) =>
         prev.map((u) => (u.id === matchedUser.id ? { ...u, balance: nextBal } : u))
       );
@@ -2368,23 +2691,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentUser((prev) => (prev ? { ...prev, balance: nextBal } : null));
       }
 
+      updateDoc(doc(db, 'users', matchedUser.id), { balance: nextBal }).catch((e) =>
+        handleFirestoreError(e, OperationType.UPDATE, `users/${matchedUser.id}`)
+      );
+
       const tx: TransactionRecord = {
         id: `tx-sal-${Date.now()}`,
         userId: matchedUser.id,
         username: matchedUser.username,
         type: 'referral_bonus',
-        amount: claim.amount,
-        description: `Weekly Leader Salary Approved (${claim.salaryTier})`,
+        amount: salaryPayout,
+        description: `Weekly Leader Salary Approved (${claim.salaryTier || claim.tierName})`.slice(0, 256),
         status: 'completed',
         createdAt: new Date().toISOString()
       };
       setTransactions((prev) => [tx, ...prev]);
+      setDoc(doc(db, 'transactions', tx.id), tx).catch((e) =>
+        handleFirestoreError(e, OperationType.WRITE, `transactions/${tx.id}`)
+      );
     }
 
-    showToast(`Salary claim for ${claim.username} (Rs${claim.amount.toLocaleString()}) approved and disbursed!`, 'success');
+    showToast(`Salary claim for ${targetUsername} (Rs${salaryPayout.toLocaleString()}) approved and disbursed!`, 'success');
   };
 
   const adminRejectSalaryClaim = (claimId: string, reason?: string) => {
+    if (!ensureAdminSession()) return;
     setSalaryClaims((prev) =>
       prev.map((c) =>
         c.id === claimId
@@ -2397,6 +2728,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- Expenses Handlers ---
   const adminAddExpense = (expense: Omit<PlatformExpense, 'id'>) => {
+    if (!ensureAdminSession()) return;
+    if (!Number.isFinite(expense.amount) || expense.amount <= 0) {
+      showToast('Enter a valid positive expense amount.', 'error');
+      return;
+    }
     const newExp: PlatformExpense = {
       ...expense,
       id: `exp-${Date.now()}`
@@ -2406,29 +2742,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteExpense = (id: string) => {
+    if (!ensureAdminSession()) return;
     setPlatformExpenses((prev) => prev.filter((e) => e.id !== id));
     showToast('Expense entry deleted.', 'info');
   };
 
   // --- Withdraw Slabs Handlers ---
   const adminUpdateWithdrawSlab = (slab: WithdrawSlab) => {
+    if (!ensureAdminSession()) return;
     setWithdrawSlabs((prev) => prev.map((s) => (s.id === slab.id ? slab : s)));
     showToast(`Withdraw slab ${slab.tierTitle} updated.`, 'success');
   };
 
   // --- Spinner & Coin Flip Config ---
   const adminUpdateSpinnerConfig = (config: Partial<SpinnerGameConfig>) => {
+    if (!ensureAdminSession()) return;
     setSpinnerConfig((prev) => ({ ...prev, ...config }));
     showToast('Lucky Spinner game settings updated.', 'success');
   };
 
   const adminUpdateCoinFlipConfig = (config: Partial<CoinFlipConfig>) => {
+    if (!ensureAdminSession()) return;
     setCoinFlipConfig((prev) => ({ ...prev, ...config }));
     showToast('Coin Flip game settings updated.', 'success');
   };
 
   // --- Weak Passwords Audit Handlers ---
   const adminFlagWeakPassword = (userId: string, isFlagged: boolean) => {
+    if (!ensureAdminSession()) return;
     setWeakPasswords((prev) =>
       prev.map((wp) => (wp.id === userId ? { ...wp, forceResetRequired: isFlagged } : wp))
     );
@@ -2436,6 +2777,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminForceResetPassword = (userId: string) => {
+    if (!ensureAdminSession()) return;
     setWeakPasswords((prev) =>
       prev.map((wp) => (wp.id === userId ? { ...wp, forceResetRequired: true } : wp))
     );
@@ -2444,6 +2786,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- Blocked Devices Handlers ---
   const adminBlockDevice = (device: Omit<BlockedDevice, 'id' | 'blockedAt'>) => {
+    if (!ensureAdminSession()) return;
     const newBlock: BlockedDevice = {
       ...device,
       id: `blk-${Date.now()}`,
@@ -2454,12 +2797,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUnblockDevice = (id: string) => {
+    if (!ensureAdminSession()) return;
     setBlockedDevices((prev) => prev.filter((b) => b.id !== id));
     showToast('Device / IP address removed from blacklist.', 'info');
   };
 
   // --- Distribute Daily Profit Handler (Manual Trigger + Cloud Persist) ---
   const adminDistributeProfit = () => {
+    if (!ensureAdminSession()) {
+      return { totalDistributed: 0, usersCredited: 0, plansCredited: 0 };
+    }
     const activePackages = userPlans.filter((p) => p.status === 'active');
 
     if (activePackages.length === 0) {
@@ -2555,8 +2902,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- Factory Reset Function (Securely wipe all users, deposits, withdrawals, transactions, plans, and history) ---
   const adminFactoryReset = async (): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
     try {
-      // 1. Wipe Firestore collections
+      // 1. Wipe Firestore collections where permitted
       const collectionsToWipe = ['users', 'deposits', 'withdrawals', 'transactions', 'user_plans'];
       for (const colName of collectionsToWipe) {
         try {
@@ -2608,10 +2956,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // --- Gaming Handlers ---
+  // --- Gaming Handlers (with validation & Firestore persistence) ---
   const playWheelSpin = (cost: number, prize: number): { success: boolean; prize: number } => {
-    if (!currentUser) {
-      showToast('Please login to play.', 'error');
+    if (!currentUser || currentUser.status === 'blocked') {
+      showToast('Please login with an active account to play.', 'error');
+      return { success: false, prize: 0 };
+    }
+    if (!spinnerConfig.enabled) {
+      showToast('Lucky Spinner is currently disabled.', 'info');
+      return { success: false, prize: 0 };
+    }
+    if (!Number.isFinite(cost) || cost < 0 || !Number.isFinite(prize) || prize < 0 || prize > spinnerConfig.maxPrize) {
+      showToast('Invalid spin parameters.', 'error');
       return { success: false, prize: 0 };
     }
 
@@ -2621,7 +2977,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const netChange = prize - cost;
-    const newBalance = Math.max(0, (currentUser.balance || 0) + netChange);
+    const newBalance = Math.max(0, Math.round(((currentUser.balance || 0) + netChange) * 100) / 100);
 
     const updatedUser: User = {
       ...currentUser,
@@ -2631,11 +2987,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentUser(updatedUser);
     setUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
 
-    // Record transaction
     const nowIso = new Date().toISOString();
     const newTx: TransactionRecord = {
       id: `tx-spin-${Date.now()}`,
       userId: currentUser.id,
+      username: currentUser.username,
       type: 'task_earning',
       amount: prize,
       description: cost > 0 
@@ -2646,6 +3002,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setTransactions((prev) => [newTx, ...prev]);
 
+    updateDoc(doc(db, 'users', currentUser.id), { balance: newBalance }).catch((e) =>
+      handleFirestoreError(e, OperationType.UPDATE, `users/${currentUser.id}`)
+    );
+    setDoc(doc(db, 'transactions', newTx.id), newTx).catch((e) =>
+      handleFirestoreError(e, OperationType.WRITE, `transactions/${newTx.id}`)
+    );
+
     return { success: true, prize };
   };
 
@@ -2655,8 +3018,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     win: boolean,
     reward: number
   ): boolean => {
-    if (!currentUser) {
-      showToast('Please login to play.', 'error');
+    if (!currentUser || currentUser.status === 'blocked') {
+      showToast('Please login with an active account to play.', 'error');
+      return false;
+    }
+    if (!coinFlipConfig.enabled) {
+      showToast('Coin Flip is currently disabled.', 'info');
+      return false;
+    }
+    if (
+      !Number.isFinite(stake) ||
+      stake < coinFlipConfig.minStake ||
+      stake > coinFlipConfig.maxStake ||
+      !Number.isFinite(reward) ||
+      reward < 0 ||
+      reward > Math.ceil(stake * coinFlipConfig.multiplier + 1)
+    ) {
+      showToast(`Stake must be between Rs${coinFlipConfig.minStake} and Rs${coinFlipConfig.maxStake}.`, 'error');
       return false;
     }
 
@@ -2666,7 +3044,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const netChange = win ? (reward - stake) : -stake;
-    const newBalance = Math.max(0, (currentUser.balance || 0) + netChange);
+    const newBalance = Math.max(0, Math.round(((currentUser.balance || 0) + netChange) * 100) / 100);
 
     const updatedUser: User = {
       ...currentUser,
@@ -2680,6 +3058,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newTx: TransactionRecord = {
       id: `tx-coin-${Date.now()}`,
       userId: currentUser.id,
+      username: currentUser.username,
       type: win ? 'task_earning' : 'plan_buy',
       amount: win ? reward : stake,
       description: win
@@ -2690,24 +3069,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setTransactions((prev) => [newTx, ...prev]);
 
+    updateDoc(doc(db, 'users', currentUser.id), { balance: newBalance }).catch((e) =>
+      handleFirestoreError(e, OperationType.UPDATE, `users/${currentUser.id}`)
+    );
+    setDoc(doc(db, 'transactions', newTx.id), newTx).catch((e) =>
+      handleFirestoreError(e, OperationType.WRITE, `transactions/${newTx.id}`)
+    );
+
     return true;
   };
 
   const transferCommissionToBalance = (amount: number): boolean => {
-    if (!currentUser) return false;
-    if (amount <= 0) {
+    if (!currentUser || currentUser.status === 'blocked') return false;
+    const cleanAmount = Math.round(amount * 100) / 100;
+    if (!Number.isFinite(amount) || cleanAmount <= 0) {
       showToast('Please enter a valid transfer amount.', 'error');
       return false;
     }
-    if ((currentUser.teamCommission || 0) < amount) {
+    if ((currentUser.teamCommission || 0) < cleanAmount) {
       showToast('Insufficient commission balance to transfer.', 'error');
       return false;
     }
 
+    const nextCommission = Math.round(((currentUser.teamCommission || 0) - cleanAmount) * 100) / 100;
+    const nextBalance = Math.round(((currentUser.balance || 0) + cleanAmount) * 100) / 100;
+
     const updatedUser: User = {
       ...currentUser,
-      teamCommission: (currentUser.teamCommission || 0) - amount,
-      balance: (currentUser.balance || 0) + amount,
+      teamCommission: nextCommission,
+      balance: nextBalance,
     };
 
     setCurrentUser(updatedUser);
@@ -2717,15 +3107,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newTx: TransactionRecord = {
       id: `tx-comm-${Date.now()}`,
       userId: currentUser.id,
+      username: currentUser.username,
       type: 'referral_bonus',
-      amount,
-      description: `Affiliate Commission Transferred to Main Balance: +Rs${amount.toLocaleString()}`,
+      amount: cleanAmount,
+      description: `Affiliate Commission Transferred to Main Balance: +Rs${cleanAmount.toLocaleString()}`,
       status: 'completed',
       createdAt: nowIso,
     };
     setTransactions((prev) => [newTx, ...prev]);
 
-    showToast(`Transferred Rs${amount.toLocaleString()} commission to main wallet!`, 'success');
+    updateDoc(doc(db, 'users', currentUser.id), {
+      teamCommission: nextCommission,
+      balance: nextBalance,
+    }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `users/${currentUser.id}`));
+    setDoc(doc(db, 'transactions', newTx.id), newTx).catch((e) =>
+      handleFirestoreError(e, OperationType.WRITE, `transactions/${newTx.id}`)
+    );
+
+    showToast(`Transferred Rs${cleanAmount.toLocaleString()} commission to main wallet!`, 'success');
     return true;
   };
 
@@ -2745,6 +3144,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedPlanForDeposit,
         setSelectedPlanForDeposit,
         isAdminAuthenticated,
+        adminNeedsSetup,
+        isAdminAuthLoading,
         currentAdminUser,
         isDbConnected,
         isQuotaExceeded,
@@ -2766,6 +3167,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userLogout,
         linkUserReferral,
         adminLogin,
+        adminSetupFirstRun,
         adminLogout,
         adminLoginAsUser,
         adminSetUserReferral,

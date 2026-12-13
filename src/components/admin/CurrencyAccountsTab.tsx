@@ -11,9 +11,11 @@ import {
   Copy,
   QrCode,
   Search,
+  AlertTriangle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { CurrencyAccount } from '../../types';
+import { isSafeImageUrl } from '../../utils/imageUpload';
 import { PaymentMethodLogosMediaBox } from './PaymentMethodLogosMediaBox';
 
 export const CurrencyAccountsTab: React.FC = () => {
@@ -32,6 +34,7 @@ export const CurrencyAccountsTab: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingAccount, setEditingAccount] = useState<CurrencyAccount | null>(null);
   const [viewingQrAccount, setViewingQrAccount] = useState<CurrencyAccount | null>(null);
+  const [deleteConfirmAccount, setDeleteConfirmAccount] = useState<CurrencyAccount | null>(null);
 
   const [bankName, setBankName] = useState('');
   const [gatewayType, setGatewayType] = useState('Easypaisa');
@@ -69,6 +72,11 @@ export const CurrencyAccountsTab: React.FC = () => {
       showToast('Please fill all required account fields.', 'error');
       return;
     }
+    const cleanQr = qrCodeUrl.trim();
+    if (cleanQr && !isSafeImageUrl(cleanQr)) {
+      showToast('QR code URL must be a valid http(s) or image reference.', 'error');
+      return;
+    }
 
     adminAddCurrencyAccount({
       bankName: bankName.trim(),
@@ -80,9 +88,9 @@ export const CurrencyAccountsTab: React.FC = () => {
         instructions.trim() ||
         'Send funds to the account above and upload transaction receipt screenshot.',
       status: 'active',
-      dailyLimit: Number(dailyLimit) || 2500000,
+      dailyLimit: Math.max(0, Number(dailyLimit) || 2500000),
       totalCollected: 0,
-      qrCodeUrl: qrCodeUrl.trim() || undefined,
+      qrCodeUrl: cleanQr || undefined,
     });
 
     setBankName('');
@@ -101,6 +109,11 @@ export const CurrencyAccountsTab: React.FC = () => {
       showToast('Please fill all required account fields.', 'error');
       return;
     }
+    const cleanQr = editQrCodeUrl.trim();
+    if (cleanQr && !isSafeImageUrl(cleanQr)) {
+      showToast('QR code URL must be a valid http(s) or image reference.', 'error');
+      return;
+    }
 
     adminUpdateCurrencyAccount({
       ...editingAccount,
@@ -110,8 +123,8 @@ export const CurrencyAccountsTab: React.FC = () => {
       accountNumber: editAccountNumber.trim(),
       iban: editIban.trim() || undefined,
       instructions: editInstructions.trim() || undefined,
-      dailyLimit: Number(editDailyLimit) || 2500000,
-      qrCodeUrl: editQrCodeUrl.trim() || undefined,
+      dailyLimit: Math.max(0, Number(editDailyLimit) || 2500000),
+      qrCodeUrl: cleanQr || undefined,
     });
 
     setEditingAccount(null);
@@ -149,39 +162,40 @@ export const CurrencyAccountsTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+        <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-sm shrink-0">
             <CreditCard className="w-6 h-6 text-[#FCD34D]" />
           </div>
           <div>
-            <h2 className="font-jakarta text-lg font-bold text-[#0F172A]">
+            <h2 className="font-jakarta text-lg sm:text-xl font-bold text-[#0F172A]">
               Payment Currency &amp; Bank Accounts
             </h2>
-            <p className="text-xs text-[#334155]">
+            <p className="text-[13px] text-[#475569] mt-0.5">
               Receiving deposit collection gateways for Easypaisa, JazzCash, SadaPay, NayaPay, and Commercial Banks.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-mono tabular-nums">
-            <span className="text-[#334155]">Active Gateways: </span>
+          <div className="px-3.5 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[13px] font-mono tabular-nums">
+            <span className="text-[#475569]">Active Gateways: </span>
             <span className="text-[#15803D] font-bold">
               {activeAccountsCount} / {safeAccountsList.length}
             </span>
           </div>
 
-          <div className="px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-mono tabular-nums">
-            <span className="text-[#334155]">Total Volume: </span>
+          <div className="px-3.5 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[13px] font-mono tabular-nums">
+            <span className="text-[#475569]">Total Volume: </span>
             <span className="text-[#0A4D4E] font-bold">
               Rs {totalCollectedSum.toLocaleString()}
             </span>
           </div>
 
           <button
+            type="button"
             onClick={() => setShowAddModal(true)}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_6px_16px_rgba(22,163,74,0.24)] transition active:scale-95 cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-[13px] flex items-center gap-1.5 shadow-[0_6px_16px_rgba(22,163,74,0.24)] transition active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add Currency Account</span>
@@ -193,23 +207,24 @@ export const CurrencyAccountsTab: React.FC = () => {
       <PaymentMethodLogosMediaBox />
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)]">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)]">
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-72">
-            <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3.5 top-3" />
             <input
               type="text"
               placeholder="Search by bank, title, or account number..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+              className="w-full min-h-[42px] pl-10 pr-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
             />
           </div>
 
           {searchTerm && (
             <button
+              type="button"
               onClick={() => setSearchTerm('')}
-              className="px-3 py-2 rounded-xl bg-[#EAF4F3] border border-[#C8E1DF] text-[#0A4D4E] hover:bg-[#D5E6E4] text-xs font-bold cursor-pointer"
+              className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#EAF4F3] border border-[#C8E1DF] text-[#0A4D4E] hover:bg-[#D5E6E4] text-[13px] font-bold cursor-pointer"
             >
               Clear
             </button>
@@ -220,8 +235,9 @@ export const CurrencyAccountsTab: React.FC = () => {
           {['ALL', 'Easypaisa', 'JazzCash', 'Bank Transfer', 'SadaPay'].map((gw) => (
             <button
               key={gw}
+              type="button"
               onClick={() => setFilterGateway(gw)}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-[13px] font-bold whitespace-nowrap transition cursor-pointer ${
                 filterGateway === gw
                   ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
                   : 'bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A] hover:bg-[#EAF4F3]'
@@ -237,17 +253,18 @@ export const CurrencyAccountsTab: React.FC = () => {
       {filteredAccounts.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-3">
           <CreditCard className="w-12 h-12 text-[#0A4D4E] mx-auto opacity-60" />
-          <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
+          <h3 className="font-jakarta text-lg font-bold text-[#0F172A]">
             No Currency Accounts Found
           </h3>
-          <p className="text-xs text-[#334155] max-w-sm mx-auto">
+          <p className="text-sm text-[#475569] max-w-sm mx-auto">
             {searchTerm
               ? 'No accounts matched your search criteria.'
               : 'Add your first receiving bank or mobile wallet gateway to start accepting investor deposits.'}
           </p>
           <button
+            type="button"
             onClick={() => setShowAddModal(true)}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-md cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold text-[13px] inline-flex items-center gap-1.5 shadow-md cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add Account Now</span>
@@ -271,8 +288,8 @@ export const CurrencyAccountsTab: React.FC = () => {
               >
                 <div>
                   {/* Account Top Row */}
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex items-start justify-between mb-3.5">
+                    <div className="flex items-center gap-3">
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm ${
                           acc.bankName?.toLowerCase().includes('easypaisa')
@@ -287,13 +304,13 @@ export const CurrencyAccountsTab: React.FC = () => {
                         <Building2 className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="font-jakarta text-sm font-bold text-[#0F172A] line-clamp-1">
+                        <h3 className="font-jakarta text-base font-bold text-[#0F172A] line-clamp-1">
                           {acc.bankName || 'Receiving Account'}
                         </h3>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="text-[11px] text-[#475569] font-mono">{acc.id}</span>
+                          <span className="text-xs text-[#475569] font-mono">{acc.id}</span>
                           {acc.gatewayType && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#EAF4F3] text-[#0A4D4E] font-bold border border-[#C8E1DF]">
+                            <span className="text-xs px-2 py-0.5 rounded bg-[#EAF4F3] text-[#0A4D4E] font-bold border border-[#C8E1DF]">
                               {acc.gatewayType}
                             </span>
                           )}
@@ -302,7 +319,7 @@ export const CurrencyAccountsTab: React.FC = () => {
                     </div>
 
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                         isActive
                           ? 'bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0]'
                           : 'bg-[#F2EFE7] text-[#475569] border border-[#D5CDBE]'
@@ -313,16 +330,17 @@ export const CurrencyAccountsTab: React.FC = () => {
                   </div>
 
                   {/* Account Details Box */}
-                  <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] space-y-2.5 mb-3">
+                  <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] space-y-2.5 mb-3.5">
                     <div>
-                      <span className="text-[11px] text-[#475569] font-semibold block">
+                      <span className="text-xs text-[#475569] font-semibold block">
                         Account Title (Beneficiary)
                       </span>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#0F172A] truncate">
+                      <div className="flex items-center justify-between gap-2 mt-0.5">
+                        <span className="text-sm font-bold text-[#0F172A] truncate">
                           {acc.accountTitle || 'N/A'}
                         </span>
                         <button
+                          type="button"
                           onClick={() => copyToClipboard(acc.accountTitle, 'Account title')}
                           className="p-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] hover:bg-[#D5E6E4] transition shrink-0 cursor-pointer"
                           title="Copy Account Title"
@@ -333,14 +351,15 @@ export const CurrencyAccountsTab: React.FC = () => {
                     </div>
 
                     <div>
-                      <span className="text-[11px] text-[#475569] font-semibold block">
+                      <span className="text-xs text-[#475569] font-semibold block">
                         Account / Mobile Number
                       </span>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-mono font-bold text-[#0A4D4E] tracking-wider truncate">
+                      <div className="flex items-center justify-between gap-2 mt-0.5">
+                        <span className="text-sm font-mono font-bold text-[#0A4D4E] tracking-wider truncate">
                           {acc.accountNumber || 'N/A'}
                         </span>
                         <button
+                          type="button"
                           onClick={() => copyToClipboard(acc.accountNumber, 'Account number')}
                           className="p-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] hover:bg-[#D5E6E4] transition shrink-0 cursor-pointer"
                           title="Copy Account Number"
@@ -352,19 +371,20 @@ export const CurrencyAccountsTab: React.FC = () => {
 
                     {acc.iban && (
                       <div>
-                        <span className="text-[11px] text-[#475569] font-semibold block">
+                        <span className="text-xs text-[#475569] font-semibold block">
                           IBAN Number
                         </span>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-mono text-[#334155] truncate">
+                        <div className="flex items-center justify-between gap-2 mt-0.5">
+                          <span className="text-xs font-mono text-[#334155] truncate">
                             {acc.iban}
                           </span>
                           <button
+                            type="button"
                             onClick={() => copyToClipboard(acc.iban || '', 'IBAN')}
                             className="p-1.5 rounded-lg bg-[#EAF4F3] text-[#0A4D4E] hover:bg-[#D5E6E4] transition shrink-0 cursor-pointer"
                             title="Copy IBAN"
                           >
-                            <Copy className="w-3 h-3" />
+                            <Copy className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
@@ -372,21 +392,21 @@ export const CurrencyAccountsTab: React.FC = () => {
                   </div>
 
                   {/* Limits & Stats Bar */}
-                  <div className="space-y-1.5 mb-3">
-                    <div className="grid grid-cols-2 gap-2 text-center text-[11px]">
-                      <div className="p-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-                        <span className="text-[11px] text-[#475569] font-bold uppercase block">
+                  <div className="space-y-2 mb-3">
+                    <div className="grid grid-cols-2 gap-2.5 text-center">
+                      <div className="p-2.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
+                        <span className="text-xs text-[#475569] font-bold uppercase block">
                           Daily Cap
                         </span>
-                        <span className="font-mono font-bold tabular-nums text-[#0F172A]">
+                        <span className="font-mono font-bold tabular-nums text-[13px] text-[#0F172A]">
                           Rs {dailyCap.toLocaleString()}
                         </span>
                       </div>
-                      <div className="p-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-                        <span className="text-[11px] text-[#475569] font-bold uppercase block">
+                      <div className="p-2.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
+                        <span className="text-xs text-[#475569] font-bold uppercase block">
                           Collected
                         </span>
-                        <span className="font-mono font-bold tabular-nums text-[#15803D]">
+                        <span className="font-mono font-bold tabular-nums text-[13px] text-[#15803D]">
                           Rs {collected.toLocaleString()}
                         </span>
                       </div>
@@ -394,7 +414,7 @@ export const CurrencyAccountsTab: React.FC = () => {
 
                     {dailyCap > 0 && (
                       <div className="space-y-1 px-0.5">
-                        <div className="flex justify-between text-[11px] text-[#334155]">
+                        <div className="flex justify-between text-xs text-[#475569]">
                           <span>Quota Utilized</span>
                           <span className="font-mono font-bold text-[#0F172A] tabular-nums">
                             {capPercentage}%
@@ -417,7 +437,7 @@ export const CurrencyAccountsTab: React.FC = () => {
                   </div>
 
                   {acc.instructions && (
-                    <div className="p-2.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[11px] text-[#334155] italic line-clamp-2">
+                    <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs text-[#334155] italic line-clamp-2">
                       <span className="font-bold text-[#0A4D4E] not-italic">Note: </span>
                       {acc.instructions}
                     </div>
@@ -427,8 +447,9 @@ export const CurrencyAccountsTab: React.FC = () => {
                 {/* Card Footer Actions */}
                 <div className="pt-3 border-t border-[#EFE8DC] flex items-center justify-between mt-3">
                   <button
+                    type="button"
                     onClick={() => adminToggleCurrencyAccount(acc.id)}
-                    className="flex items-center gap-1.5 text-xs font-bold transition cursor-pointer"
+                    className="flex items-center gap-1.5 text-[13px] font-bold transition cursor-pointer"
                   >
                     {isActive ? (
                       <>
@@ -444,34 +465,33 @@ export const CurrencyAccountsTab: React.FC = () => {
                   </button>
 
                   <div className="flex items-center gap-1.5">
-                    {acc.qrCodeUrl && (
+                    {isSafeImageUrl(acc.qrCodeUrl) && (
                       <button
+                        type="button"
                         onClick={() => setViewingQrAccount(acc)}
                         className="p-2 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] transition cursor-pointer"
                         title="View Deposit QR Code"
                       >
-                        <QrCode className="w-3.5 h-3.5" />
+                        <QrCode className="w-4 h-4" />
                       </button>
                     )}
 
                     <button
+                      type="button"
                       onClick={() => openEditModal(acc)}
                       className="p-2 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] transition cursor-pointer"
                       title="Edit Account Details"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-4 h-4" />
                     </button>
 
                     <button
-                      onClick={() => {
-                        if (confirm(`Are you sure you want to delete ${acc.bankName}?`)) {
-                          adminDeleteCurrencyAccount(acc.id);
-                        }
-                      }}
+                      type="button"
+                      onClick={() => setDeleteConfirmAccount(acc)}
                       className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
                       title="Delete Account"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -481,34 +501,78 @@ export const CurrencyAccountsTab: React.FC = () => {
         </div>
       )}
 
+      {/* Delete Confirmation Modal (replaces native confirm dialog) */}
+      {deleteConfirmAccount && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl bg-white border border-rose-200 p-6 text-[#0F172A] shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
+                  Remove Gateway Account
+                </h3>
+                <p className="text-xs text-[#475569]">
+                  {deleteConfirmAccount.bankName} ({deleteConfirmAccount.accountNumber})
+                </p>
+              </div>
+            </div>
+            <p className="text-[13px] text-[#334155]">
+              Are you sure you want to delete this receiving gateway account? Investors will no longer see it at checkout.
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmAccount(null)}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-bold text-[#334155] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  adminDeleteCurrencyAccount(deleteConfirmAccount.id);
+                  setDeleteConfirmAccount(null);
+                }}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white text-[13px] font-bold shadow-sm cursor-pointer"
+              >
+                Delete Gateway
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Add Account Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)] max-h-[90vh] overflow-y-auto">
             <button
+              type="button"
               onClick={() => setShowAddModal(false)}
               className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
+            <h3 className="font-jakarta text-lg font-bold text-[#0F172A] mb-1">
               Add New Currency Account
             </h3>
-            <p className="text-xs text-[#334155] mb-4">
+            <p className="text-[13px] text-[#475569] mb-4">
               Configure account details where users send deposit payments.
             </p>
 
             <form onSubmit={handleAddAccount} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                  <label className="text-xs text-[#334155] font-bold block mb-1">
                     Gateway Category
                   </label>
                   <select
                     value={gatewayType}
                     onChange={(e) => setGatewayType(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   >
                     <option value="Easypaisa">Easypaisa</option>
                     <option value="JazzCash">JazzCash</option>
@@ -520,20 +584,21 @@ export const CurrencyAccountsTab: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                  <label className="text-xs text-[#334155] font-bold block mb-1">
                     Daily Cap (PKR)
                   </label>
                   <input
                     type="number"
+                    min={0}
                     value={dailyLimit}
                     onChange={(e) => setDailyLimit(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Bank / Wallet Name *
                 </label>
                 <input
@@ -542,12 +607,12 @@ export const CurrencyAccountsTab: React.FC = () => {
                   placeholder="e.g. Easypaisa / Meezan Bank"
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Account Title (Beneficiary Name) *
                 </label>
                 <input
@@ -556,12 +621,12 @@ export const CurrencyAccountsTab: React.FC = () => {
                   placeholder="e.g. SYSTEM INVEST OFFICIAL"
                   value={accountTitle}
                   onChange={(e) => setAccountTitle(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Account / Mobile Number *
                 </label>
                 <input
@@ -570,12 +635,12 @@ export const CurrencyAccountsTab: React.FC = () => {
                   placeholder="e.g. 0340 1234567 or 010203040506"
                   value={accountNumber}
                   onChange={(e) => setAccountNumber(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   IBAN (Optional for Commercial Banks)
                 </label>
                 <input
@@ -583,12 +648,12 @@ export const CurrencyAccountsTab: React.FC = () => {
                   placeholder="e.g. PK45MEZN00010203040506"
                   value={iban}
                   onChange={(e) => setIban(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Deposit Instructions Note
                 </label>
                 <textarea
@@ -596,12 +661,12 @@ export const CurrencyAccountsTab: React.FC = () => {
                   placeholder="Enter custom deposit instructions shown on checkout..."
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   QR Code Image URL (Optional)
                 </label>
                 <input
@@ -609,7 +674,7 @@ export const CurrencyAccountsTab: React.FC = () => {
                   placeholder="https://..."
                   value={qrCodeUrl}
                   onChange={(e) => setQrCodeUrl(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
@@ -617,13 +682,13 @@ export const CurrencyAccountsTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-bold text-[#334155] cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-bold text-[#334155] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-xs shadow-md cursor-pointer"
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-[13px] shadow-md cursor-pointer"
                 >
                   Save Gateway
                 </button>
@@ -638,29 +703,30 @@ export const CurrencyAccountsTab: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)] max-h-[90vh] overflow-y-auto">
             <button
+              type="button"
               onClick={() => setEditingAccount(null)}
               className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
+            <h3 className="font-jakarta text-lg font-bold text-[#0F172A] mb-1">
               Edit Currency Account
             </h3>
-            <p className="text-xs text-[#334155] mb-4">
+            <p className="text-[13px] text-[#475569] mb-4">
               Modify receiving credentials and daily volume allocation.
             </p>
 
             <form onSubmit={handleSaveEdit} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                  <label className="text-xs text-[#334155] font-bold block mb-1">
                     Gateway Category
                   </label>
                   <select
                     value={editGatewayType}
                     onChange={(e) => setEditGatewayType(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   >
                     <option value="Easypaisa">Easypaisa</option>
                     <option value="JazzCash">JazzCash</option>
@@ -672,20 +738,21 @@ export const CurrencyAccountsTab: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                  <label className="text-xs text-[#334155] font-bold block mb-1">
                     Daily Cap (PKR)
                   </label>
                   <input
                     type="number"
+                    min={0}
                     value={editDailyLimit}
                     onChange={(e) => setEditDailyLimit(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Bank / Gateway Name *
                 </label>
                 <input
@@ -693,12 +760,12 @@ export const CurrencyAccountsTab: React.FC = () => {
                   required
                   value={editBankName}
                   onChange={(e) => setEditBankName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Account Title *
                 </label>
                 <input
@@ -706,12 +773,12 @@ export const CurrencyAccountsTab: React.FC = () => {
                   required
                   value={editAccountTitle}
                   onChange={(e) => setEditAccountTitle(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Account / Mobile Number *
                 </label>
                 <input
@@ -719,43 +786,43 @@ export const CurrencyAccountsTab: React.FC = () => {
                   required
                   value={editAccountNumber}
                   onChange={(e) => setEditAccountNumber(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   IBAN Number (Optional)
                 </label>
                 <input
                   type="text"
                   value={editIban}
                   onChange={(e) => setEditIban(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Deposit Instructions Note
                 </label>
                 <textarea
                   rows={2}
                   value={editInstructions}
                   onChange={(e) => setEditInstructions(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   QR Code Image URL (Optional)
                 </label>
                 <input
                   type="text"
                   value={editQrCodeUrl}
                   onChange={(e) => setEditQrCodeUrl(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
@@ -763,13 +830,13 @@ export const CurrencyAccountsTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditingAccount(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-bold text-[#334155] cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-bold text-[#334155] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-bold text-xs shadow-md cursor-pointer"
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-bold text-[13px] shadow-md cursor-pointer"
                 >
                   Save Changes
                 </button>
@@ -784,10 +851,11 @@ export const CurrencyAccountsTab: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] text-center space-y-4 shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
             <div className="flex items-center justify-between border-b border-[#EFE8DC] pb-3">
-              <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">
+              <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
                 {viewingQrAccount.bankName} QR Code
               </h3>
               <button
+                type="button"
                 onClick={() => setViewingQrAccount(null)}
                 className="p-1.5 rounded-xl bg-[#FBF9F4] text-[#334155] hover:text-[#0F172A] cursor-pointer"
               >
@@ -796,7 +864,7 @@ export const CurrencyAccountsTab: React.FC = () => {
             </div>
 
             <div className="p-4 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex items-center justify-center mx-auto max-w-[200px]">
-              {viewingQrAccount.qrCodeUrl ? (
+              {isSafeImageUrl(viewingQrAccount.qrCodeUrl) ? (
                 <img
                   src={viewingQrAccount.qrCodeUrl}
                   alt="Account QR Code"
@@ -808,7 +876,7 @@ export const CurrencyAccountsTab: React.FC = () => {
               )}
             </div>
 
-            <div className="text-xs space-y-1">
+            <div className="text-[13px] space-y-1">
               <div className="font-bold text-[#0F172A]">{viewingQrAccount.accountTitle}</div>
               <div className="font-mono text-[#0A4D4E] font-bold">
                 {viewingQrAccount.accountNumber}
@@ -816,8 +884,9 @@ export const CurrencyAccountsTab: React.FC = () => {
             </div>
 
             <button
+              type="button"
               onClick={() => setViewingQrAccount(null)}
-              className="w-full min-h-[40px] py-2 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E6E4] border border-[#C8E1DF] text-xs font-bold text-[#0A4D4E] cursor-pointer"
+              className="w-full min-h-[42px] py-2 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E6E4] border border-[#C8E1DF] text-[13px] font-bold text-[#0A4D4E] cursor-pointer"
             >
               Close
             </button>

@@ -175,7 +175,8 @@ export function ReferralsView() {
         `https://api.whatsapp.com/send?text=${encodeURIComponent(
           `Join ${siteTitle} using my invitation link: ${referralUrl}`
         )}`,
-        '_blank'
+        '_blank',
+        'noopener,noreferrer'
       );
     }
   };

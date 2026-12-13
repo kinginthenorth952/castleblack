@@ -74,6 +74,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     userPlans,
     transactions,
     adminLogout,
+    currentAdminUser,
     settings,
   } = useApp();
 
@@ -311,7 +312,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
       {/* Clean White Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-72 bg-white border-r border-[#E6E0D4] text-[#0F172A] flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-[0_8px_24px_rgba(10,77,78,0.08)] ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-72 lg:w-[296px] bg-white border-r border-[#E6E0D4] text-[#0F172A] flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-[0_8px_24px_rgba(10,77,78,0.08)] ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -320,10 +321,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           <div className="flex items-center gap-3">
             <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
             <div>
-              <span className="font-jakarta text-sm font-bold tracking-tight text-white block">
+              <span className="font-jakarta text-base font-bold tracking-tight text-white block">
                 {siteName}
               </span>
-              <span className="text-[11px] text-[#A7F3D0] font-semibold block">Admin Console</span>
+              <span className="text-xs text-[#A7F3D0] font-semibold block">Admin Console</span>
             </div>
           </div>
           <button
@@ -337,7 +338,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </div>
 
         {/* Distribute Profit Action Button pinned at top of sidebar */}
-        <div className="p-3 border-b border-[#EFE8DC] bg-[#FBF9F4]">
+        <div className="p-3.5 border-b border-[#EFE8DC] bg-[#FBF9F4]">
           <button
             id="btn-sidebar-distribute-profit"
             type="button"
@@ -345,20 +346,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               onOpenDistributeProfit();
               if (window.innerWidth < 1024) setIsOpen(false);
             }}
-            className="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] active:scale-[0.98] text-white font-bold text-xs shadow-[0_6px_14px_rgba(21,128,61,0.22)] flex items-center justify-between transition cursor-pointer"
+            className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] active:scale-[0.98] text-white font-jakarta font-bold text-[13.5px] shadow-[0_6px_14px_rgba(21,128,61,0.22)] flex items-center justify-between transition cursor-pointer"
           >
-            <div className="flex items-center gap-2">
-              <Coins className="w-4 h-4 text-white" />
+            <div className="flex items-center gap-2.5">
+              <Coins className="w-[18px] h-[18px] text-white" />
               <span>Distribute ROI Profit</span>
             </div>
-            <span className="text-[11px] px-2 py-0.5 rounded-lg bg-white/20 font-mono font-bold text-white">
+            <span className="text-xs px-2 py-0.5 rounded-lg bg-white/20 font-mono font-bold text-white">
               24h
             </span>
           </button>
         </div>
 
         {/* Scrollable Navigation List */}
-        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll touch-pan-y px-3 py-3 space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll touch-pan-y px-3.5 py-3.5 space-y-2.5">
           {menuSections.map((section, idx) => {
             if (section.type === 'single') {
               const Icon = section.icon;
@@ -372,20 +373,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     setCurrentTab(section.id as AdminTab);
                     if (window.innerWidth < 1024) setIsOpen(false);
                   }}
-                  className={`w-full min-h-[42px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-r from-[#0D5A5B] to-[#063839] text-white shadow-[0_4px_12px_rgba(10,77,78,0.22)]'
-                      : 'text-[#334155] hover:bg-[#EAF4F3] hover:text-[#0A4D4E]'
+                      ? 'bg-gradient-to-r from-[#0D5A5B] to-[#063839] text-white font-bold shadow-[0_4px_12px_rgba(10,77,78,0.22)]'
+                      : 'text-[#1E293B] hover:bg-[#EAF4F3] hover:text-[#0A4D4E] font-semibold'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-[#FCD34D]' : 'text-[#0A4D4E]'}`} />
+                  <div className="flex items-center gap-3">
+                    <Icon className={`w-[18px] h-[18px] ${isActive ? 'text-[#FCD34D]' : 'text-[#0A4D4E]'}`} />
                     <span>{section.label}</span>
                   </div>
 
                   {section.badge && (
                     <span
-                      className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold ${
+                      className={`text-xs px-2 py-0.5 rounded-md font-mono font-bold ${
                         isActive ? 'bg-white/20 text-white' : section.badgeColor
                       }`}
                     >
@@ -401,29 +402,29 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             const hasActiveChild = section.items?.some((it) => it.id === currentTab);
 
             return (
-              <div key={idx} className="space-y-1 pt-1">
+              <div key={idx} className="space-y-1.5 pt-2">
                 <button
                   type="button"
                   onClick={() => toggleGroup(section.key as string)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-bold tracking-wide transition cursor-pointer ${
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-jakarta font-bold uppercase tracking-wider transition cursor-pointer ${
                     hasActiveChild
                       ? 'text-[#0A4D4E]'
                       : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <GroupIcon className="w-3.5 h-3.5" />
+                    <GroupIcon className="w-4 h-4" />
                     <span>{section.title}</span>
                   </div>
                   {isExpanded ? (
-                    <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+                    <ChevronDown className="w-4 h-4 opacity-80" />
                   ) : (
-                    <ChevronRight className="w-3.5 h-3.5 opacity-80" />
+                    <ChevronRight className="w-4 h-4 opacity-80" />
                   )}
                 </button>
 
                 {isExpanded && section.items && (
-                  <div className="space-y-1 pl-2 ml-2 border-l border-[#D5E6E4]">
+                  <div className="space-y-1 pl-2.5 ml-2 border-l-2 border-[#D5E6E4]">
                     {section.items.map((subItem, subIdx) => {
                       const SubIcon = subItem.icon;
                       const itemSegment = (subItem as { userSegment?: UserSegmentFilter }).userSegment;
@@ -444,15 +445,15 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                             }
                             if (window.innerWidth < 1024) setIsOpen(false);
                           }}
-                          className={`w-full min-h-[38px] flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all cursor-pointer ${
+                          className={`w-full min-h-[42px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all cursor-pointer ${
                             isSubActive
                               ? 'bg-gradient-to-r from-[#0D5A5B] to-[#063839] text-white font-bold shadow-xs'
-                              : 'text-[#334155] hover:bg-[#EAF4F3] hover:text-[#0A4D4E] font-semibold'
+                              : 'text-[#1E293B] hover:bg-[#EAF4F3] hover:text-[#0A4D4E] font-semibold'
                           }`}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <SubIcon
-                              className={`w-3.5 h-3.5 shrink-0 ${
+                              className={`w-4 h-4 shrink-0 ${
                                 isSubActive ? 'text-[#FCD34D]' : 'text-[#0A4D4E]'
                               }`}
                             />
@@ -461,7 +462,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
                           {subItem.badge !== null && subItem.badge !== undefined && (
                             <span
-                              className={`text-[11px] px-1.5 py-0.5 rounded-md font-bold font-mono tabular-nums shrink-0 ${
+                              className={`text-xs px-2 py-0.5 rounded-md font-bold font-mono tabular-nums shrink-0 ${
                                 isSubActive
                                   ? 'bg-white/20 text-white'
                                   : subItem.badgeColor || 'bg-[#EAF4F3] text-[#0A4D4E]'
@@ -481,18 +482,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </div>
 
         {/* Bottom Pinned Admin Quick Bar */}
-        <div className="p-3 border-t border-[#EFE8DC] bg-[#FBF9F4] flex items-center justify-between gap-2">
-          <span
-            className="text-[11px] font-mono font-semibold text-[#334155] truncate min-w-0"
-            title={`${siteName} · /my444controlcenter17822274`}
-          >
-            {siteName} · /my444controlcenter17822274
-          </span>
+        <div className="p-3.5 border-t border-[#EFE8DC] bg-[#FBF9F4] flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <span className="text-xs font-jakarta font-bold text-[#0F172A] truncate block">
+              {siteName}
+            </span>
+            <span className="text-[11px] font-semibold text-[#0A4D4E] truncate block">
+              {currentAdminUser?.role || 'Admin Console'}
+            </span>
+          </div>
 
           <button
             type="button"
             onClick={adminLogout}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] hover:from-[#DC2626] hover:to-[#991B1B] text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
+            className="min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] hover:from-[#DC2626] hover:to-[#991B1B] text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Logout</span>

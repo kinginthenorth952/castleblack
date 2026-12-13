@@ -1,15 +1,501 @@
 import express from 'express';
+import crypto from 'crypto';
 import path from 'path';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+interface ServerAdminRecord {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  role:
+    | 'Super Admin'
+    | 'Finance Lead'
+    | 'Finance Officer'
+    | 'Operations Lead'
+    | 'Audit Manager'
+    | 'Compliance Auditor'
+    | 'Customer Support'
+    | 'Support Lead';
+  status: 'active' | 'suspended';
+  phone: string;
+  createdAt: string;
+  lastActive: string;
+  passwordSalt: string;
+  passwordHash: string;
+}
+
+type PublicAdminRecord = Omit<ServerAdminRecord, 'passwordSalt' | 'passwordHash'>;
+
+const ALLOWED_ROLES = new Set<ServerAdminRecord['role']>([
+  'Super Admin',
+  'Finance Lead',
+  'Finance Officer',
+  'Operations Lead',
+  'Audit Manager',
+  'Compliance Auditor',
+  'Customer Support',
+  'Support Lead',
+]);
+
+// Runtime-generated signing key with optional process.env override
+const SESSION_SECRET =
+  (process.env.ADMIN_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
+// In-memory admin store (never persisted as plaintext files on disk)
+const adminStore: ServerAdminRecord[] = [];
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function hashServerPassword(password: string, existingSalt?: string): { salt: string; hash: string } {
+  const salt = existingSalt || crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return { salt, hash };
+}
+
+function verifyServerPassword(password: string, salt: string, expectedHash: string): boolean {
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(expectedHash, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+function constantTimeCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function getEnvAdminCredentials(): { username: string; password: string } | null {
+  const username = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
+  const password = (process.env.ADMIN_PASSWORD || '').trim();
+  if (username && password) {
+    return { username, password };
+  }
+  return null;
+}
+
+function toPublicAdmin(record: ServerAdminRecord): PublicAdminRecord {
+  const { passwordSalt: _s, passwordHash: _h, ...safe } = record;
+  return safe;
+}
+
+function signSessionToken(adminId: string, username: string, role: string): string {
+  const payload = {
+    sub: adminId,
+    usr: username,
+    role,
+    iat: Date.now(),
+    exp: Date.now() + SESSION_TTL_MS,
+  };
+  const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signature = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+  return `${encodedPayload}.${signature}`;
+}
+
+function verifySessionToken(
+  token: string
+): { sub: string; usr: string; role: string; exp: number } | null {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encodedPayload, signature] = parts;
+  if (!encodedPayload || !signature) return null;
+
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+
+  if (!constantTimeCompare(signature, expectedSig)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
+    if (!parsed || typeof parsed.sub !== 'string' || typeof parsed.exp !== 'number') {
+      return null;
+    }
+    if (Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function extractBearerToken(req: express.Request): string | null {
+  const header = req.headers.authorization;
+  if (!header || typeof header !== 'string') return null;
+  if (!header.startsWith('Bearer ')) return null;
+  const token = header.slice(7).trim();
+  return token || null;
+}
+
+function resolveAuthenticatedAdmin(req: express.Request): PublicAdminRecord | null {
+  const token = extractBearerToken(req);
+  if (!token) return null;
+  const claims = verifySessionToken(token);
+  if (!claims) return null;
+
+  const envCreds = getEnvAdminCredentials();
+  if (envCreds && claims.sub === 'adm-env-root' && claims.usr === envCreds.username) {
+    return {
+      id: 'adm-env-root',
+      name: 'System Invest Super Admin',
+      username: envCreds.username,
+      email: `${envCreds.username}@systeminvest.com`,
+      role: 'Super Admin',
+      status: 'active',
+      phone: '',
+      createdAt: new Date().toISOString().split('T')[0],
+      lastActive: 'Active Now',
+    };
+  }
+
+  const matched = adminStore.find((m) => m.id === claims.sub);
+  if (!matched || matched.status !== 'active') return null;
+  return toPublicAdmin(matched);
+}
+
+function getClientKey(req: express.Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.ip || 'unknown';
+}
+
+function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= 8) {
+    return { allowed: false, retryAfterSec: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function recordFailedAttempt(ip: string): void {
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const entry = loginAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + windowMs });
+  } else {
+    entry.count += 1;
+  }
+}
+
+function clearFailedAttempts(ip: string): void {
+  loginAttempts.delete(ip);
+}
+
+function buildPublicMemberList(): PublicAdminRecord[] {
+  const envCreds = getEnvAdminCredentials();
+  const members = adminStore.map(toPublicAdmin);
+  if (envCreds) {
+    members.unshift({
+      id: 'adm-env-root',
+      name: 'System Invest Super Admin',
+      username: envCreds.username,
+      email: `${envCreds.username}@systeminvest.com`,
+      role: 'Super Admin',
+      status: 'active',
+      phone: '',
+      createdAt: new Date().toISOString().split('T')[0],
+      lastActive: 'Active Now',
+    });
+  }
+  return members;
+}
 
 async function startServer() {
   const app = express();
   const PORT = 3000;
 
-  app.use(express.json());
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '1mb' }));
+
+  // Security headers (do not set X-Frame-Options because preview runs inside an iframe)
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
 
   // Health check endpoint
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
+  // Check admin configuration & session status
+  app.get('/api/admin/status', (req, res) => {
+    const envCreds = getEnvAdminCredentials();
+    const needsSetup = !envCreds && adminStore.length === 0;
+    const currentAdmin = resolveAuthenticatedAdmin(req);
+
+    res.json({
+      authenticated: Boolean(currentAdmin),
+      needsSetup,
+      envConfigured: Boolean(envCreds),
+      admin: currentAdmin,
+    });
+  });
+
+  // One-time First-Run Super Admin Setup (locked once claimed or when env credentials exist)
+  app.post('/api/admin/setup', (req, res) => {
+    const envCreds = getEnvAdminCredentials();
+    if (envCreds || adminStore.length > 0) {
+      return res.status(403).json({
+        error: 'Initial administrator setup is already locked. Please sign in.',
+      });
+    }
+
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const rawUsername = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+
+    if (!name || name.length > 80) {
+      return res.status(400).json({ error: 'Please enter a valid full name.' });
+    }
+    if (!/^[a-z0-9_.-]{3,32}$/.test(rawUsername)) {
+      return res.status(400).json({
+        error: 'Username must be 3-32 characters using letters, numbers, dots, hyphens, or underscores.',
+      });
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 128) {
+      return res.status(400).json({ error: 'Please enter a valid administrator email.' });
+    }
+    if (password.length < 8 || password.length > 128) {
+      return res.status(400).json({ error: 'Admin password must be between 8 and 128 characters.' });
+    }
+
+    const { salt, hash } = hashServerPassword(password);
+    const rootAdmin: ServerAdminRecord = {
+      id: 'adm-1',
+      name,
+      username: rawUsername,
+      email,
+      role: 'Super Admin',
+      status: 'active',
+      phone: '',
+      createdAt: new Date().toISOString().split('T')[0],
+      lastActive: 'Active Now',
+      passwordSalt: salt,
+      passwordHash: hash,
+    };
+
+    adminStore.push(rootAdmin);
+    const token = signSessionToken(rootAdmin.id, rootAdmin.username, rootAdmin.role);
+
+    return res.status(201).json({
+      token,
+      admin: toPublicAdmin(rootAdmin),
+      members: buildPublicMemberList(),
+    });
+  });
+
+  // Server-verified Admin Sign In
+  app.post('/api/admin/login', (req, res) => {
+    const clientKey = getClientKey(req);
+    const limitState = checkRateLimit(clientKey);
+    if (!limitState.allowed) {
+      return res.status(429).json({
+        error: `Too many failed login attempts. Try again in ${limitState.retryAfterSec} seconds.`,
+      });
+    }
+
+    const credential =
+      typeof req.body?.credential === 'string' ? req.body.credential.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+
+    if (!credential || !password) {
+      return res.status(400).json({ error: 'Username/email and password are required.' });
+    }
+
+    // 1. Environment-configured root credentials always take precedence when set
+    const envCreds = getEnvAdminCredentials();
+    if (
+      envCreds &&
+      (constantTimeCompare(credential, envCreds.username) ||
+        constantTimeCompare(credential, `${envCreds.username}@systeminvest.com`)) &&
+      constantTimeCompare(password, envCreds.password)
+    ) {
+      clearFailedAttempts(clientKey);
+      const envAdmin: PublicAdminRecord = {
+        id: 'adm-env-root',
+        name: 'System Invest Super Admin',
+        username: envCreds.username,
+        email: `${envCreds.username}@systeminvest.com`,
+        role: 'Super Admin',
+        status: 'active',
+        phone: '',
+        createdAt: new Date().toISOString().split('T')[0],
+        lastActive: 'Active Now',
+      };
+      const token = signSessionToken(envAdmin.id, envAdmin.username, envAdmin.role);
+      return res.json({ token, admin: envAdmin, members: buildPublicMemberList() });
+    }
+
+    // 2. Check server-stored hashed admin accounts
+    const matched = adminStore.find(
+      (m) => m.username.toLowerCase() === credential || m.email.toLowerCase() === credential
+    );
+
+    if (matched && verifyServerPassword(password, matched.passwordSalt, matched.passwordHash)) {
+      if (matched.status === 'suspended') {
+        return res.status(403).json({ error: 'This admin account has been suspended.' });
+      }
+      clearFailedAttempts(clientKey);
+      matched.lastActive = 'Active Now';
+      const token = signSessionToken(matched.id, matched.username, matched.role);
+      return res.json({
+        token,
+        admin: toPublicAdmin(matched),
+        members: buildPublicMemberList(),
+      });
+    }
+
+    recordFailedAttempt(clientKey);
+    return res.status(401).json({ error: 'Invalid admin credentials. Access denied.' });
+  });
+
+  app.post('/api/admin/logout', (_req, res) => {
+    res.json({ success: true });
+  });
+
+  // Protected Admin Members Routes
+  app.get('/api/admin/members', (req, res) => {
+    const admin = resolveAuthenticatedAdmin(req);
+    if (!admin) {
+      return res.status(401).json({ error: 'Admin authentication required.' });
+    }
+    return res.json({ members: buildPublicMemberList() });
+  });
+
+  app.post('/api/admin/members', (req, res) => {
+    const admin = resolveAuthenticatedAdmin(req);
+    if (!admin) {
+      return res.status(401).json({ error: 'Admin authentication required.' });
+    }
+    if (admin.role !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Super Admin can create new admin accounts.' });
+    }
+
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const username =
+      typeof req.body?.username === 'string'
+        ? req.body.username.trim().toLowerCase().replace(/\s+/g, '')
+        : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+    const role = req.body?.role as ServerAdminRecord['role'];
+    const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim().slice(0, 32) : '';
+
+    if (!name || name.length > 80) {
+      return res.status(400).json({ error: 'Full name is required.' });
+    }
+    if (!/^[a-z0-9_.-]{3,32}$/.test(username)) {
+      return res.status(400).json({ error: 'Valid username (3-32 chars) is required.' });
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Valid work email is required.' });
+    }
+    if (password.length < 8 || password.length > 128) {
+      return res.status(400).json({ error: 'Staff password must be at least 8 characters long.' });
+    }
+    if (!ALLOWED_ROLES.has(role)) {
+      return res.status(400).json({ error: 'Invalid admin role specified.' });
+    }
+
+    const duplicate = adminStore.some(
+      (m) => m.username.toLowerCase() === username || m.email.toLowerCase() === email
+    );
+    if (duplicate) {
+      return res.status(409).json({ error: 'An admin account with that username or email already exists.' });
+    }
+
+    const { salt, hash } = hashServerPassword(password);
+    const created: ServerAdminRecord = {
+      id: `adm-${Date.now()}`,
+      name,
+      username,
+      email,
+      role,
+      status: 'active',
+      phone,
+      createdAt: new Date().toISOString().split('T')[0],
+      lastActive: 'Just now',
+      passwordSalt: salt,
+      passwordHash: hash,
+    };
+
+    adminStore.unshift(created);
+    return res.status(201).json({
+      member: toPublicAdmin(created),
+      members: buildPublicMemberList(),
+    });
+  });
+
+  app.patch('/api/admin/members/:id/toggle', (req, res) => {
+    const admin = resolveAuthenticatedAdmin(req);
+    if (!admin) {
+      return res.status(401).json({ error: 'Admin authentication required.' });
+    }
+    if (admin.role !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Super Admin can change admin account status.' });
+    }
+
+    const targetId = String(req.params.id || '');
+    if (targetId === 'adm-env-root' || targetId === admin.id) {
+      return res.status(400).json({ error: 'Cannot suspend the active root administrator.' });
+    }
+
+    const target = adminStore.find((m) => m.id === targetId);
+    if (!target) {
+      return res.status(404).json({ error: 'Admin member not found.' });
+    }
+    if (target.role === 'Super Admin') {
+      return res.status(400).json({ error: 'Super Admin accounts cannot be suspended.' });
+    }
+
+    target.status = target.status === 'active' ? 'suspended' : 'active';
+    return res.json({ members: buildPublicMemberList() });
+  });
+
+  app.delete('/api/admin/members/:id', (req, res) => {
+    const admin = resolveAuthenticatedAdmin(req);
+    if (!admin) {
+      return res.status(401).json({ error: 'Admin authentication required.' });
+    }
+    if (admin.role !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Super Admin can remove admin accounts.' });
+    }
+
+    const targetId = String(req.params.id || '');
+    const index = adminStore.findIndex((m) => m.id === targetId);
+    if (index === -1) {
+      return res.status(404).json({ error: 'Admin member not found.' });
+    }
+    if (adminStore[index].role === 'Super Admin' || adminStore[index].id === admin.id) {
+      return res.status(400).json({ error: 'Root Super Admin accounts cannot be deleted.' });
+    }
+
+    adminStore.splice(index, 1);
+    return res.json({ members: buildPublicMemberList() });
   });
 
   // Vite middleware for development or static file serving for production

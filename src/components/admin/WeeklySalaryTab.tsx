@@ -93,15 +93,18 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
 
   const handleAddTier = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTierName) return;
+    if (!newTierName.trim() || newReqMembers < 1 || newReqDeposit < 0 || newSalary <= 0) {
+      showToast('Please enter valid positive tier thresholds and salary amount.', 'error');
+      return;
+    }
 
     const newTier: WeeklySalaryTier = {
       id: `s-tier-${Date.now()}`,
-      tierName: newTierName,
+      tierName: newTierName.trim(),
       requiredActiveMembers: Number(newReqMembers),
       requiredTeamDeposit: Number(newReqDeposit),
       weeklySalaryAmount: Number(newSalary),
-      badge: newBadge.toUpperCase() || 'CUSTOM LEADER',
+      badge: newBadge.trim().toUpperCase() || 'CUSTOM LEADER',
       status: 'active',
     };
 
@@ -137,16 +140,16 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+        <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#FB923C] to-[#D97706] text-white flex items-center justify-center shadow-sm shrink-0">
             <Award className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="font-jakarta text-lg font-bold text-[#0F172A]">
+            <h2 className="font-jakarta text-lg sm:text-xl font-bold text-[#0F172A]">
               Weekly Team Leader Salary Program
             </h2>
-            <p className="text-xs text-[#334155]">
+            <p className="text-[13px] text-[#334155]">
               Automatic weekly payouts to community leaders and team builders meeting qualification criteria.
             </p>
           </div>
@@ -155,7 +158,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
         <div className="flex items-center gap-2">
           <button
             onClick={() => setSubTab('tiers')}
-            className={`min-h-[38px] px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-bold transition cursor-pointer ${
               subTab === 'tiers'
                 ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-md'
                 : 'bg-[#FBF9F4] border border-[#E6E0D4] text-[#0A4D4E] hover:bg-[#EAF4F3]'
@@ -165,7 +168,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
           </button>
           <button
             onClick={() => setSubTab('claims')}
-            className={`min-h-[38px] px-4 py-2 rounded-xl text-xs font-bold transition relative cursor-pointer ${
+            className={`min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-bold transition relative cursor-pointer ${
               subTab === 'claims'
                 ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-md'
                 : 'bg-[#FBF9F4] border border-[#E6E0D4] text-[#0A4D4E] hover:bg-[#EAF4F3]'
@@ -173,7 +176,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
           >
             Salary Claims ({claims.length})
             {pendingClaimsCount > 0 && (
-              <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-mono">
+              <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-mono">
                 {pendingClaimsCount}
               </span>
             )}
@@ -190,7 +193,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
             </span>
             <button
               onClick={() => setShowAddTierModal(true)}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_6px_16px_rgba(22,163,74,0.24)] transition cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white text-[13px] font-bold flex items-center gap-1.5 shadow-[0_6px_16px_rgba(22,163,74,0.24)] transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Salary Tier</span>
@@ -205,7 +208,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF]">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF]">
                       {tier.badge}
                     </span>
                     <button
@@ -213,15 +216,15 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
                       className="p-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer"
                       title="Delete Tier"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
+                  <h3 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A] mb-1">
                     {tier.tierName}
                   </h3>
                   <div className="py-2.5 border-y border-[#EFE8DC] my-2">
-                    <span className="text-[11px] text-[#475569] font-semibold block">
+                    <span className="text-xs text-[#475569] font-semibold block">
                       Weekly Fixed Salary
                     </span>
                     <div className="text-xl font-bold font-mono tabular-nums text-[#15803D]">
@@ -230,7 +233,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 text-xs text-[#334155]">
+                  <div className="space-y-1.5 text-[13px] text-[#334155]">
                     <div className="flex justify-between">
                       <span>Active Referrals:</span>
                       <span className="font-mono font-bold tabular-nums text-[#0F172A]">
@@ -246,7 +249,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
                   </div>
                 </div>
 
-                <div className="pt-3 mt-3 border-t border-[#EFE8DC] flex items-center justify-between text-[11px]">
+                <div className="pt-3 mt-3 border-t border-[#EFE8DC] flex items-center justify-between text-xs">
                   <span className="text-[#475569]">Auto-Disbursed Every Monday</span>
                   <span className="text-[#15803D] font-bold">Active Rank</span>
                 </div>
@@ -261,99 +264,99 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
         <div className="space-y-4">
           <div className="p-4 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3.5 top-3 w-4 h-4 text-[#0A4D4E]" />
+              <Search className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
               <input
                 type="text"
                 placeholder="Search leader username or rank..."
                 value={searchClaim}
                 onChange={(e) => setSearchClaim(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                className="w-full min-h-[42px] pl-10 pr-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
               />
             </div>
-            <div className="text-xs text-[#334155] font-mono">
+            <div className="text-[13px] text-[#334155] font-mono">
               Pending Claims:{' '}
               <span className="text-[#B45309] font-bold">{pendingClaimsCount}</span>
             </div>
           </div>
 
           <div className="overflow-x-auto rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-            <table className="w-full text-left text-xs text-[#334155]">
-              <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase font-jakarta font-bold text-[11px] border-b border-[#D5E6E4]">
+            <table className="w-full text-left text-[13.5px] text-[#334155]">
+              <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
                 <tr>
-                  <th className="px-4 py-3">Leader Username</th>
-                  <th className="px-4 py-3">Rank / Tier</th>
-                  <th className="px-4 py-3">Active Team</th>
-                  <th className="px-4 py-3">Weekly Turnover</th>
-                  <th className="px-4 py-3">Salary Claim</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3.5">Leader Username</th>
+                  <th className="px-4 py-3.5">Rank / Tier</th>
+                  <th className="px-4 py-3.5">Active Team</th>
+                  <th className="px-4 py-3.5">Weekly Turnover</th>
+                  <th className="px-4 py-3.5">Salary Claim</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFE8DC]">
                 {filteredClaims.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-[#475569]">
+                    <td colSpan={7} className="px-4 py-10 text-center text-[13px] text-[#475569]">
                       No salary claims submitted yet.
                     </td>
                   </tr>
                 ) : (
                   filteredClaims.map((claim) => (
                     <tr key={claim.id} className="hover:bg-[#FBF9F4] transition">
-                      <td className="px-4 py-3 font-bold text-[#0F172A]">
+                      <td className="px-4 py-3.5 font-bold text-[#0F172A]">
                         @{claim.leaderUsername}
-                        <span className="block text-[11px] text-[#475569] font-mono font-normal">
+                        <span className="block text-xs text-[#475569] font-mono font-normal">
                           {claim.claimDate}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded bg-[#EAF4F3] text-[#0A4D4E] font-bold text-[11px] border border-[#C8E1DF]">
+                      <td className="px-4 py-3.5">
+                        <span className="px-2.5 py-0.5 rounded bg-[#EAF4F3] text-[#0A4D4E] font-bold text-xs border border-[#C8E1DF]">
                           {claim.tierName}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-[#0F172A]">
+                      <td className="px-4 py-3.5 font-mono text-[#0F172A]">
                         {claim.activeMembers} active
                       </td>
-                      <td className="px-4 py-3 font-mono text-[#0A4D4E] font-bold tabular-nums">
+                      <td className="px-4 py-3.5 font-mono text-[#0A4D4E] font-bold tabular-nums">
                         Rs {claim.teamDeposit.toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 font-mono font-bold tabular-nums text-[#15803D]">
+                      <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D]">
                         Rs {claim.salaryAmount.toLocaleString()}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3.5">
                         {claim.status === 'approved' && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] text-[11px] font-bold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] text-xs font-bold">
                             Approved
                           </span>
                         )}
                         {claim.status === 'pending' && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] text-[11px] font-bold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] text-xs font-bold">
                             Pending Review
                           </span>
                         )}
                         {claim.status === 'rejected' && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
                             Rejected
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3.5 text-right">
                         {claim.status === 'pending' ? (
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handleApproveClaim(claim.id)}
-                              className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-[11px] transition cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs transition cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               onClick={() => handleRejectClaim(claim.id)}
-                              className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-[11px] transition cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white font-bold text-xs transition cursor-pointer"
                             >
                               Reject
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-[#475569]">Processed</span>
+                          <span className="text-xs text-[#475569]">Processed</span>
                         )}
                       </td>
                     </tr>
@@ -370,7 +373,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 shadow-[0_20px_50px_rgba(10,77,78,0.18)] text-[#0F172A] space-y-4">
             <div className="flex items-center justify-between border-b border-[#EFE8DC] pb-3">
-              <h3 className="font-jakarta font-bold text-sm text-[#0F172A]">
+              <h3 className="font-jakarta font-bold text-base text-[#0F172A]">
                 Add New Weekly Salary Tier
               </h3>
               <button
@@ -383,59 +386,62 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
 
             <form onSubmit={handleAddTier} className="space-y-3">
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">Tier Name</label>
+                <label className="text-xs text-[#334155] font-bold block mb-1">Tier Name</label>
                 <input
                   type="text"
                   placeholder="e.g. Diamond Regional Director"
                   value={newTierName}
                   onChange={(e) => setNewTierName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                  <label className="text-xs text-[#334155] font-bold block mb-1">
                     Required Active Team
                   </label>
                   <input
                     type="number"
+                    min={1}
                     value={newReqMembers}
                     onChange={(e) => setNewReqMembers(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                  <label className="text-xs text-[#334155] font-bold block mb-1">
                     Weekly Salary (PKR)
                   </label>
                   <input
                     type="number"
+                    min={1}
                     value={newSalary}
                     onChange={(e) => setNewSalary(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono font-bold text-[#15803D] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono font-bold text-[#15803D] focus:outline-none focus:border-[#0A4D4E]"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Required Team Deposit (PKR)
                 </label>
                 <input
                   type="number"
+                  min={0}
                   value={newReqDeposit}
                   onChange={(e) => setNewReqDeposit(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#334155] font-bold block mb-1">
                   Badge Title
                 </label>
                 <input
@@ -443,7 +449,7 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
                   placeholder="e.g. VIP LEADER"
                   value={newBadge}
                   onChange={(e) => setNewBadge(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
@@ -451,13 +457,13 @@ export const WeeklySalaryTab: React.FC<{ initialSubTab?: 'tiers' | 'claims' }> =
                 <button
                   type="button"
                   onClick={() => setShowAddTierModal(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-bold text-[#334155] cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13px] font-bold text-[#334155] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-xs shadow-md transition cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white font-bold text-[13px] shadow-md transition cursor-pointer"
                 >
                   Create Salary Tier
                 </button>

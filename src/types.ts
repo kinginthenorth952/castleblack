@@ -194,11 +194,24 @@ export interface TaskReward {
 export interface PlatformExpense {
   id: string;
   title: string;
-  category: 'Server & Cloud' | 'Marketing & Promo' | 'SMS / OTP Gateway' | 'Staff Payroll' | 'WhatsApp API' | 'Operations';
+  category:
+    | 'Server Hosting'
+    | 'SMS & OTP Service'
+    | 'Marketing & Ads'
+    | 'Staff Payroll'
+    | 'Office / Legal'
+    | 'Miscellaneous'
+    | 'Server & Cloud'
+    | 'Marketing & Promo'
+    | 'SMS / OTP Gateway'
+    | 'WhatsApp API'
+    | 'Operations';
   amount: number;
+  paidTo?: string;
   date: string;
-  notes: string;
-  receiptId: string;
+  notes?: string;
+  receiptRef?: string;
+  receiptId?: string;
 }
 
 export interface WithdrawSlab {
@@ -227,13 +240,13 @@ export interface BlockedDevice {
   id: string;
   ipAddress: string;
   deviceFingerprint: string;
-  browser: string;
+  browser?: string;
   userAgent?: string;
   associatedAccount?: string;
   associatedUsername?: string;
   reason: string;
   blockedAt: string;
-  status: 'blocked' | 'whitelisted';
+  status?: 'blocked' | 'whitelisted';
 }
 
 export interface WeeklySalaryTier {
@@ -248,14 +261,20 @@ export interface WeeklySalaryTier {
 
 export interface SalaryClaim {
   id: string;
+  userId?: string;
+  username?: string;
   leaderUsername: string;
   tierName: string;
+  salaryTier?: string;
   activeMembers: number;
   teamDeposit: number;
   salaryAmount: number;
+  amount?: number;
   walletAddress?: string;
   claimDate: string;
   status: 'pending' | 'approved' | 'rejected';
+  processedDate?: string;
+  notes?: string;
 }
 
 export interface SpinnerGameConfig {

@@ -236,13 +236,13 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Analytics Top Toolbar: Period / Custom Date Filter + Export */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h2 className="font-jakarta text-lg sm:text-xl font-bold text-[#0F172A] tracking-tight">
-            Dashboard
+          <h2 className="font-jakarta text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
+            Analytics Overview
           </h2>
-          <p className="text-xs text-[#334155]">
-            Live Firestore analytics · Showing {analytics.periodLabel.toLowerCase()} activity &amp; all-time totals
+          <p className="text-[13px] text-[#334155] mt-0.5">
+            Live database analytics · Showing {analytics.periodLabel.toLowerCase()} activity &amp; all-time totals
           </p>
         </div>
 
@@ -261,7 +261,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
                 key={opt.id}
                 type="button"
                 onClick={() => setPeriod(opt.id)}
-                className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-[13px] font-bold transition cursor-pointer whitespace-nowrap ${
                   period === opt.id
                     ? 'bg-[#0A4D4E] text-white shadow-xs'
                     : 'text-[#334155] hover:bg-white hover:text-[#0A4D4E]'
@@ -273,14 +273,14 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           </div>
 
           {period === 'CUSTOM' && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE]">
-              <Calendar className="w-3.5 h-3.5 text-[#0A4D4E]" />
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] min-h-[38px]">
+              <Calendar className="w-4 h-4 text-[#0A4D4E]" />
               <input
                 type="date"
                 value={customDate}
                 max={toLocalDateKey()}
                 onChange={(e) => setCustomDate(e.target.value || toLocalDateKey())}
-                className="text-xs font-mono text-[#0F172A] bg-transparent focus:outline-none"
+                className="text-[13px] font-mono text-[#0F172A] bg-transparent focus:outline-none"
                 aria-label="Filter analytics by date"
               />
             </div>
@@ -289,9 +289,9 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           <button
             type="button"
             onClick={handleExportSummary}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E6E4] border border-[#C8E1DF] text-[#0A4D4E] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E6E4] border border-[#C8E1DF] text-[#0A4D4E] text-[13px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-4 h-4" />
             <span>Export CSV</span>
           </button>
         </div>
@@ -308,7 +308,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
             <UserIcon className="w-7 h-7 text-white" />
           </div>
           <div>
-            <span className="text-xs sm:text-sm font-semibold text-white/95 block">
+            <span className="text-[13px] sm:text-sm font-semibold text-white/95 block">
               Total User (All Users)
             </span>
             <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-white mt-0.5 block">
@@ -326,7 +326,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
             <UserCheck className="w-7 h-7 text-white" />
           </div>
           <div>
-            <span className="text-xs sm:text-sm font-semibold text-white/95 block">
+            <span className="text-[13px] sm:text-sm font-semibold text-white/95 block">
               Paid Users
             </span>
             <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-white mt-0.5 block">
@@ -341,9 +341,9 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateTab('TRANSACTIONS', { txType: 'referral_bonus' })}
-          className="text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer flex flex-col items-center justify-center min-h-[112px]"
+          className="text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer flex flex-col items-center justify-center min-h-[116px]"
         >
-          <span className="text-xs sm:text-sm font-semibold text-[#334155] leading-snug">
+          <span className="text-[13px] sm:text-sm font-semibold text-[#334155] leading-snug">
             Total Referral Commission
           </span>
           <span className="font-mono tabular-nums text-lg sm:text-2xl font-bold text-[#0F172A] mt-2 break-all">
@@ -354,9 +354,9 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateTab('USERS', { user: 'REF_RECEIVERS', userDate: '' })}
-          className="text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer flex flex-col items-center justify-center min-h-[112px]"
+          className="text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer flex flex-col items-center justify-center min-h-[116px]"
         >
-          <span className="text-xs sm:text-sm font-semibold text-[#334155] leading-snug">
+          <span className="text-[13px] sm:text-sm font-semibold text-[#334155] leading-snug">
             Referral Receivers
           </span>
           <span className="font-mono tabular-nums text-xl sm:text-2xl font-bold text-[#0F172A] mt-2">
@@ -376,7 +376,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
         }
         className="w-full text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer"
       >
-        <span className="text-xs sm:text-sm font-semibold text-[#334155] block">
+        <span className="text-[13px] sm:text-sm font-semibold text-[#334155] block">
           {analytics.periodLabel} Joined Users
         </span>
         <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-1.5 block">
@@ -395,7 +395,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
             <UserCheck className="w-7 h-7 text-[#FCD34D]" />
           </div>
           <div>
-            <span className="text-xs sm:text-sm font-semibold text-white/95 block">
+            <span className="text-[13px] sm:text-sm font-semibold text-white/95 block">
               Plan Active User
             </span>
             <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-white mt-0.5 block">
@@ -413,7 +413,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
             <UserIcon className="w-7 h-7 text-[#FCD34D]" />
           </div>
           <div>
-            <span className="text-xs sm:text-sm font-semibold text-white/95 block">
+            <span className="text-[13px] sm:text-sm font-semibold text-white/95 block">
               {analytics.periodLabel} Plan Buyer
             </span>
             <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-white mt-0.5 block">
@@ -430,7 +430,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           onClick={() => onNavigateTab('USERS', { user: 'INVESTED', userDate: '' })}
           className="text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer flex flex-col items-center justify-center min-h-[116px]"
         >
-          <span className="text-xs sm:text-sm font-semibold text-[#334155] leading-snug">
+          <span className="text-[13px] sm:text-sm font-semibold text-[#334155] leading-snug">
             Total Investment Users (Approved Deposits)
           </span>
           <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2">
@@ -443,7 +443,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           onClick={() => onNavigateTab('USERS', { user: 'WITHDRAWN', userDate: '' })}
           className="text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer flex flex-col items-center justify-center min-h-[116px]"
         >
-          <span className="text-xs sm:text-sm font-semibold text-[#334155] leading-snug">
+          <span className="text-[13px] sm:text-sm font-semibold text-[#334155] leading-snug">
             Users Withdrawn (Approved)
           </span>
           <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2">
@@ -456,7 +456,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           onClick={() => onNavigateTab('WITHDRAWALS', { withdraw: 'PENDING', withdrawGateway: 'ALL' })}
           className="text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#D97706] transition cursor-pointer flex flex-col items-center justify-center min-h-[116px]"
         >
-          <span className="text-xs sm:text-sm font-semibold text-[#334155] leading-snug">
+          <span className="text-[13px] sm:text-sm font-semibold text-[#334155] leading-snug">
             Pending Withdraw Users
           </span>
           <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2">
@@ -469,7 +469,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           onClick={() => onNavigateTab('USERS', { user: 'NOT_WITHDRAWN', userDate: '' })}
           className="text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer flex flex-col items-center justify-center min-h-[116px]"
         >
-          <span className="text-xs sm:text-sm font-semibold text-[#334155] leading-snug">
+          <span className="text-[13px] sm:text-sm font-semibold text-[#334155] leading-snug">
             Remaining Users (Not Withdrawn)
           </span>
           <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2">
@@ -484,7 +484,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
         onClick={() => onNavigateTab('WITHDRAWALS', { withdraw: 'APPROVED', withdrawGateway: 'ALL' })}
         className="w-full text-center p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.05)] hover:border-[#0A4D4E] transition cursor-pointer"
       >
-        <span className="text-xs sm:text-sm font-semibold text-[#334155] block">
+        <span className="text-[13px] sm:text-sm font-semibold text-[#334155] block">
           Approved Withdraw Amount (Total)
         </span>
         <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-1.5 block">
@@ -493,12 +493,12 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
       </button>
 
       {/* 8. Approved Withdrawal By Gateway Table */}
-      <section className="p-4 sm:p-6 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-4">
+      <section className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h3 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A] text-center sm:text-left">
+          <h3 className="font-jakarta text-lg sm:text-xl font-bold text-[#0F172A] text-center sm:text-left">
             Approved Withdrawal By Gateway
           </h3>
-          <span className="text-xs font-medium text-[#475569] text-center sm:text-right">
+          <span className="text-[13px] font-medium text-[#475569] text-center sm:text-right">
             Tap any gateway row to inspect payouts
           </span>
         </div>
@@ -507,16 +507,16 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#EAF4F3] border-b border-[#D5E6E4] text-xs font-jakarta font-bold text-[#0A4D4E]">
-                  <th className="py-2.5 px-3">Method</th>
-                  <th className="py-2.5 px-3 text-center">Users</th>
-                  <th className="py-2.5 px-3 text-center">Requests</th>
-                  <th className="py-2.5 px-3 text-right">Amount</th>
+                <tr className="bg-[#EAF4F3] border-b border-[#D5E6E4] text-xs uppercase tracking-wider font-jakarta font-bold text-[#0A4D4E]">
+                  <th className="py-3 px-4">Method</th>
+                  <th className="py-3 px-4 text-center">Users</th>
+                  <th className="py-3 px-4 text-center">Requests</th>
+                  <th className="py-3 px-4 text-right">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td colSpan={4} className="py-6 text-center text-xs text-[#475569]">
+                  <td colSpan={4} className="py-6 text-center text-[13px] text-[#475569]">
                     No approved withdrawals yet · {formatRs(0)}
                   </td>
                 </tr>
@@ -527,14 +527,14 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#EAF4F3] border-b border-[#D5E6E4] text-xs font-jakarta font-bold text-[#0A4D4E]">
-                  <th className="py-2.5 px-3">Method</th>
-                  <th className="py-2.5 px-3 text-center">Users</th>
-                  <th className="py-2.5 px-3 text-center">Requests</th>
-                  <th className="py-2.5 px-3 text-right">Amount</th>
+                <tr className="bg-[#EAF4F3] border-b border-[#D5E6E4] text-xs uppercase tracking-wider font-jakarta font-bold text-[#0A4D4E]">
+                  <th className="py-3 px-4">Method</th>
+                  <th className="py-3 px-4 text-center">Users</th>
+                  <th className="py-3 px-4 text-center">Requests</th>
+                  <th className="py-3 px-4 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFE8DC] text-xs sm:text-sm">
+              <tbody className="divide-y divide-[#EFE8DC] text-[13.5px] sm:text-sm">
                 {analytics.gatewayBreakdown.map((row) => (
                   <tr
                     key={row.method}
@@ -546,16 +546,16 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
                     }
                     className="hover:bg-[#FBF9F4] transition cursor-pointer"
                   >
-                    <td className="py-3 px-3 font-semibold text-[#0F172A]">
+                    <td className="py-3.5 px-4 font-semibold text-[#0F172A]">
                       {row.method}
                     </td>
-                    <td className="py-3 px-3 text-center font-mono tabular-nums text-[#334155]">
+                    <td className="py-3.5 px-4 text-center font-mono tabular-nums text-[#334155]">
                       {formatCount(row.uniqueUsers)}
                     </td>
-                    <td className="py-3 px-3 text-center font-mono tabular-nums text-[#334155]">
+                    <td className="py-3.5 px-4 text-center font-mono tabular-nums text-[#334155]">
                       {formatCount(row.requestCount)}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-[#15803D]">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-[#15803D]">
                       {formatRs(row.amount)}
                     </td>
                   </tr>
@@ -582,7 +582,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           <Banknote className="w-7 h-7 text-white" />
         </div>
         <div>
-          <span className="text-xs sm:text-sm font-semibold text-white/95 block">
+          <span className="text-[13px] sm:text-sm font-semibold text-white/95 block">
             {analytics.periodLabel} Invest
           </span>
           <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-white mt-0.5 block">
@@ -592,8 +592,8 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
       </button>
 
       {/* 10. Today Summary Container Card (2x2 Grid) */}
-      <section className="p-4 sm:p-6 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-4">
-        <h3 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A] text-center">
+      <section className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-4">
+        <h3 className="font-jakarta text-lg sm:text-xl font-bold text-[#0F172A] text-center">
           {analytics.periodLabel} Summary
         </h3>
 
@@ -607,9 +607,9 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
                 depositGateway: 'ALL',
               })
             }
-            className="text-center p-4 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] hover:border-[#0A4D4E] transition cursor-pointer"
+            className="text-center p-4 sm:p-5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] hover:border-[#0A4D4E] transition cursor-pointer"
           >
-            <span className="text-xs font-semibold text-[#334155] block leading-snug">
+            <span className="text-[13px] font-semibold text-[#334155] block leading-snug">
               {analytics.periodLabel} Deposit Taken (Users)
             </span>
             <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2 block">
@@ -626,9 +626,9 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
                 depositGateway: 'ALL',
               })
             }
-            className="text-center p-4 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] hover:border-[#15803D] transition cursor-pointer"
+            className="text-center p-4 sm:p-5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] hover:border-[#15803D] transition cursor-pointer"
           >
-            <span className="text-xs font-semibold text-[#334155] block leading-snug">
+            <span className="text-[13px] font-semibold text-[#334155] block leading-snug">
               {analytics.periodLabel} Deposit Approved (Users)
             </span>
             <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2 block">
@@ -645,9 +645,9 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
                 withdrawGateway: 'ALL',
               })
             }
-            className="text-center p-4 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] hover:border-[#0A4D4E] transition cursor-pointer"
+            className="text-center p-4 sm:p-5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] hover:border-[#0A4D4E] transition cursor-pointer"
           >
-            <span className="text-xs font-semibold text-[#334155] block leading-snug">
+            <span className="text-[13px] font-semibold text-[#334155] block leading-snug">
               {analytics.periodLabel} Withdraw Approved (Users)
             </span>
             <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2 block">
@@ -663,9 +663,9 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
                 withdrawGateway: 'ALL',
               })
             }
-            className="text-center p-4 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] hover:border-[#D97706] transition cursor-pointer"
+            className="text-center p-4 sm:p-5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] hover:border-[#D97706] transition cursor-pointer"
           >
-            <span className="text-xs font-semibold text-[#334155] block leading-snug">
+            <span className="text-[13px] font-semibold text-[#334155] block leading-snug">
               Remaining Withdraw (Users)
             </span>
             <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2 block">
@@ -691,7 +691,7 @@ export const AdminAnalyticsOverview: React.FC<AdminAnalyticsOverviewProps> = ({
           <HandCoins className="w-7 h-7 text-white" />
         </div>
         <div>
-          <span className="text-xs sm:text-sm font-semibold text-white/95 block">
+          <span className="text-[13px] sm:text-sm font-semibold text-white/95 block">
             {analytics.periodLabel} Withdraw
           </span>
           <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-white mt-0.5 block">
