@@ -42,10 +42,20 @@ import {
   setDoc, 
   updateDoc, 
   deleteDoc, 
+  getDoc,
   getDocs,
-  onSnapshot 
+  onSnapshot,
+  query,
+  where,
+  limit
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  db,
+  handleFirestoreError,
+  OperationType,
+  isFirestoreQuotaExceeded,
+  isQuotaExceededError,
+} from '../firebase';
 
 // Helper to sanitize any legacy site titles or branding to System Invest
 export function sanitizeSettings(settings: any): SystemSettings {
@@ -134,6 +144,9 @@ interface AppContextType {
   isAdminAuthenticated: boolean;
   currentAdminUser: AdminMember | null;
   isDbConnected: boolean;
+  isQuotaExceeded: boolean;
+  isSyncingCloud: boolean;
+  refreshCloudData: () => Promise<void>;
   toasts: ToastInfo[];
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
   
@@ -149,8 +162,8 @@ interface AppContextType {
   playWheelSpin: (cost: number, prize: number) => { success: boolean; prize: number };
   playCoinFlip: (choice: 'heads' | 'tails', stake: number, win: boolean, reward: number) => boolean;
   transferCommissionToBalance: (amount: number) => boolean;
-  userLogin: (usernameOrEmail: string, password?: string) => boolean;
-  userRegister: (data: Partial<User>) => boolean;
+  userLogin: (usernameOrEmail: string, password?: string) => Promise<boolean>;
+  userRegister: (data: Partial<User>) => Promise<boolean>;
   userLogout: () => void;
   linkUserReferral: (uplinerUsername: string) => Promise<boolean>;
 
@@ -504,6 +517,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [isDbConnected, setIsDbConnected] = useState<boolean>(false);
+  const [isQuotaExceeded, setIsQuotaExceeded] = useState<boolean>(() => isFirestoreQuotaExceeded());
+  const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastInfo[]>([]);
 
   // Local Storage Mirroring for instant offline capability
@@ -563,153 +578,254 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     blockedDevices
   ]);
 
-  // Real-time Cloud Firestore synchronization
-  useEffect(() => {
-    const unsubs: (() => void)[] = [];
-
+  // Quota-efficient Cloud Firestore loaders
+  const loadPublicConfig = useCallback(async () => {
+    if (isFirestoreQuotaExceeded()) {
+      setIsQuotaExceeded(true);
+      return;
+    }
     try {
-      // 1. Users real-time listener
-      const unsubUsers = onSnapshot(collection(db, 'users'), (snapshot) => {
+      const [settingsRes, plansRes] = await Promise.allSettled([
+        getDoc(doc(db, 'settings', 'global')),
+        getDocs(query(collection(db, 'plans'), limit(50))),
+      ]);
+
+      if (settingsRes.status === 'fulfilled') {
         setIsDbConnected(true);
-        if (!snapshot.empty) {
-          const loadedUsers: User[] = [];
-          snapshot.forEach((d) => {
-            loadedUsers.push(d.data() as User);
-          });
-          setUsers(loadedUsers);
-
-          // Real-time balance and user status sync
-          setCurrentUser((current) => {
-            if (!current) return null;
-            const updated = loadedUsers.find((u) => u.id === current.id);
-            return updated || current;
-          });
-        } else {
-          setUsers([]);
+        if (settingsRes.value.exists()) {
+          setSettings(sanitizeSettings(settingsRes.value.data()));
         }
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'users');
-      });
-      unsubs.push(unsubUsers);
+      } else {
+        handleFirestoreError(settingsRes.reason, OperationType.GET, 'settings/global');
+        if (isQuotaExceededError(settingsRes.reason)) setIsQuotaExceeded(true);
+      }
 
-      // 2. Investment plans listener
-      const unsubPlans = onSnapshot(collection(db, 'plans'), (snapshot) => {
-        if (!snapshot.empty) {
-          const loadedPlans: InvestmentPlan[] = [];
-          snapshot.forEach((d) => {
-            loadedPlans.push(d.data() as InvestmentPlan);
-          });
-          const healedPlans = sanitizePlans(loadedPlans);
-          healedPlans.forEach((healed, idx) => {
-            if (healed.name !== loadedPlans[idx].name) {
-              setDoc(doc(db, 'plans', healed.id), healed).catch(() => {});
-            }
-          });
-          setPlans(healedPlans);
-        } else {
+      if (plansRes.status === 'fulfilled') {
+        setIsDbConnected(true);
+        if (!plansRes.value.empty) {
+          const loadedPlans = plansRes.value.docs.map((d) => d.data() as InvestmentPlan);
+          setPlans(sanitizePlans(loadedPlans));
+        } else if (!localStorage.getItem(`${LOCAL_STORAGE_KEY}_plans_seeded_v1`)) {
+          localStorage.setItem(`${LOCAL_STORAGE_KEY}_plans_seeded_v1`, 'true');
           INITIAL_PLANS.forEach((p) => {
             setDoc(doc(db, 'plans', p.id), p).catch((e) =>
               handleFirestoreError(e, OperationType.WRITE, `plans/${p.id}`)
             );
           });
         }
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'plans');
-      });
-      unsubs.push(unsubPlans);
+      } else {
+        handleFirestoreError(plansRes.reason, OperationType.LIST, 'plans');
+        if (isQuotaExceededError(plansRes.reason)) setIsQuotaExceeded(true);
+      }
+    } catch (e) {
+      if (isQuotaExceededError(e) || isFirestoreQuotaExceeded()) setIsQuotaExceeded(true);
+    }
+  }, []);
 
-      // 3. User plans listener
-      const unsubUserPlans = onSnapshot(collection(db, 'user_plans'), (snapshot) => {
-        const loaded: UserActivePlan[] = [];
-        snapshot.forEach((d) => {
-          loaded.push(d.data() as UserActivePlan);
-        });
-        setUserPlans(loaded);
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'user_plans');
-      });
-      unsubs.push(unsubUserPlans);
+  const loadUserScopedData = useCallback(async (user: User) => {
+    if (isFirestoreQuotaExceeded()) {
+      setIsQuotaExceeded(true);
+      return;
+    }
+    try {
+      const [upRes, depRes, wdRes, txRes, refRes] = await Promise.allSettled([
+        getDocs(query(collection(db, 'user_plans'), where('userId', '==', user.id), limit(50))),
+        getDocs(query(collection(db, 'deposits'), where('userId', '==', user.id), limit(50))),
+        getDocs(query(collection(db, 'withdrawals'), where('userId', '==', user.id), limit(50))),
+        getDocs(query(collection(db, 'transactions'), where('userId', '==', user.id), limit(100))),
+        getDocs(query(collection(db, 'users'), where('referralBy', '==', user.username), limit(100))),
+      ]);
 
-      // 4. Deposits listener
-      const unsubDeposits = onSnapshot(collection(db, 'deposits'), (snapshot) => {
-        const loaded: DepositRecord[] = [];
-        snapshot.forEach((d) => {
-          loaded.push(d.data() as DepositRecord);
-        });
+      const checkErr = (res: PromiseSettledResult<unknown>, op: OperationType, path: string) => {
+        if (res.status === 'rejected') {
+          handleFirestoreError(res.reason, op, path);
+          if (isQuotaExceededError(res.reason)) setIsQuotaExceeded(true);
+        }
+      };
+
+      if (upRes.status === 'fulfilled') {
+        setUserPlans(upRes.value.docs.map((d) => d.data() as UserActivePlan));
+      } else {
+        checkErr(upRes, OperationType.LIST, 'user_plans');
+      }
+
+      if (depRes.status === 'fulfilled') {
+        const loaded = depRes.value.docs.map((d) => d.data() as DepositRecord);
         loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setDeposits(loaded);
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'deposits');
-      });
-      unsubs.push(unsubDeposits);
+      } else {
+        checkErr(depRes, OperationType.LIST, 'deposits');
+      }
 
-      // 5. Withdrawals listener
-      const unsubWithdrawals = onSnapshot(collection(db, 'withdrawals'), (snapshot) => {
-        const loaded: WithdrawRecord[] = [];
-        snapshot.forEach((d) => {
-          loaded.push(d.data() as WithdrawRecord);
-        });
+      if (wdRes.status === 'fulfilled') {
+        const loaded = wdRes.value.docs.map((d) => d.data() as WithdrawRecord);
         loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setWithdrawals(loaded);
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'withdrawals');
-      });
-      unsubs.push(unsubWithdrawals);
+      } else {
+        checkErr(wdRes, OperationType.LIST, 'withdrawals');
+      }
 
-      // 6. Transactions ledger listener
-      const unsubTransactions = onSnapshot(collection(db, 'transactions'), (snapshot) => {
-        const loaded: TransactionRecord[] = [];
-        snapshot.forEach((d) => {
-          loaded.push(d.data() as TransactionRecord);
-        });
+      if (txRes.status === 'fulfilled') {
+        const loaded = txRes.value.docs.map((d) => d.data() as TransactionRecord);
         loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setTransactions(loaded);
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'transactions');
-      });
-      unsubs.push(unsubTransactions);
+      } else {
+        checkErr(txRes, OperationType.LIST, 'transactions');
+      }
 
-      // 7. System settings listener
-      const unsubSettings = onSnapshot(doc(db, 'settings', 'global'), (docSnap) => {
-        if (docSnap.exists()) {
-          const remoteSettings = docSnap.data();
-          const sanitized = sanitizeSettings(remoteSettings);
-          
-          // Self-heal: Proactively sync back to Firestore if the DB settings are legacy
-          if (
-            remoteSettings.siteName !== sanitized.siteName ||
-            remoteSettings.heroHeadline !== sanitized.heroHeadline ||
-            remoteSettings.heroSubheadline !== sanitized.heroSubheadline ||
-            remoteSettings.noticeBanner !== sanitized.noticeBanner ||
-            remoteSettings.easypaisaTitle !== sanitized.easypaisaTitle ||
-            remoteSettings.jazzcashTitle !== sanitized.jazzcashTitle ||
-            remoteSettings.bankTitle !== sanitized.bankTitle ||
-            remoteSettings.whatsappGroup !== sanitized.whatsappGroup ||
-            remoteSettings.whatsappChannel !== sanitized.whatsappChannel ||
-            remoteSettings.telegramSupport !== sanitized.telegramSupport
-          ) {
-            setDoc(doc(db, 'settings', 'global'), sanitized).catch(() => {});
-          }
-          
-          setSettings(sanitized);
-        } else {
-          setDoc(doc(db, 'settings', 'global'), sanitizeSettings(INITIAL_SETTINGS)).catch((e) =>
-            handleFirestoreError(e, OperationType.WRITE, 'settings/global')
-          );
-        }
-      }, (err) => {
-        handleFirestoreError(err, OperationType.GET, 'settings/global');
-      });
-      unsubs.push(unsubSettings);
-
+      if (refRes.status === 'fulfilled') {
+        const refs = refRes.value.docs.map((d) => d.data() as User);
+        setUsers((prev) => {
+          const merged = new Map<string, User>();
+          prev.forEach((u) => merged.set(u.id, u));
+          merged.set(user.id, user);
+          refs.forEach((r) => merged.set(r.id, r));
+          return Array.from(merged.values());
+        });
+      } else {
+        checkErr(refRes, OperationType.LIST, 'users');
+      }
     } catch (e) {
-      console.warn('Firestore initialization notice:', e);
+      if (isQuotaExceededError(e) || isFirestoreQuotaExceeded()) setIsQuotaExceeded(true);
+    }
+  }, []);
+
+  const loadAdminScopedData = useCallback(async () => {
+    if (isFirestoreQuotaExceeded()) {
+      setIsQuotaExceeded(true);
+      return;
+    }
+    setIsSyncingCloud(true);
+    try {
+      const [usersRes, upRes, depRes, wdRes, txRes, settingsRes, plansRes] = await Promise.allSettled([
+        getDocs(query(collection(db, 'users'), limit(500))),
+        getDocs(query(collection(db, 'user_plans'), limit(300))),
+        getDocs(query(collection(db, 'deposits'), limit(200))),
+        getDocs(query(collection(db, 'withdrawals'), limit(200))),
+        getDocs(query(collection(db, 'transactions'), limit(300))),
+        getDoc(doc(db, 'settings', 'global')),
+        getDocs(query(collection(db, 'plans'), limit(50))),
+      ]);
+
+      const checkErr = (res: PromiseSettledResult<unknown>, op: OperationType, path: string) => {
+        if (res.status === 'rejected') {
+          handleFirestoreError(res.reason, op, path);
+          if (isQuotaExceededError(res.reason)) setIsQuotaExceeded(true);
+        }
+      };
+
+      if (usersRes.status === 'fulfilled') {
+        setIsDbConnected(true);
+        setUsers(usersRes.value.docs.map((d) => d.data() as User));
+      } else {
+        checkErr(usersRes, OperationType.LIST, 'users');
+      }
+
+      if (upRes.status === 'fulfilled') {
+        setUserPlans(upRes.value.docs.map((d) => d.data() as UserActivePlan));
+      } else {
+        checkErr(upRes, OperationType.LIST, 'user_plans');
+      }
+
+      if (depRes.status === 'fulfilled') {
+        const loaded = depRes.value.docs.map((d) => d.data() as DepositRecord);
+        loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setDeposits(loaded);
+      } else {
+        checkErr(depRes, OperationType.LIST, 'deposits');
+      }
+
+      if (wdRes.status === 'fulfilled') {
+        const loaded = wdRes.value.docs.map((d) => d.data() as WithdrawRecord);
+        loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setWithdrawals(loaded);
+      } else {
+        checkErr(wdRes, OperationType.LIST, 'withdrawals');
+      }
+
+      if (txRes.status === 'fulfilled') {
+        const loaded = txRes.value.docs.map((d) => d.data() as TransactionRecord);
+        loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setTransactions(loaded);
+      } else {
+        checkErr(txRes, OperationType.LIST, 'transactions');
+      }
+
+      if (settingsRes.status === 'fulfilled' && settingsRes.value.exists()) {
+        setSettings(sanitizeSettings(settingsRes.value.data()));
+      } else if (settingsRes.status === 'rejected') {
+        checkErr(settingsRes, OperationType.GET, 'settings/global');
+      }
+
+      if (plansRes.status === 'fulfilled' && !plansRes.value.empty) {
+        setPlans(sanitizePlans(plansRes.value.docs.map((d) => d.data() as InvestmentPlan)));
+      } else if (plansRes.status === 'rejected') {
+        checkErr(plansRes, OperationType.LIST, 'plans');
+      }
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  }, []);
+
+  const refreshCloudData = useCallback(async () => {
+    await loadPublicConfig();
+    if (isAdminAuthenticated) {
+      await loadAdminScopedData();
+    } else if (currentUserRef.current) {
+      await loadUserScopedData(currentUserRef.current);
+    }
+  }, [isAdminAuthenticated, loadAdminScopedData, loadPublicConfig, loadUserScopedData]);
+
+  // 1. One-time public config load on boot (no continuous whole-DB listeners for visitors)
+  useEffect(() => {
+    void loadPublicConfig();
+  }, [loadPublicConfig]);
+
+  // 2. Scoped user sync (1 live user doc + bounded user-owned one-time queries)
+  const currentUserId = currentUser?.id;
+  const currentUserName = currentUser?.username;
+  useEffect(() => {
+    if (!currentUserId || isAdminAuthenticated) return;
+    if (isFirestoreQuotaExceeded()) {
+      setIsQuotaExceeded(true);
+      return;
     }
 
+    if (currentUserRef.current) {
+      void loadUserScopedData(currentUserRef.current);
+    }
+
+    const unsubSelf = onSnapshot(
+      doc(db, 'users', currentUserId),
+      (docSnap) => {
+        setIsDbConnected(true);
+        if (docSnap.exists()) {
+          const updated = docSnap.data() as User;
+          setCurrentUser(updated);
+          setUsers((prev) => {
+            const exists = prev.some((u) => u.id === updated.id);
+            return exists ? prev.map((u) => (u.id === updated.id ? updated : u)) : [updated, ...prev];
+          });
+        }
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.GET, `users/${currentUserId}`);
+        if (isQuotaExceededError(err) || isFirestoreQuotaExceeded()) {
+          setIsQuotaExceeded(true);
+        }
+      }
+    );
+
     return () => {
-      unsubs.forEach((u) => u());
+      unsubSelf();
     };
-  }, []);
+  }, [currentUserId, currentUserName, isAdminAuthenticated, loadUserScopedData]);
+
+  // 3. Admin-only bounded sync when admin signs in
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    void loadAdminScopedData();
+  }, [isAdminAuthenticated, loadAdminScopedData]);
 
   // Keep fresh refs for the automated ROI engine
   const usersRef = useRef<User[]>(users);
@@ -876,21 +992,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
-  // Run automated profit cycle when cloud data syncs & every 60 seconds
+  // Run automated profit cycle when logged in & every 60 seconds
   useEffect(() => {
-    if (!isDbConnected) return;
+    if (!isDbConnected || (!currentUserId && !isAdminAuthenticated)) return;
     const timer = setTimeout(() => {
       runAutomatedProfitCycle();
     }, 1200);
     return () => clearTimeout(timer);
-  }, [isDbConnected, userPlans.length, users.length, settings.autoProfitEnabled, runAutomatedProfitCycle]);
+  }, [isDbConnected, currentUserId, isAdminAuthenticated, userPlans.length, users.length, settings.autoProfitEnabled, runAutomatedProfitCycle]);
 
   useEffect(() => {
+    if (!currentUserId && !isAdminAuthenticated) return;
     const interval = setInterval(() => {
       runAutomatedProfitCycle();
     }, 60 * 1000);
     return () => clearInterval(interval);
-  }, [runAutomatedProfitCycle]);
+  }, [currentUserId, isAdminAuthenticated, runAutomatedProfitCycle]);
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
@@ -1120,21 +1237,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
-  // User Login with Firestore + local support
-  const userLogin = (usernameOrNumber: string, password?: string): boolean => {
-    const clean = usernameOrNumber.trim().toLowerCase();
+  // User Login with targeted Firestore lookup + local cache fallback
+  const userLogin = async (usernameOrNumber: string, password?: string): Promise<boolean> => {
+    const raw = usernameOrNumber.trim();
+    const clean = raw.toLowerCase();
     const cleanCompact = clean.replace(/\s+/g, '');
     if (!clean) {
       showToast('Please enter your username.', 'error');
       return false;
     }
 
-    const found = users.find(
+    let found = users.find(
       (u) =>
         u.username.toLowerCase() === clean ||
         (u.mobile && u.mobile.replace(/\s+/g, '').toLowerCase() === cleanCompact) ||
         (u.email && u.email.toLowerCase() === clean)
     );
+
+    if (!found && !isFirestoreQuotaExceeded()) {
+      try {
+        const byUsername = await getDocs(
+          query(collection(db, 'users'), where('username', '==', clean), limit(1))
+        );
+        if (!byUsername.empty) {
+          found = byUsername.docs[0].data() as User;
+        } else {
+          const byMobile = await getDocs(
+            query(collection(db, 'users'), where('mobile', '==', raw), limit(1))
+          );
+          if (!byMobile.empty) {
+            found = byMobile.docs[0].data() as User;
+          } else {
+            const byEmail = await getDocs(
+              query(collection(db, 'users'), where('email', '==', clean), limit(1))
+            );
+            if (!byEmail.empty) {
+              found = byEmail.docs[0].data() as User;
+            }
+          }
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, 'users');
+        if (isQuotaExceededError(err) || isFirestoreQuotaExceeded()) {
+          setIsQuotaExceeded(true);
+        }
+      }
+    }
 
     if (found) {
       if (found.status === 'blocked') {
@@ -1145,17 +1293,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showToast('Incorrect password. Please try again.', 'error');
         return false;
       }
+      setUsers((prev) =>
+        prev.some((u) => u.id === found!.id) ? prev : [found!, ...prev]
+      );
       setCurrentUser(found);
       showToast(`Welcome back, ${found.username}!`, 'success');
       return true;
+    } else if (isFirestoreQuotaExceeded()) {
+      showToast('Daily database read limit reached. Please try again after quota reset or upgrade.', 'error');
+      return false;
     } else {
       showToast('Account not found. Please check your username or register.', 'error');
       return false;
     }
   };
 
-  // Fresh User Registration (Guaranteed 0 balance, 0 plans, stored in Firestore)
-  const userRegister = (data: Partial<User>): boolean => {
+  // Fresh User Registration (Targeted uniqueness & upliner check, stored in Firestore)
+  const userRegister = async (data: Partial<User>): Promise<boolean> => {
     const cleanUsername = (data.username || '').toLowerCase().trim();
     const cleanEmail = (data.email || '').toLowerCase().trim();
     const cleanMobile = (data.mobile || '').trim();
@@ -1166,12 +1320,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return false;
     }
 
-    const existing = users.find(
+    let existing = users.find(
       (u) =>
         u.username.toLowerCase() === cleanUsername ||
         (cleanMobileCompact && u.mobile && u.mobile.replace(/\s+/g, '') === cleanMobileCompact) ||
         (cleanEmail && u.email && u.email.toLowerCase() === cleanEmail)
     );
+
+    if (!existing && !isFirestoreQuotaExceeded()) {
+      try {
+        const dupUser = await getDocs(
+          query(collection(db, 'users'), where('username', '==', cleanUsername), limit(1))
+        );
+        if (!dupUser.empty) {
+          existing = dupUser.docs[0].data() as User;
+        } else if (cleanMobile) {
+          const dupMob = await getDocs(
+            query(collection(db, 'users'), where('mobile', '==', cleanMobile), limit(1))
+          );
+          if (!dupMob.empty) {
+            existing = dupMob.docs[0].data() as User;
+          }
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, 'users');
+        if (isQuotaExceededError(err) || isFirestoreQuotaExceeded()) {
+          setIsQuotaExceeded(true);
+        }
+      }
+    }
+
     if (existing) {
       showToast('An account with this username or number already exists. Please sign in.', 'error');
       return false;
@@ -1189,6 +1367,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           u.id.toLowerCase() === rawRef.toLowerCase() ||
           (u.email && u.email.toLowerCase() === rawRef.toLowerCase())
       );
+      if (!uplinerUser && !isFirestoreQuotaExceeded()) {
+        try {
+          const refSnap = await getDocs(
+            query(collection(db, 'users'), where('username', '==', rawRef.toLowerCase()), limit(1))
+          );
+          if (!refSnap.empty) {
+            uplinerUser = refSnap.docs[0].data() as User;
+          }
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, 'users');
+        }
+      }
       if (uplinerUser && uplinerUser.username.toLowerCase() !== cleanUsername) {
         resolvedReferralBy = uplinerUser.username;
       } else if (rawRef.toLowerCase() !== cleanUsername) {
@@ -1279,12 +1469,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return false;
     }
 
-    const upliner = users.find(
+    let upliner = users.find(
       (u) =>
         u.username.toLowerCase() === cleanUpliner ||
         u.id.toLowerCase() === cleanUpliner ||
         (u.email && u.email.toLowerCase() === cleanUpliner)
     );
+
+    if (!upliner && !isFirestoreQuotaExceeded()) {
+      try {
+        const snap = await getDocs(
+          query(collection(db, 'users'), where('username', '==', cleanUpliner), limit(1))
+        );
+        if (!snap.empty) {
+          upliner = snap.docs[0].data() as User;
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, 'users');
+      }
+    }
 
     if (!upliner) {
       showToast(`Sponsor username "${uplinerUsername}" not found. Please verify spelling.`, 'error');
@@ -2358,7 +2561,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       for (const colName of collectionsToWipe) {
         try {
           const colRef = collection(db, colName);
-          const snap = await getDocs(colRef);
+          const snap = await getDocs(query(colRef, limit(500)));
           for (const docSnap of snap.docs) {
             await deleteDoc(doc(db, colName, docSnap.id)).catch(() => {});
           }
@@ -2544,6 +2747,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isAdminAuthenticated,
         currentAdminUser,
         isDbConnected,
+        isQuotaExceeded,
+        isSyncingCloud,
+        refreshCloudData,
         toasts,
         showToast,
         theme,

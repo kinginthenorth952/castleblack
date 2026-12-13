@@ -29,6 +29,7 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const siteName = settings?.siteName || 'System Invest';
 
@@ -54,8 +55,9 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
     }
   }, []);
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!regUsername.trim()) {
       showToast('Please enter a username.', 'error');
       return;
@@ -73,7 +75,8 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
     const cleanNumber = regNumber.trim();
     const cleanRef = regReferral.trim();
 
-    const success = userRegister({
+    setIsSubmitting(true);
+    const success = await userRegister({
       username: cleanUsername,
       firstName: cleanUsername,
       email: '',
@@ -81,6 +84,7 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
       password: regPassword,
       referralBy: cleanRef || 'Direct User',
     });
+    setIsSubmitting(false);
 
     if (success) {
       if (typeof window !== 'undefined') {
@@ -91,8 +95,9 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!loginUsername.trim()) {
       showToast('Please enter your username.', 'error');
       return;
@@ -102,7 +107,9 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
       return;
     }
 
-    const success = userLogin(loginUsername.trim(), loginPassword);
+    setIsSubmitting(true);
+    const success = await userLogin(loginUsername.trim(), loginPassword);
+    setIsSubmitting(false);
     if (success) {
       setCurrentView('dashboard');
     }
@@ -205,10 +212,11 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] mt-4 py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:brightness-105 text-white font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-[0_6px_16px_rgba(6,56,57,0.25)]"
+                disabled={isSubmitting}
+                className="w-full min-h-[48px] mt-4 py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:brightness-105 text-white font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 disabled:opacity-50 cursor-pointer shadow-[0_6px_16px_rgba(6,56,57,0.25)]"
               >
                 <LogIn className="w-4 h-4" />
-                <span>Login</span>
+                <span>{isSubmitting ? 'Signing in...' : 'Login'}</span>
               </button>
 
               <div className="text-center text-xs sm:text-[13px] text-[#334155] pt-2">
@@ -292,10 +300,11 @@ export function AuthView({ initialMode }: { initialMode?: 'login' | 'register' }
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] mt-4 py-3 rounded-xl bg-gradient-to-b from-[#FB923C] via-[#F97316] to-[#C2410C] hover:brightness-105 text-white font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-[0_6px_16px_rgba(234,88,12,0.26)]"
+                disabled={isSubmitting}
+                className="w-full min-h-[48px] mt-4 py-3 rounded-xl bg-gradient-to-b from-[#FB923C] via-[#F97316] to-[#C2410C] hover:brightness-105 text-white font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 disabled:opacity-50 cursor-pointer shadow-[0_6px_16px_rgba(234,88,12,0.26)]"
               >
                 <UserPlus className="w-4 h-4" />
-                <span>Registration</span>
+                <span>{isSubmitting ? 'Creating account...' : 'Registration'}</span>
               </button>
 
               <div className="text-center text-xs sm:text-[13px] text-[#334155] pt-2">

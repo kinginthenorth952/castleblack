@@ -9,6 +9,7 @@ import {
   Bell,
   ChevronDown,
   ShieldCheck,
+  RefreshCw,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { LoginAsUserModal } from './LoginAsUserModal';
@@ -34,6 +35,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     deposits,
     withdrawals,
     currentAdminUser,
+    refreshCloudData,
+    isSyncingCloud,
   } = useApp();
   const [showLoginAsModal, setShowLoginAsModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -99,6 +102,20 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         >
           <UserCheck className="w-3.5 h-3.5" />
           <span>Login As User</span>
+        </button>
+
+        {/* Sync Data Quick Action */}
+        <button
+          id="btn-header-sync-cloud"
+          type="button"
+          onClick={() => void refreshCloudData()}
+          disabled={isSyncingCloud}
+          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+          title="Refresh latest records from database"
+          aria-label="Sync database records"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin' : ''}`} />
+          <span className="hidden sm:inline">{isSyncingCloud ? 'Syncing...' : 'Sync'}</span>
         </button>
 
         {/* Distribute Profit Quick Action */}
