@@ -303,13 +303,6 @@ export function LandingPageView() {
             >
               Member Login
             </button>
-            <button
-              type="button"
-              onClick={() => setCurrentView('admin')}
-              className="hover:text-[#0A4D4E] font-bold transition-colors cursor-pointer"
-            >
-              Admin Login
-            </button>
           </div>
         </div>
       </footer>
