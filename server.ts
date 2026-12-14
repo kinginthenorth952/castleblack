@@ -316,7 +316,7 @@ async function startServer() {
     }
 
     const credential =
-      typeof req.body?.credential === 'string' ? req.body.credential.trim().toLowerCase() : '';
+      typeof req.body?.credential === 'string' ? req.body.credential.trim() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
 
     if (!credential || !password) {
@@ -327,8 +327,8 @@ async function startServer() {
     const envCreds = getEnvAdminCredentials();
     if (
       envCreds &&
-      (constantTimeCompare(credential, envCreds.username.toLowerCase()) ||
-        constantTimeCompare(credential, `${envCreds.username.toLowerCase()}@systeminvest.com`)) &&
+      (constantTimeCompare(credential.toLowerCase(), envCreds.username.toLowerCase()) ||
+        constantTimeCompare(credential.toLowerCase(), `${envCreds.username.toLowerCase()}@systeminvest.com`)) &&
       constantTimeCompare(password, envCreds.password)
     ) {
       clearFailedAttempts(clientKey);
