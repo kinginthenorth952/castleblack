@@ -37,21 +37,22 @@ export function PrimeInvestLogo({
       <svg viewBox="0 0 100 100" className="w-full h-full">
         <defs>
           <linearGradient id="spfNavyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#0D5A5B" />
-            <stop offset="100%" stopColor="#063839" />
+            <stop offset="0%" stopColor="#EA580C" />
+            <stop offset="55%" stopColor="#C2410C" />
+            <stop offset="100%" stopColor="#7C2D12" />
           </linearGradient>
           <linearGradient id="spfBronzeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FBBF24" />
-            <stop offset="50%" stopColor="#F59E0B" />
-            <stop offset="100%" stopColor="#D97706" />
+            <stop offset="0%" stopColor="#FDBA74" />
+            <stop offset="50%" stopColor="#FB923C" />
+            <stop offset="100%" stopColor="#EA580C" />
           </linearGradient>
         </defs>
 
         {/* Outer Circular Medallion */}
         <circle cx="50" cy="50" r="47" fill="#FFFFFF" stroke="url(#spfBronzeGrad)" strokeWidth="2.5" />
-        <circle cx="50" cy="50" r="42" fill="#FBF9F4" stroke="#E6E0D4" strokeWidth="1" />
+        <circle cx="50" cy="50" r="42" fill="#FFF9F2" stroke="#EFE2D1" strokeWidth="1" />
 
-        {/* Deep Emerald-Teal Heraldic Shield */}
+        {/* Molten Orange Heraldic Shield */}
         <path 
           d="M50,18 L68,25.5 L68,45 C68,56.5 58.5,66 50,70 C41.5,66 32,56.5 32,45 L32,25.5 Z" 
           fill="url(#spfNavyGrad)" 
@@ -63,11 +64,11 @@ export function PrimeInvestLogo({
         <path 
           d="M50,22 L64,28 L64,44 C64,53.5 56.5,61.5 50,65 C43.5,61.5 36,53.5 36,44 L36,28 Z" 
           fill="none" 
-          stroke="rgba(255,255,255,0.22)" 
+          stroke="rgba(255,255,255,0.28)" 
           strokeWidth="0.8" 
         />
 
-        {/* Warm Gold Growth Bars */}
+        {/* Luminous Tangerine Growth Bars */}
         <rect x="39" y="45" width="3.5" height="9" rx="0.8" fill="url(#spfBronzeGrad)" />
         <rect x="45" y="39" width="3.5" height="15" rx="0.8" fill="url(#spfBronzeGrad)" />
         <rect x="51" y="33" width="3.5" height="21" rx="0.8" fill="url(#spfBronzeGrad)" />
@@ -90,27 +91,27 @@ export function PrimeInvestLogo({
           textAnchor="middle" 
           fontSize="6" 
           fontWeight="800" 
-          fontFamily="'Plus Jakarta Sans', sans-serif" 
+          fontFamily="'Outfit', sans-serif" 
           letterSpacing="0.8" 
-          fill="#0F172A"
+          fill="#111827"
         >
           SYSTEM
         </text>
 
-        <line x1="23" y1="86" x2="32" y2="86" stroke="#D97706" strokeWidth="1" strokeLinecap="round" />
+        <line x1="23" y1="86" x2="32" y2="86" stroke="#EA580C" strokeWidth="1" strokeLinecap="round" />
         <text 
           x="50" 
           y="88.5" 
           textAnchor="middle" 
           fontSize="4.6" 
           fontWeight="700" 
-          fontFamily="'Plus Jakarta Sans', sans-serif" 
+          fontFamily="'Outfit', sans-serif" 
           letterSpacing="0.9" 
-          fill="#0A4D4E"
+          fill="#C2410C"
         >
           INVEST
         </text>
-        <line x1="68" y1="86" x2="77" y2="86" stroke="#D97706" strokeWidth="1" strokeLinecap="round" />
+        <line x1="68" y1="86" x2="77" y2="86" stroke="#EA580C" strokeWidth="1" strokeLinecap="round" />
       </svg>
     </div>
   );

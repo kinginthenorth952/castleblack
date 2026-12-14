@@ -147,7 +147,7 @@ function AppContent() {
   const showBottomNav = currentUser && !['login', 'register', 'admin', 'landing'].includes(currentView);
 
   return (
-    <div className="min-h-screen relative bg-transparent text-[#0F172A] dark:text-[#F1F5F9] selection:bg-[#0A4D4E] selection:text-white font-sans antialiased transition-colors duration-200">
+    <div className="min-h-screen relative bg-transparent text-[#111827] dark:text-[#FAF7F2] selection:bg-[#EA580C] selection:text-white font-sans antialiased transition-colors duration-300">
       <LiveAnimatedBg />
 
       {/* Dynamic View */}
@@ -165,17 +165,17 @@ function AppContent() {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`px-4 py-3 rounded-xl border shadow-[0_10px_30px_rgba(10,77,78,0.12)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex items-center gap-2.5 text-xs sm:text-[13px] font-medium max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
+              className={`px-4 py-3 rounded-xl border shadow-[0_10px_30px_rgba(234,88,12,0.16)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.55)] flex items-center gap-2.5 text-xs sm:text-[13px] font-medium max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
                 toast.type === 'success'
-                  ? 'bg-white dark:bg-[#0E1D20] border-[#BCE3D0] dark:border-emerald-800/60 text-[#0F172A] dark:text-slate-100'
+                  ? 'bg-white dark:bg-[#140F0D] border-[#BCE3D0] dark:border-emerald-800/60 text-[#111827] dark:text-stone-100'
                   : toast.type === 'error'
-                    ? 'bg-white dark:bg-[#0E1D20] border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300'
-                    : 'bg-white dark:bg-[#0E1D20] border-[#E6E0D4] dark:border-[#1E3539] text-[#0F172A] dark:text-slate-100'
+                    ? 'bg-white dark:bg-[#140F0D] border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300'
+                    : 'bg-white dark:bg-[#140F0D] border-[#EFE2D1] dark:border-[#2D2019] text-[#111827] dark:text-stone-100'
               }`}
             >
               {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0 text-[#15803D] dark:text-emerald-400" />}
               {toast.type === 'error' && <XCircle className="w-4 h-4 shrink-0 text-[#B91C1C] dark:text-red-400" />}
-              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D97706] dark:text-amber-400" />}
+              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#EA580C] dark:text-[#FB923C]" />}
               <span>{toast.message}</span>
             </div>
           ))}

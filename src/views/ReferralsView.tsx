@@ -182,7 +182,7 @@ export function ReferralsView() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] dark:text-slate-100 flex flex-col items-center">
+    <div className="w-full min-h-screen bg-transparent pb-28 text-[#111827] dark:text-[#FAF7F2] flex flex-col items-center">
       <Header
         title={settings?.siteName || 'System Invest'}
         subtitle="Member Network"
@@ -192,23 +192,23 @@ export function ReferralsView() {
 
       <main className="w-full max-w-2xl px-3 sm:px-4 space-y-4 sm:space-y-5 mt-4 sm:mt-6">
         {/* Referral Network Card */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none">
+        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] flex items-center justify-center text-white shadow-xs shrink-0">
-              <Network className="w-6 h-6 text-[#FCD34D]" />
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#F97316] to-[#C2410C] flex items-center justify-center text-white shadow-[0_4px_14px_rgba(234,88,12,0.3)] shrink-0">
+              <Network className="w-6 h-6 text-[#FEF08A]" />
             </div>
 
             <div className="flex-1 min-w-0">
-              <span className="text-[11px] uppercase font-bold text-[#0A4D4E] dark:text-teal-400 tracking-wider block">
+              <span className="text-[11px] uppercase font-bold text-[#C2410C] dark:text-[#FB923C] tracking-wider block">
                 Affiliate Protocol
               </span>
-              <h2 className="font-jakarta text-base sm:text-lg font-bold text-[#0F172A] dark:text-slate-100 truncate">
+              <h2 className="font-jakarta text-base sm:text-lg font-bold text-[#111827] dark:text-[#FAF7F2] truncate">
                 {currentUser?.username || 'investor'}
               </h2>
               <div className="flex items-center gap-2 mt-0.5">
-                <p className="text-xs text-[#334155] dark:text-slate-300">
+                <p className="text-xs text-[#374151] dark:text-[#D6CFC7]">
                   Referred by{' '}
-                  <span className="font-bold text-[#0A4D4E] dark:text-teal-300">
+                  <span className="font-bold text-[#C2410C] dark:text-[#FB923C]">
                     {currentUser?.referralBy || 'Direct Registration'}
                   </span>
                 </p>
@@ -216,7 +216,7 @@ export function ReferralsView() {
                   <button
                     type="button"
                     onClick={() => setShowLinkModal(true)}
-                    className="text-xs font-bold text-[#EA580C] dark:text-orange-400 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-[#EA580C] dark:text-[#FB923C] hover:underline cursor-pointer"
                   >
                     Link Sponsor
                   </button>
@@ -225,9 +225,9 @@ export function ReferralsView() {
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#EFE8DC] dark:border-[#1E3539] flex items-center justify-between text-xs">
-            <span className="inline-flex items-center gap-1.5 text-[#0F172A] dark:text-slate-100 font-bold tabular-nums">
-              <Users className="w-3.5 h-3.5 text-[#0A4D4E] dark:text-teal-400" />
+          <div className="mt-4 pt-3 border-t border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between text-xs">
+            <span className="inline-flex items-center gap-1.5 text-[#111827] dark:text-[#FAF7F2] font-bold tabular-nums">
+              <Users className="w-3.5 h-3.5 text-[#EA580C] dark:text-[#FB923C]" />
               <span>{currentReferrals} Network Partners</span>
             </span>
             <span className="px-2.5 py-0.5 rounded-lg bg-[#ECFDF5] dark:bg-emerald-950/50 border border-[#BDE7D1] dark:border-emerald-800/50 text-xs font-bold text-[#15803D] dark:text-emerald-400">
@@ -237,14 +237,14 @@ export function ReferralsView() {
         </div>
 
         {/* Bonus Tier Progress Card */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#D97706] text-white flex items-center justify-center shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#C2410C] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(234,88,12,0.28)]">
                 <Trophy className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="font-jakarta text-xs font-bold text-[#111827] dark:text-[#FAF7F2] uppercase tracking-wider flex items-center gap-2">
                   <span>Bonus Tier Progress</span>
                   {nextTier && (
                     <span className="text-[11px] font-mono text-[#D97706] dark:text-amber-400 normal-case">
@@ -252,7 +252,7 @@ export function ReferralsView() {
                     </span>
                   )}
                 </h3>
-                <p className="text-xs text-[#475569] dark:text-slate-400">
+                <p className="text-xs text-[#57534E] dark:text-[#D6CFC7]">
                   {nextTier
                     ? `Reach ${nextTier.requiredReferrals} referrals to unlock Rs ${nextTier.bonusAmount.toLocaleString()} bonus`
                     : 'Maximum referral royalty tier achieved!'}
@@ -272,26 +272,26 @@ export function ReferralsView() {
             )}
           </div>
 
-          <div className="p-4 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] space-y-3">
+          <div className="p-4 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] space-y-3">
             <div className="flex items-center justify-between text-xs">
               <div>
-                <span className="text-[11px] text-[#475569] dark:text-slate-400 block font-medium">Current Rank</span>
-                <span className="font-bold text-[#0F172A] dark:text-slate-100">
+                <span className="text-[11px] text-[#57534E] dark:text-[#D6CFC7] block font-medium">Current Rank</span>
+                <span className="font-bold text-[#111827] dark:text-[#FAF7F2]">
                   {currentTier ? currentTier.name : 'Novice Affiliate'}
                 </span>
               </div>
 
               {nextTier ? (
                 <div className="text-right">
-                  <span className="text-[11px] text-[#475569] dark:text-slate-400 block font-medium">Target Rank</span>
-                  <span className="font-bold text-[#0A4D4E] dark:text-teal-300 flex items-center justify-end gap-1">
+                  <span className="text-[11px] text-[#57534E] dark:text-[#D6CFC7] block font-medium">Target Rank</span>
+                  <span className="font-bold text-[#C2410C] dark:text-[#FB923C] flex items-center justify-end gap-1">
                     {nextTier.name}
-                    <Target className="w-3.5 h-3.5 text-[#0A4D4E] dark:text-teal-400" />
+                    <Target className="w-3.5 h-3.5 text-[#EA580C] dark:text-[#FB923C]" />
                   </span>
                 </div>
               ) : (
                 <div className="text-right">
-                  <span className="text-[11px] text-[#475569] dark:text-slate-400 block font-medium">Rank Status</span>
+                  <span className="text-[11px] text-[#57534E] dark:text-[#D6CFC7] block font-medium">Rank Status</span>
                   <span className="font-bold text-[#15803D] dark:text-emerald-400">All Tiers Completed</span>
                 </div>
               )}
@@ -299,10 +299,10 @@ export function ReferralsView() {
 
             <div className="space-y-1.5">
               <div className="flex justify-between items-center text-xs font-mono tabular-nums">
-                <span className="text-[#475569] dark:text-slate-400">
+                <span className="text-[#57534E] dark:text-[#D6CFC7]">
                   {currentReferrals} {currentReferrals === 1 ? 'Referral' : 'Referrals'}
                 </span>
-                <span className="text-[#0A4D4E] dark:text-teal-300 font-bold">
+                <span className="text-[#C2410C] dark:text-[#FB923C] font-bold">
                   {nextTier
                     ? `${currentReferrals} / ${nextTier.requiredReferrals} (${Math.round(
                         progressPercent
@@ -311,9 +311,9 @@ export function ReferralsView() {
                 </span>
               </div>
 
-              <div className="relative w-full h-2.5 bg-[#E6E0D4] dark:bg-[#1E3539] rounded-full overflow-hidden">
+              <div className="relative w-full h-2.5 bg-[#EFE2D1] dark:bg-[#2D2019] rounded-full overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#16A34A] via-[#0A4D4E] to-[#D97706] transition-all duration-700"
+                  className="h-full rounded-full bg-gradient-to-r from-[#9A3412] via-[#EA580C] to-[#FBBF24] transition-all duration-700"
                   style={{ width: `${Math.max(4, Math.min(100, progressPercent))}%` }}
                 />
               </div>
@@ -321,10 +321,10 @@ export function ReferralsView() {
 
             {nextTier ? (
               <div className="flex items-center justify-between pt-1 text-xs">
-                <span className="text-[#0F172A] dark:text-slate-200 flex items-center gap-1.5 font-medium">
-                  <Zap className="w-3.5 h-3.5 text-[#D97706] dark:text-amber-400" />
+                <span className="text-[#111827] dark:text-[#FAF7F2] flex items-center gap-1.5 font-medium">
+                  <Zap className="w-3.5 h-3.5 text-[#EA580C] dark:text-[#FB923C]" />
                   <span>
-                    Need <strong className="text-[#0A4D4E] dark:text-teal-300 font-mono">{referralsNeeded}</strong>{' '}
+                    Need <strong className="text-[#C2410C] dark:text-[#FB923C] font-mono">{referralsNeeded}</strong>{' '}
                     more {referralsNeeded === 1 ? 'referral' : 'referrals'} for next bonus
                   </span>
                 </span>
@@ -344,14 +344,14 @@ export function ReferralsView() {
             <button
               type="button"
               onClick={() => setShowAllTiers(!showAllTiers)}
-              className="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] hover:border-[#0A4D4E] dark:hover:border-teal-400 text-xs font-bold text-[#0F172A] dark:text-slate-100 flex items-center justify-between transition-all duration-200 cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] hover:border-[#EA580C] dark:hover:border-[#FB923C] text-xs font-bold text-[#111827] dark:text-[#FAF7F2] flex items-center justify-between transition-all duration-200 cursor-pointer"
             >
               <span className="flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-[#D97706] dark:text-amber-400" />
+                <Award className="w-4 h-4 text-[#EA580C] dark:text-[#FB923C]" />
                 <span>View All 6 Bonus Milestone Tiers</span>
               </span>
               <ChevronRight
-                className={`w-4 h-4 text-[#475569] dark:text-slate-400 transition-transform duration-200 ${
+                className={`w-4 h-4 text-[#57534E] dark:text-[#D6CFC7] transition-transform duration-200 ${
                   showAllTiers ? 'rotate-90' : ''
                 }`}
               />
@@ -368,10 +368,10 @@ export function ReferralsView() {
                       key={tier.id}
                       className={`p-3 rounded-xl border transition flex items-center justify-between ${
                         isUnlocked
-                          ? 'bg-[#ECFDF5] dark:bg-emerald-950/45 border-[#BDE7D1] dark:border-emerald-800/50 text-[#0F172A] dark:text-slate-100'
+                          ? 'bg-[#ECFDF5] dark:bg-emerald-950/45 border-[#BDE7D1] dark:border-emerald-800/50 text-[#111827] dark:text-[#FAF7F2]'
                           : isNext
-                            ? 'bg-[#EAF4F3] dark:bg-teal-950/50 border-[#0A4D4E]/40 dark:border-teal-500/40'
-                            : 'bg-[#FBF9F4] dark:bg-[#13262A] border-[#E6E0D4] dark:border-[#1E3539] opacity-85'
+                            ? 'bg-[#FFF3E6] dark:bg-orange-950/50 border-[#EA580C]/45 dark:border-orange-500/40'
+                            : 'bg-[#FFF9F2] dark:bg-[#19120F] border-[#EFE2D1] dark:border-[#2D2019] opacity-85'
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -380,8 +380,8 @@ export function ReferralsView() {
                             isUnlocked
                               ? 'bg-[#15803D] text-white'
                               : isNext
-                                ? 'bg-[#0A4D4E] text-white'
-                                : 'bg-[#E6E0D4] dark:bg-[#1E3539] text-[#334155] dark:text-slate-300'
+                                ? 'bg-[#EA580C] text-white'
+                                : 'bg-[#EFE2D1] dark:bg-[#2D2019] text-[#374151] dark:text-[#D6CFC7]'
                           }`}
                         >
                           {isUnlocked ? (
@@ -394,14 +394,14 @@ export function ReferralsView() {
                         </div>
 
                         <div>
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-slate-100">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#111827] dark:text-[#FAF7F2]">
                             <span>{tier.name}</span>
-                            <span className="text-[#0A4D4E] dark:text-teal-400" aria-hidden="true">·</span>
+                            <span className="text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true">·</span>
                             <span className="text-[11px] font-bold text-[#D97706] dark:text-amber-400">
                               {tier.badge}
                             </span>
                           </div>
-                          <span className="text-xs text-[#475569] dark:text-slate-400">
+                          <span className="text-xs text-[#57534E] dark:text-[#D6CFC7]">
                             Requires {tier.requiredReferrals} Referrals · {tier.perk}
                           </span>
                         </div>
@@ -415,11 +415,11 @@ export function ReferralsView() {
                           {isUnlocked ? (
                             <span className="text-[#15803D] dark:text-emerald-400 font-bold">Unlocked</span>
                           ) : isNext ? (
-                            <span className="text-[#0A4D4E] dark:text-teal-300 font-bold">
+                            <span className="text-[#C2410C] dark:text-[#FB923C] font-bold">
                               {tier.requiredReferrals - currentReferrals} left
                             </span>
                           ) : (
-                            <span className="text-[#475569] dark:text-slate-400">Locked</span>
+                            <span className="text-[#57534E] dark:text-[#D6CFC7]">Locked</span>
                           )}
                         </span>
                       </div>
@@ -434,29 +434,29 @@ export function ReferralsView() {
         {/* Network Analytics */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
-            <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider">
+            <h3 className="font-jakarta text-xs font-bold text-[#111827] dark:text-[#FAF7F2] uppercase tracking-wider">
               Network Analytics
             </h3>
-            <span className="text-xs text-[#0A4D4E] dark:text-teal-400 font-semibold">Real-time sync</span>
+            <span className="text-xs text-[#C2410C] dark:text-[#FB923C] font-semibold">Real-time sync</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] shadow-xs dark:shadow-none">
-              <div className="w-8 h-8 rounded-xl bg-[#0A4D4E] text-white flex items-center justify-center mb-2">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] shadow-xs dark:shadow-none">
+              <div className="w-8 h-8 rounded-xl bg-[#C2410C] text-white flex items-center justify-center mb-2">
                 <Users className="w-4 h-4" />
               </div>
-              <span className="text-xs text-[#475569] dark:text-slate-400 font-medium block">Total Team</span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#0F172A] dark:text-slate-100 mt-0.5 block">
+              <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] font-medium block">Total Team</span>
+              <span className="text-base font-bold font-mono tabular-nums text-[#111827] dark:text-[#FAF7F2] mt-0.5 block">
                 {currentUser?.teamCount || 0}
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] shadow-xs dark:shadow-none">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] shadow-xs dark:shadow-none">
               <div className="w-8 h-8 rounded-xl bg-[#EA580C] text-white flex items-center justify-center mb-2">
                 <DollarSign className="w-4 h-4" />
               </div>
-              <span className="text-xs text-[#475569] dark:text-slate-400 font-medium block">Network Volume</span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#0F172A] dark:text-slate-100 mt-0.5 block">
+              <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] font-medium block">Network Volume</span>
+              <span className="text-base font-bold font-mono tabular-nums text-[#111827] dark:text-[#FAF7F2] mt-0.5 block">
                 Rs{' '}
                 {currentUser?.teamInvestment?.toLocaleString(undefined, {
                   minimumFractionDigits: 2,
@@ -464,11 +464,11 @@ export function ReferralsView() {
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] shadow-xs dark:shadow-none">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] shadow-xs dark:shadow-none">
               <div className="w-8 h-8 rounded-xl bg-[#15803D] text-white flex items-center justify-center mb-2">
                 <Gift className="w-4 h-4" />
               </div>
-              <span className="text-xs text-[#475569] dark:text-slate-400 font-medium block">
+              <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] font-medium block">
                 Total Commission
               </span>
               <span className="text-base font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400 mt-0.5 block">
@@ -479,35 +479,35 @@ export function ReferralsView() {
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] shadow-xs dark:shadow-none">
-              <div className="w-8 h-8 rounded-xl bg-[#0F766E] text-white flex items-center justify-center mb-2">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] shadow-xs dark:shadow-none">
+              <div className="w-8 h-8 rounded-xl bg-[#F97316] text-white flex items-center justify-center mb-2">
                 <UserCheck className="w-4 h-4" />
               </div>
-              <span className="text-xs text-[#475569] dark:text-slate-400 font-medium block">
+              <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] font-medium block">
                 Active Partners
               </span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#0F172A] dark:text-slate-100 mt-0.5 block">
+              <span className="text-base font-bold font-mono tabular-nums text-[#111827] dark:text-[#FAF7F2] mt-0.5 block">
                 {currentUser?.teamCount ? Math.floor(currentUser.teamCount * 0.8) : 0}
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] shadow-xs dark:shadow-none">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] shadow-xs dark:shadow-none">
               <div className="w-8 h-8 rounded-xl bg-[#DC2626] text-white flex items-center justify-center mb-2">
                 <UserMinus className="w-4 h-4" />
               </div>
-              <span className="text-xs text-[#475569] dark:text-slate-400 font-medium block">
+              <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] font-medium block">
                 Inactive Partners
               </span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#334155] dark:text-slate-300 mt-0.5 block">
+              <span className="text-base font-bold font-mono tabular-nums text-[#374151] dark:text-[#D6CFC7] mt-0.5 block">
                 {currentUser?.teamCount ? Math.ceil(currentUser.teamCount * 0.2) : 0}
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] shadow-xs dark:shadow-none">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] shadow-xs dark:shadow-none">
               <div className="w-8 h-8 rounded-xl bg-[#D97706] text-white flex items-center justify-center mb-2">
                 <UserPlus className="w-4 h-4" />
               </div>
-              <span className="text-xs text-[#475569] dark:text-slate-400 font-medium block">
+              <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] font-medium block">
                 Direct Referrals
               </span>
               <span className="text-base font-bold font-mono tabular-nums text-[#D97706] dark:text-amber-400 mt-0.5 block">
@@ -518,9 +518,9 @@ export function ReferralsView() {
         </div>
 
         {/* Invitation Link Card */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none space-y-3">
+        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider">
+            <h3 className="font-jakarta text-xs font-bold text-[#111827] dark:text-[#FAF7F2] uppercase tracking-wider">
               Invitation Link
             </h3>
             <span className="text-xs text-[#15803D] dark:text-emerald-400 font-bold">
@@ -529,15 +529,15 @@ export function ReferralsView() {
           </div>
 
           <div>
-            <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block mb-1.5">
+            <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block mb-1.5">
               Personal Referral URL
             </label>
-            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C]">
+            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#FFF9F2] dark:bg-[#0B0807] border border-[#E3CCA9] dark:border-[#3D2A1F]">
               <input
                 type="text"
                 readOnly
                 value={referralUrl}
-                className="w-full bg-transparent px-2.5 py-1.5 text-xs text-[#0F172A] dark:text-slate-100 font-mono focus:outline-none truncate"
+                className="w-full bg-transparent px-2.5 py-1.5 text-xs text-[#111827] dark:text-[#FAF7F2] font-mono focus:outline-none truncate"
               />
               <button
                 type="button"
@@ -566,41 +566,41 @@ export function ReferralsView() {
         </div>
 
         {/* Commission Levels */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none space-y-3">
+        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider">
+            <h3 className="font-jakarta text-xs font-bold text-[#111827] dark:text-[#FAF7F2] uppercase tracking-wider">
               Multi-Tier Commission Structure
             </h3>
-            <span className="text-xs text-[#0A4D4E] dark:text-teal-400 font-semibold">Auto Distribution</span>
+            <span className="text-xs text-[#C2410C] dark:text-[#FB923C] font-semibold">Auto Distribution</span>
           </div>
 
           <div className="space-y-2 text-xs">
-            <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-6 rounded-lg bg-[#15803D] text-white font-bold flex items-center justify-center text-xs">
                   1
                 </span>
-                <span className="font-bold text-[#0F172A] dark:text-slate-100">Tier 1 (Direct Referrals)</span>
+                <span className="font-bold text-[#111827] dark:text-[#FAF7F2]">Tier 1 (Direct Referrals)</span>
               </div>
               <span className="font-bold text-[#15803D] dark:text-emerald-400 tabular-nums">15% Reward</span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-lg bg-[#0A4D4E] text-white font-bold flex items-center justify-center text-xs">
+                <span className="w-6 h-6 rounded-lg bg-[#EA580C] text-white font-bold flex items-center justify-center text-xs">
                   2
                 </span>
-                <span className="font-bold text-[#0F172A] dark:text-slate-100">Tier 2 (Secondary Referrals)</span>
+                <span className="font-bold text-[#111827] dark:text-[#FAF7F2]">Tier 2 (Secondary Referrals)</span>
               </div>
-              <span className="font-bold text-[#0A4D4E] dark:text-teal-300 tabular-nums">5% Reward</span>
+              <span className="font-bold text-[#C2410C] dark:text-[#FB923C] tabular-nums">5% Reward</span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-6 rounded-lg bg-[#D97706] text-white font-bold flex items-center justify-center text-xs">
                   3
                 </span>
-                <span className="font-bold text-[#0F172A] dark:text-slate-100">Tier 3 (Extended Network)</span>
+                <span className="font-bold text-[#111827] dark:text-[#FAF7F2]">Tier 3 (Extended Network)</span>
               </div>
               <span className="font-bold text-[#D97706] dark:text-amber-400 tabular-nums">2% Reward</span>
             </div>
@@ -608,17 +608,17 @@ export function ReferralsView() {
         </div>
 
         {/* Direct Referral Partners List */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none space-y-3">
+        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#0A4D4E] text-white flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-[#EA580C] text-white flex items-center justify-center">
                 <Users className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider">
+                <h3 className="font-jakarta text-xs font-bold text-[#111827] dark:text-[#FAF7F2] uppercase tracking-wider">
                   Direct Referral Partners ({myReferrals.length})
                 </h3>
-                <p className="text-xs text-[#475569] dark:text-slate-400">
+                <p className="text-xs text-[#57534E] dark:text-[#D6CFC7]">
                   Users registered with your unique invitation link
                 </p>
               </div>
@@ -629,16 +629,16 @@ export function ReferralsView() {
           </div>
 
           {myReferrals.length === 0 ? (
-            <div className="p-6 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-center space-y-2">
-              <UserPlus className="w-8 h-8 text-[#0A4D4E] dark:text-teal-400 mx-auto" />
-              <p className="text-xs font-bold text-[#0F172A] dark:text-slate-100">No Referral Partners Yet</p>
-              <p className="text-xs text-[#475569] dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
+            <div className="p-6 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] text-center space-y-2">
+              <UserPlus className="w-8 h-8 text-[#EA580C] dark:text-[#FB923C] mx-auto" />
+              <p className="text-xs font-bold text-[#111827] dark:text-[#FAF7F2]">No Referral Partners Yet</p>
+              <p className="text-xs text-[#57534E] dark:text-[#D6CFC7] max-w-xs mx-auto leading-relaxed">
                 Share your personal invitation link above with friends and investors. When they create an account, they will automatically appear here.
               </p>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="min-h-[42px] mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white text-xs font-bold transition-transform active:scale-95 cursor-pointer"
+                className="min-h-[42px] mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#C2410C] via-[#EA580C] to-[#F97316] text-white text-xs font-bold transition-transform active:scale-95 cursor-pointer shadow-[0_4px_14px_rgba(234,88,12,0.28)]"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Copy Invite Link</span>
@@ -658,17 +658,17 @@ export function ReferralsView() {
                 return (
                   <div
                     key={partner.id}
-                    className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] flex items-center justify-between gap-3"
+                    className="p-3 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold font-mono text-xs flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-b from-[#F97316] to-[#C2410C] text-white font-bold font-mono text-xs flex items-center justify-center shrink-0">
                         {partner.username.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0F172A] dark:text-slate-100 font-mono truncate">
+                        <p className="text-xs font-bold text-[#111827] dark:text-[#FAF7F2] font-mono truncate">
                           @{partner.username}
                         </p>
-                        <p className="text-xs text-[#475569] dark:text-slate-400">Joined {joinedDate}</p>
+                        <p className="text-xs text-[#57534E] dark:text-[#D6CFC7]">Joined {joinedDate}</p>
                       </div>
                     </div>
 
@@ -676,7 +676,7 @@ export function ReferralsView() {
                       <span className="text-xs font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400 block">
                         Rs {(partner.totalDeposit || 0).toLocaleString()}
                       </span>
-                      <span className="text-[11px] text-[#475569] dark:text-slate-400">Total Deposit</span>
+                      <span className="text-[11px] text-[#57534E] dark:text-[#D6CFC7]">Total Deposit</span>
                     </div>
                   </div>
                 );
@@ -688,18 +688,18 @@ export function ReferralsView() {
 
       {/* Link Sponsor Modal */}
       {showLinkModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 dark:bg-black/65 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-6 shadow-[0_20px_50px_rgba(10,77,78,0.2)] dark:shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/45 dark:bg-black/70 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-6 shadow-[0_20px_50px_rgba(234,88,12,0.22)] dark:shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#0A4D4E] text-white flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[#EA580C] text-white flex items-center justify-center">
                   <UserCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider">
+                  <h3 className="font-jakarta text-xs font-bold text-[#111827] dark:text-[#FAF7F2] uppercase tracking-wider">
                     Link Sponsor / Upliner
                   </h3>
-                  <p className="text-xs text-[#475569] dark:text-slate-400">
+                  <p className="text-xs text-[#57534E] dark:text-[#D6CFC7]">
                     Connect your account to your inviter
                   </p>
                 </div>
@@ -707,7 +707,7 @@ export function ReferralsView() {
               <button
                 type="button"
                 onClick={() => setShowLinkModal(false)}
-                className="text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white text-sm cursor-pointer"
+                className="text-[#57534E] dark:text-[#D6CFC7] hover:text-[#111827] dark:hover:text-white text-sm cursor-pointer"
               >
                 ✕
               </button>
@@ -715,7 +715,7 @@ export function ReferralsView() {
 
             <form onSubmit={handleLinkSponsorSubmit} className="space-y-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block">
+                <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block">
                   Sponsor Username
                 </label>
                 <input
@@ -723,10 +723,10 @@ export function ReferralsView() {
                   placeholder="e.g. adnansanghri41"
                   value={sponsorInput}
                   onChange={(e) => setSponsorInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C] text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-500 text-xs font-mono focus:outline-none focus:border-[#0A4D4E] dark:focus:border-teal-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#0B0807] border border-[#E3CCA9] dark:border-[#3D2A1F] text-[#111827] dark:text-[#FAF7F2] placeholder:text-[#78716C] dark:placeholder:text-stone-500 text-xs font-mono focus:outline-none focus:border-[#EA580C] dark:focus:border-[#FB923C]"
                   required
                 />
-                <p className="text-xs text-[#475569] dark:text-slate-400">
+                <p className="text-xs text-[#57534E] dark:text-[#D6CFC7]">
                   Enter the username of the member whose invitation link you intended to use.
                 </p>
               </div>
@@ -735,14 +735,14 @@ export function ReferralsView() {
                 <button
                   type="button"
                   onClick={() => setShowLinkModal(false)}
-                  className="flex-1 min-h-[42px] py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-xs text-[#0F172A] dark:text-slate-100 font-bold cursor-pointer"
+                  className="flex-1 min-h-[42px] py-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] text-xs text-[#111827] dark:text-[#FAF7F2] font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={linking}
-                  className="flex-1 min-h-[42px] py-2.5 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  className="flex-1 min-h-[42px] py-2.5 rounded-xl bg-gradient-to-r from-[#C2410C] via-[#EA580C] to-[#F97316] text-white text-xs font-bold disabled:opacity-50 cursor-pointer shadow-[0_4px_14px_rgba(234,88,12,0.28)]"
                 >
                   {linking ? 'Linking...' : 'Confirm Sponsor'}
                 </button>

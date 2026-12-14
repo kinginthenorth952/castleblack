@@ -111,7 +111,7 @@ export function ManualDepositView() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] dark:text-slate-100 flex flex-col items-center">
+    <div className="w-full min-h-screen bg-transparent pb-28 text-[#111827] dark:text-[#FAF7F2] flex flex-col items-center transition-colors duration-300">
       <Header
         title={settings?.siteName || 'System Invest'}
         subtitle="Manual Payment"
@@ -121,7 +121,7 @@ export function ManualDepositView() {
 
       <main className="w-full max-w-2xl px-3 sm:px-4 space-y-4 sm:space-y-5 mt-4 sm:mt-6">
         {/* Top Gateway Summary Card */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none">
+        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-none">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/50 border border-[#BDE7D1] dark:border-emerald-800/50 flex items-center justify-center text-[#15803D] dark:text-emerald-400 overflow-hidden shrink-0">
@@ -137,15 +137,15 @@ export function ManualDepositView() {
                 )}
               </div>
               <div>
-                <span className="text-[11px] uppercase font-bold text-[#0A4D4E] dark:text-teal-400 tracking-wider">
+                <span className="text-[11px] uppercase font-bold text-[#C2410C] dark:text-[#FB923C] tracking-wider">
                   Selected Gateway
                 </span>
-                <h3 className="font-jakarta text-base font-bold text-[#0F172A] dark:text-slate-100">EASYPAISA</h3>
+                <h3 className="font-jakarta text-base font-bold text-[#111827] dark:text-[#FAF7F2]">EASYPAISA</h3>
               </div>
             </div>
 
             <div className="text-right">
-              <span className="text-[11px] uppercase font-bold text-[#475569] dark:text-slate-400 tracking-wider block">
+              <span className="text-[11px] uppercase font-bold text-[#57534E] dark:text-stone-400 tracking-wider block">
                 Total Payable
               </span>
               <span className="text-lg font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400">
@@ -154,9 +154,9 @@ export function ManualDepositView() {
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-[#EFE8DC] dark:border-[#1E3539] space-y-3">
+          <div className="mt-4 pt-4 border-t border-[#F6ECDF] dark:border-[#2D2019] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs text-[#334155] dark:text-slate-300 font-bold block">
+              <label className="text-xs text-[#374151] dark:text-[#D6CFC7] font-bold block">
                 Deposit Purpose
               </label>
               <div className="flex items-center gap-2">
@@ -165,8 +165,8 @@ export function ManualDepositView() {
                   onClick={() => setDepositPurpose('plan')}
                   className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                     depositPurpose === 'plan'
-                      ? 'bg-[#0A4D4E] text-white shadow-xs'
-                      : 'bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-[#334155] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
+                      ? 'bg-[#C2410C] text-white shadow-[0_4px_12px_rgba(234,88,12,0.28)]'
+                      : 'bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] text-[#374151] dark:text-stone-300 hover:text-[#111827] dark:hover:text-white'
                   }`}
                 >
                   Subscribe Plan
@@ -177,7 +177,7 @@ export function ManualDepositView() {
                   className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                     depositPurpose === 'wallet'
                       ? 'bg-[#15803D] text-white shadow-xs'
-                      : 'bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-[#334155] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
+                      : 'bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] text-[#374151] dark:text-stone-300 hover:text-[#111827] dark:hover:text-white'
                   }`}
                 >
                   Wallet Balance
@@ -187,7 +187,7 @@ export function ManualDepositView() {
 
             {depositPurpose === 'plan' ? (
               <div>
-                <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block mb-1.5">
+                <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block mb-1.5">
                   Select Plan to Subscribe Upon Approval
                 </label>
                 <select
@@ -197,7 +197,7 @@ export function ManualDepositView() {
                     const found = plans.find((p) => p.id === e.target.value);
                     if (found) setSelectedPlanForDeposit(found);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C] text-xs font-semibold text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#0A4D4E] dark:focus:border-teal-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#0B0807] border border-[#E3CCA9] dark:border-[#422B1E] text-xs font-semibold text-[#111827] dark:text-[#FAF7F2] focus:outline-none focus:border-[#EA580C] dark:focus:border-[#FB923C]"
                 >
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -207,9 +207,9 @@ export function ManualDepositView() {
                   ))}
                 </select>
                 {activePlan && (
-                  <div className="mt-2.5 p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] flex items-center justify-between text-xs">
-                    <span className="text-[#334155] dark:text-slate-300">
-                      Selected Tier: <strong className="text-[#0F172A] dark:text-slate-100">{activePlan.name}</strong>
+                  <div className="mt-2.5 p-3 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between text-xs">
+                    <span className="text-[#374151] dark:text-[#D6CFC7]">
+                      Selected Tier: <strong className="text-[#111827] dark:text-[#FAF7F2]">{activePlan.name}</strong>
                     </span>
                     <span className="text-[#15803D] dark:text-emerald-400 font-bold font-mono tabular-nums">
                       Daily Yield: Rs {activePlan.dailyEarning.toLocaleString()}
@@ -219,7 +219,7 @@ export function ManualDepositView() {
               </div>
             ) : (
               <div>
-                <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block mb-1.5">
+                <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block mb-1.5">
                   Enter Wallet Deposit Amount (PKR)
                 </label>
                 <input
@@ -228,7 +228,7 @@ export function ManualDepositView() {
                   value={customAmount}
                   onChange={(e) => setCustomAmount(Number(e.target.value))}
                   placeholder="Enter amount in PKR"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C] text-xs font-mono font-bold text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0A4D4E] dark:focus:border-teal-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#0B0807] border border-[#E3CCA9] dark:border-[#422B1E] text-xs font-mono font-bold text-[#111827] dark:text-[#FAF7F2] placeholder:text-[#78716C] dark:placeholder:text-stone-500 focus:outline-none focus:border-[#EA580C] dark:focus:border-[#FB923C]"
                 />
               </div>
             )}
@@ -238,25 +238,25 @@ export function ManualDepositView() {
         {/* 2-Column Layout */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
           {/* Left Column: Payment Details */}
-          <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none flex flex-col justify-between space-y-4">
+          <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-none flex flex-col justify-between space-y-4">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-jakarta text-sm font-bold text-[#0F172A] dark:text-slate-100">Payment Details</h3>
-                <span className="text-xs text-[#D97706] dark:text-amber-400 font-bold">Send payment here</span>
+                <h3 className="font-jakarta text-sm font-bold text-[#111827] dark:text-[#FAF7F2]">Payment Details</h3>
+                <span className="text-xs text-[#EA580C] dark:text-[#FB923C] font-bold">Send payment here</span>
               </div>
 
               <div className="space-y-1.5 mb-3">
-                <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block">
+                <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block">
                   Account Number
                 </label>
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
-                  <span className="font-mono font-bold text-sm text-[#0F172A] dark:text-slate-100 tabular-nums">
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019]">
+                  <span className="font-mono font-bold text-sm text-[#111827] dark:text-[#FAF7F2] tabular-nums">
                     {settings.easypaisaAccount}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyNumber}
-                    className="min-w-[38px] min-h-[38px] p-1.5 rounded-lg bg-[#EAF4F3] dark:bg-teal-950/70 text-[#0A4D4E] dark:text-teal-300 hover:bg-[#D5E9E7] dark:hover:bg-teal-900/70 flex items-center justify-center transition cursor-pointer"
+                    className="min-w-[38px] min-h-[38px] p-1.5 rounded-lg bg-[#FFF3E6] dark:bg-orange-950/70 text-[#C2410C] dark:text-[#FB923C] hover:bg-[#FFE4C7] dark:hover:bg-orange-900/70 flex items-center justify-center transition cursor-pointer"
                     title="Copy Account Number"
                   >
                     {copiedNumber ? (
@@ -269,17 +269,17 @@ export function ManualDepositView() {
               </div>
 
               <div className="space-y-1.5 mb-4">
-                <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block">
+                <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block">
                   Account Name
                 </label>
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
-                  <span className="font-bold text-sm text-[#0F172A] dark:text-slate-100">
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019]">
+                  <span className="font-bold text-sm text-[#111827] dark:text-[#FAF7F2]">
                     {settings.easypaisaTitle}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyName}
-                    className="min-w-[38px] min-h-[38px] p-1.5 rounded-lg bg-[#EAF4F3] dark:bg-teal-950/70 text-[#0A4D4E] dark:text-teal-300 hover:bg-[#D5E9E7] dark:hover:bg-teal-900/70 flex items-center justify-center transition cursor-pointer"
+                    className="min-w-[38px] min-h-[38px] p-1.5 rounded-lg bg-[#FFF3E6] dark:bg-orange-950/70 text-[#C2410C] dark:text-[#FB923C] hover:bg-[#FFE4C7] dark:hover:bg-orange-900/70 flex items-center justify-center transition cursor-pointer"
                     title="Copy Account Name"
                   >
                     {copiedName ? (
@@ -292,7 +292,7 @@ export function ManualDepositView() {
               </div>
 
               <div className="pt-2">
-                <span className="text-xs font-bold text-[#334155] dark:text-slate-300 block mb-2 text-center">
+                <span className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block mb-2 text-center">
                   Payment QR Code
                 </span>
                 <QRCodeDisplay value={settings.easypaisaAccount} />
@@ -301,20 +301,20 @@ export function ManualDepositView() {
           </div>
 
           {/* Right Column: Submit Proof */}
-          <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none flex flex-col justify-between">
+          <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-none flex flex-col justify-between">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-jakarta text-sm font-bold text-[#0F172A] dark:text-slate-100">Submit Proof</h3>
-                <span className="text-xs text-[#475569] dark:text-slate-400">Complete required fields</span>
+                <h3 className="font-jakarta text-sm font-bold text-[#111827] dark:text-[#FAF7F2]">Submit Proof</h3>
+                <span className="text-xs text-[#57534E] dark:text-stone-400">Complete required fields</span>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block">
+                <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block">
                   Payment Screenshot
                 </label>
 
                 {screenshotPreview ? (
-                  <div className="relative rounded-xl overflow-hidden border border-[#E6E0D4] dark:border-[#1E3539] bg-[#FBF9F4] dark:bg-[#13262A] p-2">
+                  <div className="relative rounded-xl overflow-hidden border border-[#EFE2D1] dark:border-[#2D2019] bg-[#FFF9F2] dark:bg-[#19120F] p-2">
                     <img
                       src={screenshotPreview}
                       alt="Payment receipt preview"
@@ -329,17 +329,17 @@ export function ManualDepositView() {
                     </button>
                   </div>
                 ) : (
-                  <label className="border-2 border-dashed border-[#C8E1DF] dark:border-[#29464C] hover:border-[#0A4D4E] dark:hover:border-teal-400 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer bg-[#FBF9F4] dark:bg-[#13262A] transition-colors duration-200 text-center group">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-xs">
+                  <label className="border-2 border-dashed border-[#E3CCA9] dark:border-[#422B1E] hover:border-[#EA580C] dark:hover:border-[#FB923C] rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer bg-[#FFF9F2] dark:bg-[#19120F] transition-colors duration-200 text-center group">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(234,88,12,0.28)]">
                       <UploadCloud className="w-5 h-5" />
                     </div>
-                    <p className="text-xs font-bold text-[#0F172A] dark:text-slate-100 mt-2">
+                    <p className="text-xs font-bold text-[#111827] dark:text-[#FAF7F2] mt-2">
                       {isProcessingSlip ? 'Processing deposit slip...' : 'Upload Payment Screenshot'}
                     </p>
-                    <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-[#57534E] dark:text-stone-400 mt-0.5">
                       JPG, PNG or WEBP (Max 5MB)
                     </p>
-                    <span className="mt-3 px-3.5 py-1.5 rounded-lg bg-[#EAF4F3] dark:bg-teal-950/70 text-[#0A4D4E] dark:text-teal-300 text-xs font-bold">
+                    <span className="mt-3 px-3.5 py-1.5 rounded-lg bg-[#FFF3E6] dark:bg-orange-950/70 text-[#C2410C] dark:text-[#FB923C] text-xs font-bold">
                       Choose File
                     </span>
                     <input
@@ -354,7 +354,7 @@ export function ManualDepositView() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block">
+                <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block">
                   Sender TRX ID / TID
                 </label>
                 <input
@@ -362,14 +362,14 @@ export function ManualDepositView() {
                   placeholder="e.g. 84920491823"
                   value={userTrxId}
                   onChange={(e) => setUserTrxId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C] text-[#0F172A] dark:text-slate-100 text-xs font-mono placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0A4D4E] dark:focus:border-teal-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#0B0807] border border-[#E3CCA9] dark:border-[#422B1E] text-[#111827] dark:text-[#FAF7F2] text-xs font-mono placeholder:text-[#78716C] dark:placeholder:text-stone-500 focus:outline-none focus:border-[#EA580C] dark:focus:border-[#FB923C]"
                   required
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-[#FFFBEB] dark:bg-amber-950/40 border border-[#FDE68A] dark:border-amber-800/50 flex items-start gap-2.5 text-xs text-[#0F172A] dark:text-slate-200">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706] dark:text-amber-400" />
-                <p className="leading-relaxed text-[#334155] dark:text-amber-200/90">
+              <div className="p-3 rounded-xl bg-[#FFF7ED] dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/50 flex items-start gap-2.5 text-xs text-[#111827] dark:text-stone-200">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#EA580C] dark:text-[#FB923C]" />
+                <p className="leading-relaxed text-[#374151] dark:text-orange-200/90">
                   Verify the recipient account and transaction ID carefully before submitting. Verification takes approximately 15 minutes.
                 </p>
               </div>

@@ -51,7 +51,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const siteName = settings?.siteName || 'System Invest';
 
   return (
-    <header className="sticky top-0 z-40 w-full h-16 sm:h-[68px] bg-gradient-to-r from-[#0A4D4E] via-[#084445] to-[#063536] text-white border-b border-white/15 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_6px_22px_rgba(10,77,78,0.22)]">
+    <header className="sticky top-0 z-40 w-full h-16 sm:h-[68px] bg-gradient-to-r from-[#9A3412] via-[#C2410C] to-[#EA580C] text-white border-b border-orange-200/20 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_8px_28px_rgba(234,88,12,0.28)]">
       {/* Left section: Sidebar Toggle & Brand Breadcrumb */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
         <button
@@ -71,7 +71,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <span className="font-jakarta text-base sm:text-[17px] font-bold text-white tracking-tight block">
               {siteName} Admin
             </span>
-            <span className="text-xs text-[#A7F3D0] font-semibold block">
+            <span className="text-xs text-[#FED7AA] font-semibold block">
               Control Center
             </span>
           </div>
@@ -83,10 +83,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenSearch}
-          className="w-full min-h-[42px] flex items-center justify-between px-4 py-2 rounded-xl border border-white/25 bg-white/12 hover:bg-white/20 text-[13px] font-medium text-white transition cursor-pointer"
+          className="w-full min-h-[42px] flex items-center justify-between px-4 py-2 rounded-xl border border-white/25 bg-white/15 hover:bg-white/22 text-[13px] font-medium text-white transition cursor-pointer"
         >
           <span className="truncate">Search users, logs, gateways...</span>
-          <Search className="w-4 h-4 text-[#FCD34D] shrink-0 ml-2" />
+          <Search className="w-4 h-4 text-[#FEF08A] shrink-0 ml-2" />
         </button>
       </div>
 
@@ -142,7 +142,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             title="System Alerts & Notifications"
             aria-label="Notifications"
           >
-            <Bell className="w-[18px] h-[18px] text-[#FCD34D]" />
+            <Bell className="w-[18px] h-[18px] text-[#FEF08A]" />
             {totalNotifications > 0 && (
               <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-gradient-to-b from-[#EF4444] to-[#B91C1C] border border-white text-white text-[11px] font-bold font-mono tabular-nums leading-none">
                 {totalNotifications}
@@ -151,10 +151,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 top-13 w-80 max-w-[calc(100vw-1.5rem)] p-4 rounded-2xl border border-[#E6E0D4] bg-white text-[#0F172A] shadow-[0_14px_36px_rgba(10,77,78,0.18)] z-50 text-[13px]">
-              <div className="flex items-center justify-between pb-2.5 border-b border-[#EFE8DC] mb-3">
-                <span className="font-jakarta font-bold flex items-center gap-1.5 text-sm text-[#0F172A]">
-                  <Bell className="w-4 h-4 text-[#D97706]" />
+            <div className="absolute right-0 top-13 w-80 max-w-[calc(100vw-1.5rem)] p-4 rounded-2xl border border-[#EFE2D1] bg-white text-[#111827] shadow-[0_16px_40px_rgba(234,88,12,0.18)] z-50 text-[13px]">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[#EFE2D1] mb-3">
+                <span className="font-jakarta font-bold flex items-center gap-1.5 text-sm text-[#111827]">
+                  <Bell className="w-4 h-4 text-[#EA580C]" />
                   <span>Pending Queues ({totalNotifications})</span>
                 </span>
                 <span className="text-xs text-[#15803D] font-mono font-bold">Live Sync</span>
@@ -165,7 +165,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   className={`p-3 rounded-xl border ${
                     pendingDepositsCount > 0
                       ? 'bg-[#ECFDF5] border-[#A7F3D0]'
-                      : 'bg-[#FBF9F4] border-[#E6E0D4]'
+                      : 'bg-[#FFF9F2] border-[#EFE2D1]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -174,7 +174,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                       {pendingDepositsCount} pending
                     </span>
                   </div>
-                  <p className="text-xs text-[#334155] mt-1">
+                  <p className="text-xs text-[#374151] mt-1">
                     {pendingDepositsCount > 0
                       ? 'Investors have submitted deposit slips waiting for verification.'
                       : 'All deposit receipts are verified and up to date.'}
@@ -184,17 +184,17 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <div
                   className={`p-3 rounded-xl border ${
                     pendingWithdrawsCount > 0
-                      ? 'bg-[#FFFBEB] border-[#FDE68A]'
-                      : 'bg-[#FBF9F4] border-[#E6E0D4]'
+                      ? 'bg-[#FFF3E6] border-[#F7D9B9]'
+                      : 'bg-[#FFF9F2] border-[#EFE2D1]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#B45309]">Pending Withdrawals</span>
-                    <span className="font-mono tabular-nums font-bold text-[#B45309]">
+                    <span className="font-bold text-[#C2410C]">Pending Withdrawals</span>
+                    <span className="font-mono tabular-nums font-bold text-[#C2410C]">
                       {pendingWithdrawsCount} pending
                     </span>
                   </div>
-                  <p className="text-xs text-[#334155] mt-1">
+                  <p className="text-xs text-[#374151] mt-1">
                     {pendingWithdrawsCount > 0
                       ? 'Payout requests waiting for bank or mobile wallet dispatch.'
                       : 'All investor withdrawal requests have been dispatched.'}
@@ -237,12 +237,12 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           </button>
 
           {showUserDropdown && (
-            <div className="absolute right-0 top-13 w-64 p-2.5 rounded-2xl border border-[#E6E0D4] bg-white text-[#0F172A] shadow-[0_14px_36px_rgba(10,77,78,0.18)] z-50 text-[13px]">
-              <div className="p-2.5 border-b border-[#EFE8DC] mb-1.5">
-                <p className="font-jakarta font-bold text-sm text-[#0F172A] truncate">
+            <div className="absolute right-0 top-13 w-64 p-2.5 rounded-2xl border border-[#EFE2D1] bg-white text-[#111827] shadow-[0_16px_40px_rgba(234,88,12,0.18)] z-50 text-[13px]">
+              <div className="p-2.5 border-b border-[#EFE2D1] mb-1.5">
+                <p className="font-jakarta font-bold text-sm text-[#111827] truncate">
                   {currentAdminUser?.name || adminHandle}
                 </p>
-                <p className="text-xs text-[#0A4D4E] font-mono font-semibold mt-0.5">
+                <p className="text-xs text-[#C2410C] font-mono font-semibold mt-0.5">
                   @{adminHandle} · {adminRole}
                 </p>
               </div>
@@ -253,9 +253,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   setShowLoginAsModal(true);
                   setShowUserDropdown(false);
                 }}
-                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#EAF4F3] flex items-center gap-2 transition font-semibold text-[#0F172A] cursor-pointer"
+                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#FFF3E6] flex items-center gap-2 transition font-semibold text-[#111827] cursor-pointer"
               >
-                <UserCheck className="w-3.5 h-3.5 text-[#D97706]" />
+                <UserCheck className="w-3.5 h-3.5 text-[#EA580C]" />
                 <span>Impersonate Investor</span>
               </button>
 
@@ -265,7 +265,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   onOpenDistributeProfit();
                   setShowUserDropdown(false);
                 }}
-                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#EAF4F3] flex items-center gap-2 transition font-semibold text-[#0F172A] cursor-pointer"
+                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#FFF3E6] flex items-center gap-2 transition font-semibold text-[#111827] cursor-pointer"
               >
                 <Coins className="w-3.5 h-3.5 text-[#15803D]" />
                 <span>Trigger ROI Yield</span>
@@ -277,9 +277,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   setCurrentView('landing');
                   setShowUserDropdown(false);
                 }}
-                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#EAF4F3] flex items-center gap-2 transition font-semibold text-[#0F172A] cursor-pointer xl:hidden"
+                className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#FFF3E6] flex items-center gap-2 transition font-semibold text-[#111827] cursor-pointer xl:hidden"
               >
-                <ExternalLink className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                <ExternalLink className="w-3.5 h-3.5 text-[#C2410C]" />
                 <span>View Live Website</span>
               </button>
 
@@ -289,7 +289,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   adminLogout();
                   setShowUserDropdown(false);
                 }}
-                className="w-full text-left px-3 py-2.5 rounded-xl text-[#B91C1C] hover:bg-rose-50 flex items-center gap-2 transition mt-1 border-t border-[#EFE8DC] pt-2.5 font-bold cursor-pointer"
+                className="w-full text-left px-3 py-2.5 rounded-xl text-[#B91C1C] hover:bg-rose-50 flex items-center gap-2 transition mt-1 border-t border-[#EFE2D1] pt-2.5 font-bold cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>

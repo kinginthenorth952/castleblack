@@ -64,7 +64,7 @@ export const PaymentMethodLogosMediaBox: React.FC = () => {
       field: 'bankLogoUrl',
       title: 'Bank Transfer Logo',
       subtitle: 'Overrides Commercial Bank icon on Withdraw screen',
-      iconBg: 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white',
+      iconBg: 'bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white',
       icon: <Building2 className="w-5 h-5" />,
     },
   ];
@@ -88,17 +88,17 @@ export const PaymentMethodLogosMediaBox: React.FC = () => {
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EFE8DC] pb-3.5">
+    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EFE2D1] pb-3.5">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-xs shrink-0">
-            <ImageIcon className="w-5 h-5 text-[#FCD34D]" />
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#F97316] via-[#EA580C] to-[#C2410C] text-white flex items-center justify-center shadow-[0_4px_14px_rgba(234,88,12,0.25)] shrink-0">
+            <ImageIcon className="w-5 h-5 text-[#FEF08A]" />
           </div>
           <div>
-            <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
+            <h3 className="font-jakarta text-base font-bold text-[#111827]">
               Payment Method Media Logos (Deposit &amp; Withdraw)
             </h3>
-            <p className="text-[13px] text-[#475569] mt-0.5">
+            <p className="text-[13px] text-[#57534E] mt-0.5">
               Upload raster images or paste HTTPS image URLs to customize payment logos live across the platform.
             </p>
           </div>
@@ -114,12 +114,12 @@ export const PaymentMethodLogosMediaBox: React.FC = () => {
           return (
             <div
               key={box.field}
-              className="p-4 rounded-2xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col justify-between space-y-3 shadow-xs"
+              className="p-4 rounded-2xl bg-[#FFF9F2] border border-[#EFE2D1] flex flex-col justify-between space-y-3 shadow-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="font-jakarta text-sm font-bold text-[#0F172A]">{box.title}</h4>
-                  <p className="text-xs text-[#475569] mt-0.5 leading-snug">{box.subtitle}</p>
+                  <h4 className="font-jakarta text-sm font-bold text-[#111827]">{box.title}</h4>
+                  <p className="text-xs text-[#57534E] mt-0.5 leading-snug">{box.subtitle}</p>
                 </div>
                 {safeCurrentVal && (
                   <button
@@ -134,16 +134,16 @@ export const PaymentMethodLogosMediaBox: React.FC = () => {
               </div>
 
               {/* Media Preview & Upload Box */}
-              <label className="relative flex flex-col items-center justify-center rounded-xl border border-dashed border-[#A7D3D0] hover:border-[#0A4D4E] bg-white p-4 cursor-pointer transition group min-h-[120px]">
+              <label className="relative flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E3CCA9] hover:border-[#EA580C] bg-white p-4 cursor-pointer transition group min-h-[120px]">
                 {safeCurrentVal ? (
                   <div className="flex flex-col items-center gap-2">
                     <img
                       src={safeCurrentVal}
                       alt={box.title}
                       referrerPolicy="no-referrer"
-                      className="w-14 h-14 object-contain rounded-lg bg-[#FBF9F4] border border-[#E6E0D4] p-1"
+                      className="w-14 h-14 object-contain rounded-lg bg-[#FFF9F2] border border-[#EFE2D1] p-1"
                     />
-                    <span className="text-xs font-bold text-[#0A4D4E] group-hover:underline">
+                    <span className="text-xs font-bold text-[#C2410C] group-hover:underline">
                       {isBusy ? 'Processing...' : 'Click to Change Media'}
                     </span>
                   </div>
@@ -152,11 +152,11 @@ export const PaymentMethodLogosMediaBox: React.FC = () => {
                     <div className={`w-10 h-10 rounded-xl ${box.iconBg} flex items-center justify-center shadow-xs`}>
                       {box.icon}
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#0A4D4E]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#C2410C]">
                       <UploadCloud className="w-4 h-4" />
                       <span>{isBusy ? 'Processing...' : 'Upload Method Logo'}</span>
                     </div>
-                    <span className="text-xs text-[#475569]">PNG, JPG, WEBP or GIF</span>
+                    <span className="text-xs text-[#57534E]">PNG, JPG, WEBP or GIF</span>
                   </div>
                 )}
                 <input
@@ -188,7 +188,7 @@ export const PaymentMethodLogosMediaBox: React.FC = () => {
                     }
                     adminUpdateSettings({ [box.field]: val } as Partial<SystemSettings>);
                   }}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-white border border-[#D5CDBE] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-white border border-[#E3CCA9] text-xs text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C]"
                 />
               </div>
             </div>

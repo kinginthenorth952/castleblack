@@ -63,7 +63,7 @@ export function WithdrawView() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] dark:text-slate-100 flex flex-col items-center">
+    <div className="w-full min-h-screen bg-transparent pb-28 text-[#111827] dark:text-[#FAF7F2] flex flex-col items-center">
       <Header
         title={settings?.siteName || 'System Invest'}
         subtitle="Withdraw Funds"
@@ -73,12 +73,12 @@ export function WithdrawView() {
 
       <main className="w-full max-w-xl px-3 sm:px-4 space-y-4 sm:space-y-5 mt-4 sm:mt-6">
         {/* Available Balance Card */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none flex items-center justify-between">
+        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-between">
           <div>
-            <span className="text-[11px] uppercase font-bold text-[#0A4D4E] dark:text-teal-400 tracking-wider block">
+            <span className="text-[11px] uppercase font-bold text-[#C2410C] dark:text-[#FB923C] tracking-wider block">
               Available Balance
             </span>
-            <span className="text-2xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-slate-100">
+            <span className="text-2xl font-bold font-mono tabular-nums text-[#111827] dark:text-[#FAF7F2]">
               Rs{' '}
               {availableBalance.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
@@ -90,7 +90,7 @@ export function WithdrawView() {
             </p>
           </div>
 
-          <div className="w-12 h-12 rounded-xl bg-[#FEF7E6] dark:bg-amber-950/50 border border-[#FDE68A] dark:border-amber-800/50 text-[#D97706] dark:text-amber-400 flex items-center justify-center overflow-hidden shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-[#FFF3E6] dark:bg-[#241610] border border-[#F7D9B9] dark:border-[#422B1E] text-[#EA580C] dark:text-[#FB923C] flex items-center justify-center overflow-hidden shrink-0">
             {settings?.withdrawMethodLogoUrl ? (
               <img
                 src={settings.withdrawMethodLogoUrl}
@@ -120,10 +120,10 @@ export function WithdrawView() {
         )}
 
         {/* Withdrawal Form */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none">
+        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block mb-2">
+              <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block mb-2">
                 Select Withdrawal Gateway
               </label>
               <div className="grid grid-cols-3 gap-2.5">
@@ -132,8 +132,8 @@ export function WithdrawView() {
                   onClick={() => setGateway('EASYPAISA')}
                   className={`min-h-[76px] p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                     gateway === 'EASYPAISA'
-                      ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 border-[#15803D] dark:border-emerald-500 text-[#0F172A] dark:text-slate-100 shadow-xs'
-                      : 'bg-[#FBF9F4] dark:bg-[#13262A] border-[#E6E0D4] dark:border-[#1E3539] text-[#334155] dark:text-slate-300 hover:border-[#B8AE9C] dark:hover:border-teal-500/40'
+                      ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 border-[#15803D] dark:border-emerald-500 text-[#111827] dark:text-[#FAF7F2] shadow-xs'
+                      : 'bg-[#FFF9F2] dark:bg-[#19120F] border-[#EFE2D1] dark:border-[#2D2019] text-[#374151] dark:text-[#D6CFC7] hover:border-[#FDBA74] dark:hover:border-orange-500/40'
                   }`}
                 >
                   {settings?.easypaisaLogoUrl || settings?.withdrawMethodLogoUrl ? (
@@ -154,8 +154,8 @@ export function WithdrawView() {
                   onClick={() => setGateway('JAZZCASH')}
                   className={`min-h-[76px] p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                     gateway === 'JAZZCASH'
-                      ? 'bg-[#FEF7E6] dark:bg-amber-950/50 border-[#D97706] dark:border-amber-500 text-[#0F172A] dark:text-slate-100 shadow-xs'
-                      : 'bg-[#FBF9F4] dark:bg-[#13262A] border-[#E6E0D4] dark:border-[#1E3539] text-[#334155] dark:text-slate-300 hover:border-[#B8AE9C] dark:hover:border-teal-500/40'
+                      ? 'bg-[#FEF7E6] dark:bg-amber-950/50 border-[#D97706] dark:border-amber-500 text-[#111827] dark:text-[#FAF7F2] shadow-xs'
+                      : 'bg-[#FFF9F2] dark:bg-[#19120F] border-[#EFE2D1] dark:border-[#2D2019] text-[#374151] dark:text-[#D6CFC7] hover:border-[#FDBA74] dark:hover:border-orange-500/40'
                   }`}
                 >
                   {settings?.jazzcashLogoUrl || settings?.withdrawMethodLogoUrl ? (
@@ -176,8 +176,8 @@ export function WithdrawView() {
                   onClick={() => setGateway('BANK')}
                   className={`min-h-[76px] p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                     gateway === 'BANK'
-                      ? 'bg-[#EAF4F3] dark:bg-teal-950/60 border-[#0A4D4E] dark:border-teal-400 text-[#0F172A] dark:text-slate-100 shadow-xs'
-                      : 'bg-[#FBF9F4] dark:bg-[#13262A] border-[#E6E0D4] dark:border-[#1E3539] text-[#334155] dark:text-slate-300 hover:border-[#B8AE9C] dark:hover:border-teal-500/40'
+                      ? 'bg-[#FFF3E6] dark:bg-orange-950/55 border-[#EA580C] dark:border-[#FB923C] text-[#111827] dark:text-[#FAF7F2] shadow-[0_4px_14px_rgba(234,88,12,0.16)]'
+                      : 'bg-[#FFF9F2] dark:bg-[#19120F] border-[#EFE2D1] dark:border-[#2D2019] text-[#374151] dark:text-[#D6CFC7] hover:border-[#FDBA74] dark:hover:border-orange-500/40'
                   }`}
                 >
                   {settings?.bankLogoUrl || settings?.withdrawMethodLogoUrl ? (
@@ -188,7 +188,7 @@ export function WithdrawView() {
                       className="w-8 h-8 rounded-lg object-contain bg-white"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-b from-[#F97316] to-[#C2410C] text-white flex items-center justify-center shadow-xs">
                       <Building className="w-4 h-4" />
                     </div>
                   )}
@@ -199,13 +199,13 @@ export function WithdrawView() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#334155] dark:text-slate-300">
+                <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7]">
                   Withdraw Amount (PKR)
                 </label>
                 <button
                   type="button"
                   onClick={() => setAmount(availableBalance.toString())}
-                  className="text-xs text-[#0A4D4E] dark:text-teal-400 font-bold hover:underline cursor-pointer"
+                  className="text-xs text-[#C2410C] dark:text-[#FB923C] font-bold hover:underline cursor-pointer"
                 >
                   Max Amount
                 </button>
@@ -215,13 +215,13 @@ export function WithdrawView() {
                 placeholder={`Min Rs ${settings.minWithdraw}`}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C] text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-500 font-mono text-sm focus:outline-none focus:border-[#0A4D4E] dark:focus:border-teal-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#0B0807] border border-[#E3CCA9] dark:border-[#3D2A1F] text-[#111827] dark:text-[#FAF7F2] placeholder:text-[#78716C] dark:placeholder:text-stone-500 font-mono text-sm focus:outline-none focus:border-[#EA580C] dark:focus:border-[#FB923C]"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block">
+              <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block">
                 {gateway === 'BANK' ? 'Bank Account Number / IBAN' : 'Mobile Account Number'}
               </label>
               <input
@@ -229,13 +229,13 @@ export function WithdrawView() {
                 placeholder={gateway === 'BANK' ? 'e.g. PK00MEZN000123456789' : 'e.g. 03493169701'}
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C] text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-500 font-mono text-sm focus:outline-none focus:border-[#0A4D4E] dark:focus:border-teal-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#0B0807] border border-[#E3CCA9] dark:border-[#3D2A1F] text-[#111827] dark:text-[#FAF7F2] placeholder:text-[#78716C] dark:placeholder:text-stone-500 font-mono text-sm focus:outline-none focus:border-[#EA580C] dark:focus:border-[#FB923C]"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block">
+              <label className="text-xs font-bold text-[#374151] dark:text-[#D6CFC7] block">
                 Account Holder Name
               </label>
               <input
@@ -243,12 +243,12 @@ export function WithdrawView() {
                 placeholder="e.g. Muhammad Ali"
                 value={accountName}
                 onChange={(e) => setAccountName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C] text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-slate-500 text-sm focus:outline-none focus:border-[#0A4D4E] dark:focus:border-teal-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#0B0807] border border-[#E3CCA9] dark:border-[#3D2A1F] text-[#111827] dark:text-[#FAF7F2] placeholder:text-[#78716C] dark:placeholder:text-stone-500 text-sm focus:outline-none focus:border-[#EA580C] dark:focus:border-[#FB923C]"
                 required
               />
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FFFBEB] dark:bg-amber-950/40 border border-[#FDE68A] dark:border-amber-800/50 flex items-start gap-2.5 text-xs text-[#334155] dark:text-amber-200/90">
+            <div className="p-3 rounded-xl bg-[#FFFBEB] dark:bg-amber-950/40 border border-[#FDE68A] dark:border-amber-800/50 flex items-start gap-2.5 text-xs text-[#374151] dark:text-amber-200/90">
               <AlertCircle className="w-4 h-4 text-[#D97706] dark:text-amber-400 shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 Withdrawals are audited and released 24/7. Settlement is completed within 30-60 minutes.
@@ -258,7 +258,7 @@ export function WithdrawView() {
             <button
               type="submit"
               disabled={isWithdrawLocked || isSubmitting || availableBalance < settings.minWithdraw}
-              className="w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-b from-[#FB923C] via-[#F97316] to-[#C2410C] hover:brightness-105 text-white font-bold text-xs uppercase tracking-wider transition-transform active:scale-95 flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer shadow-[0_6px_16px_rgba(234,88,12,0.28)]"
+              className="w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-r from-[#C2410C] via-[#EA580C] to-[#F97316] hover:brightness-105 text-white font-bold text-xs uppercase tracking-wider transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer shadow-[0_8px_22px_rgba(234,88,12,0.34)]"
             >
               {isWithdrawLocked ? <Lock className="w-4 h-4" /> : <Send className="w-4 h-4" />}
               <span>

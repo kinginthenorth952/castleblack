@@ -229,9 +229,9 @@ export function AdminView() {
     dailyEarning: 80,
     totalEarning: 4800,
     durationDays: 60,
-    gradient: 'from-emerald-600 via-teal-600 to-cyan-600',
+    gradient: 'from-orange-600 via-amber-600 to-orange-500',
     iconType: 'chart',
-    colorTag: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    colorTag: 'bg-orange-500/20 text-orange-300 border-orange-500/30',
     isActive: true,
   });
 
@@ -259,9 +259,9 @@ export function AdminView() {
   // =========================================================================
   if (!isAdminAuthenticated) {
     return (
-      <div className="min-h-screen bg-transparent text-[#0F172A] flex flex-col justify-between font-sans antialiased selection:bg-[#0A4D4E] selection:text-white">
-        {/* Executive Deep Emerald-Teal Header matching Main Site */}
-        <header className="sticky top-0 z-30 w-full bg-gradient-to-r from-[#0A4D4E] via-[#084445] to-[#063536] text-white border-b border-white/15 shadow-[0_6px_22px_rgba(10,77,78,0.22)]">
+      <div className="min-h-screen bg-transparent text-[#111827] flex flex-col justify-between font-sans antialiased selection:bg-[#EA580C] selection:text-white">
+        {/* Executive Molten Orange Header */}
+        <header className="sticky top-0 z-30 w-full bg-gradient-to-r from-[#9A3412] via-[#C2410C] to-[#EA580C] text-white border-b border-orange-200/20 shadow-[0_8px_28px_rgba(234,88,12,0.28)]">
           <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-4">
             <button
               type="button"
@@ -287,29 +287,29 @@ export function AdminView() {
 
         {/* Center Crisp White Admin Access Card */}
         <main className="w-full max-w-md mx-auto my-auto px-3 sm:px-4 py-8 sm:py-12">
-          <div className="w-full bg-white rounded-2xl p-6 sm:p-8 border border-[#E6E0D4] shadow-[0_14px_36px_rgba(10,77,78,0.12)] text-center">
+          <div className="w-full bg-white rounded-2xl p-6 sm:p-8 border border-[#EFE2D1] shadow-[0_14px_36px_rgba(234,88,12,0.14)] text-center">
             <div className="flex justify-center mb-3">
               <PrimeInvestLogo size="lg" customLogoUrl={settings?.logoUrl} />
             </div>
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF4F3] border border-[#C8E1DF] text-xs font-bold text-[#0A4D4E] mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#0A4D4E]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#C2410C] mb-2">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#EA580C]" />
               <span>Administrative Portal</span>
             </span>
 
             {isAdminAuthLoading ? (
               <div className="py-10 space-y-3">
-                <RefreshCw className="w-7 h-7 text-[#0A4D4E] animate-spin mx-auto" />
-                <p className="text-sm font-semibold text-[#334155]">
+                <RefreshCw className="w-7 h-7 text-[#EA580C] animate-spin mx-auto" />
+                <p className="text-sm font-semibold text-[#374151]">
                   Checking administrator session...
                 </p>
               </div>
             ) : adminNeedsSetup ? (
               <>
-                <h2 className="font-jakarta text-2xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+                <h2 className="font-jakarta text-2xl font-extrabold text-[#111827] tracking-tight leading-tight">
                   Configure Super Admin
                 </h2>
-                <p className="text-[13px] sm:text-sm text-[#334155] mt-1 leading-relaxed">
+                <p className="text-[13px] sm:text-sm text-[#374151] mt-1 leading-relaxed">
                   No administrator account exists yet. Create your primary Super Admin credentials to secure this console.
                 </p>
 
@@ -343,7 +343,7 @@ export function AdminView() {
                   className="mt-6 text-left space-y-3.5"
                 >
                   <div>
-                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
                       Full Name
                     </label>
                     <input
@@ -352,12 +352,12 @@ export function AdminView() {
                       placeholder="e.g. Operations Director"
                       value={setupName}
                       onChange={(e) => setSetupName(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
                       Admin Username
                     </label>
                     <input
@@ -367,12 +367,12 @@ export function AdminView() {
                       placeholder="e.g. sys_director"
                       value={setupUsername}
                       onChange={(e) => setSetupUsername(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm font-mono text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm font-mono text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
                       Admin Email
                     </label>
                     <input
@@ -381,16 +381,16 @@ export function AdminView() {
                       placeholder="admin@yourdomain.com"
                       value={setupEmail}
                       onChange={(e) => setSetupEmail(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
                       Password (min 8 characters)
                     </label>
                     <div className="relative">
-                      <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
+                      <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#EA580C]" />
                       <input
                         type={showSetupPassword ? 'text' : 'password'}
                         required
@@ -398,12 +398,12 @@ export function AdminView() {
                         placeholder="Create a strong password"
                         value={setupPassword}
                         onChange={(e) => setSetupPassword(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                        className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowSetupPassword(!showSetupPassword)}
-                        className="absolute right-3 top-3 text-[#475569] hover:text-[#0F172A] p-0.5 cursor-pointer"
+                        className="absolute right-3 top-3 text-[#57534E] hover:text-[#111827] p-0.5 cursor-pointer"
                         aria-label="Toggle setup password visibility"
                       >
                         {showSetupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -412,7 +412,7 @@ export function AdminView() {
                   </div>
 
                   <div>
-                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
                       Confirm Password
                     </label>
                     <input
@@ -422,14 +422,14 @@ export function AdminView() {
                       placeholder="Re-enter password"
                       value={setupConfirmPassword}
                       onChange={(e) => setSetupConfirmPassword(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={setupSubmitting}
-                    className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-jakarta font-bold text-sm shadow-[0_8px_20px_rgba(10,77,78,0.28)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white font-jakarta font-bold text-sm shadow-[0_8px_24px_rgba(234,88,12,0.32)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     <ShieldCheck className="w-4 h-4" />
                     <span>{setupSubmitting ? 'Configuring Console...' : 'Create Super Admin & Sign In'}</span>
@@ -438,10 +438,10 @@ export function AdminView() {
               </>
             ) : (
               <>
-                <h2 className="font-jakarta text-2xl sm:text-[26px] font-extrabold text-[#0F172A] tracking-tight leading-tight">
+                <h2 className="font-jakarta text-2xl sm:text-[26px] font-extrabold text-[#111827] tracking-tight leading-tight">
                   {siteName} Admin Login
                 </h2>
-                <p className="text-[13px] sm:text-sm text-[#334155] mt-1 leading-relaxed">
+                <p className="text-[13px] sm:text-sm text-[#374151] mt-1 leading-relaxed">
                   {trustedAdminDevice
                     ? 'This browser is verified as a trusted device. Enter the console in 1 click or sign in below.'
                     : 'Sign in with your administrator credentials. Enable "Remember this browser" for 1-click access next time.'}
@@ -449,7 +449,7 @@ export function AdminView() {
 
                 {/* 1-Click Trusted Device Sign-In (only active when browser holds a server-signed HttpOnly cookie) */}
                 {trustedAdminDevice && (
-                  <div className="mt-5 p-4 rounded-2xl bg-[#EAF4F3]/75 border border-[#C8E1DF] space-y-2.5">
+                  <div className="mt-5 p-4 rounded-2xl bg-[#FFF3E6] border border-[#F7D9B9] space-y-2.5">
                     <button
                       id="btn-admin-trusted-signin"
                       type="button"
@@ -462,7 +462,7 @@ export function AdminView() {
                           setTrustedLoginSubmitting(false);
                         }
                       }}
-                      className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-jakarta font-bold text-sm shadow-[0_8px_20px_rgba(10,77,78,0.28)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white font-jakarta font-bold text-sm shadow-[0_8px_24px_rgba(234,88,12,0.32)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       {trustedLoginSubmitting ? (
                         <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
@@ -475,7 +475,7 @@ export function AdminView() {
                           : `1-Click Sign In as ${trustedAdminDevice.name}`}
                       </span>
                     </button>
-                    <div className="flex items-center justify-between text-[11px] text-[#334155] px-1">
+                    <div className="flex items-center justify-between text-[11px] text-[#374151] px-1">
                       <span className="font-medium">{trustedAdminDevice.role} &bull; Trusted Browser</span>
                       <button
                         type="button"
@@ -490,11 +490,11 @@ export function AdminView() {
 
                 {trustedAdminDevice && (
                   <div className="relative my-5 flex items-center">
-                    <div className="flex-grow border-t border-[#E6E0D4]" />
-                    <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                    <div className="flex-grow border-t border-[#EFE2D1]" />
+                    <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#78716C]">
                       or sign in with credentials
                     </span>
-                    <div className="flex-grow border-t border-[#E6E0D4]" />
+                    <div className="flex-grow border-t border-[#EFE2D1]" />
                   </div>
                 )}
 
@@ -512,42 +512,42 @@ export function AdminView() {
                   className={`${trustedAdminDevice ? '' : 'mt-6 '}text-left space-y-4`}
                 >
                   <div>
-                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
                       Admin Username or Email
                     </label>
                     <div className="relative">
-                      <UserCheck className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
+                      <UserCheck className="absolute left-3.5 top-3.5 w-4 h-4 text-[#EA580C]" />
                       <input
                         id="input-admin-username"
                         type="text"
                         placeholder="Enter admin username or email"
                         value={adminUsername}
                         onChange={(e) => setAdminUsername(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                         required
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
+                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
                       Admin Password
                     </label>
                     <div className="relative">
-                      <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#0A4D4E]" />
+                      <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#EA580C]" />
                       <input
                         id="input-admin-password"
                         type={showAdminPassword ? 'text' : 'password'}
                         placeholder="Enter admin password"
                         value={adminPassword}
                         onChange={(e) => setAdminPassword(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E] focus:ring-2 focus:ring-[#0A4D4E]/15"
+                        className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                         required
                       />
                       <button
                         type="button"
                         onClick={() => setShowAdminPassword(!showAdminPassword)}
-                        className="absolute right-3 top-3 text-[#475569] hover:text-[#0F172A] p-0.5 cursor-pointer"
+                        className="absolute right-3 top-3 text-[#57534E] hover:text-[#111827] p-0.5 cursor-pointer"
                         aria-label="Toggle password visibility"
                       >
                         {showAdminPassword ? (
@@ -559,12 +559,12 @@ export function AdminView() {
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-2.5 text-xs font-medium text-[#334155] cursor-pointer select-none">
+                  <label className="flex items-center gap-2.5 text-xs font-medium text-[#374151] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={rememberDevice}
                       onChange={(e) => setRememberDevice(e.target.checked)}
-                      className="w-4 h-4 rounded border-[#D5CDBE] text-[#0A4D4E] focus:ring-[#0A4D4E]"
+                      className="w-4 h-4 rounded border-[#E3CCA9] text-[#EA580C] focus:ring-[#EA580C]"
                     />
                     <span>Remember this browser for 1-click sign-in (30 days)</span>
                   </label>
@@ -573,7 +573,7 @@ export function AdminView() {
                     id="btn-admin-submit"
                     type="submit"
                     disabled={adminLoginSubmitting}
-                    className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-jakarta font-bold text-sm shadow-[0_8px_20px_rgba(10,77,78,0.28)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white font-jakarta font-bold text-sm shadow-[0_8px_24px_rgba(234,88,12,0.32)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     <LogIn className="w-4 h-4" />
                     <span>{adminLoginSubmitting ? 'Verifying...' : 'Sign In to Admin Panel'}</span>
@@ -582,18 +582,18 @@ export function AdminView() {
               </>
             )}
 
-            <div className="mt-5 pt-4 border-t border-[#E6E0D4] flex items-center justify-between text-[13px]">
+            <div className="mt-5 pt-4 border-t border-[#EFE2D1] flex items-center justify-between text-[13px]">
               <button
                 type="button"
                 onClick={() => setCurrentView('landing')}
-                className="text-[#334155] hover:text-[#0F172A] font-semibold cursor-pointer"
+                className="text-[#374151] hover:text-[#111827] font-semibold cursor-pointer"
               >
                 &larr; Main Website
               </button>
               <button
                 type="button"
                 onClick={() => setCurrentView('login')}
-                className="text-[#0A4D4E] hover:text-[#063839] font-bold cursor-pointer"
+                className="text-[#C2410C] hover:text-[#9A3412] font-bold cursor-pointer"
               >
                 Member Login &rarr;
               </button>
@@ -601,7 +601,7 @@ export function AdminView() {
           </div>
         </main>
 
-        <footer className="py-4 text-center text-xs font-semibold text-[#334155]">
+        <footer className="py-4 text-center text-xs font-semibold text-[#57534E]">
           {siteName} Administrative Console &bull; Secure Access Portal
         </footer>
       </div>
@@ -943,8 +943,8 @@ export function AdminView() {
   };
 
   return (
-    <div className="w-full h-screen h-[100dvh] max-h-[100dvh] flex flex-col font-sans overflow-hidden bg-transparent text-[#0F172A]">
-      {/* Top Glossy Sky-Blue Header Bar */}
+    <div className="w-full h-screen h-[100dvh] max-h-[100dvh] flex flex-col font-sans overflow-hidden bg-transparent text-[#111827]">
+      {/* Top Molten Orange Header Bar */}
       <AdminHeader
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
@@ -972,10 +972,10 @@ export function AdminView() {
         <main
           ref={scrollContainerRef}
           onScroll={handleContainerScroll}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden smooth-scroll touch-pan-y overscroll-y-contain p-3 sm:p-5 lg:p-8 space-y-5 sm:space-y-6 pb-28 relative bg-transparent text-[#0F172A]"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden smooth-scroll touch-pan-y overscroll-y-contain p-3 sm:p-5 lg:p-8 space-y-5 sm:space-y-6 pb-28 relative bg-transparent text-[#111827]"
         >
           {/* Mobile Horizontal Quick-Nav Strip */}
-          <div className="lg:hidden w-full overflow-x-auto no-scrollbar touch-pan-x pb-2 -mx-1 px-1 flex items-center gap-2 sticky -top-3 sm:-top-5 backdrop-blur-md z-30 py-2.5 border-b bg-white/95 border-[#E6E0D4] rounded-b-xl">
+          <div className="lg:hidden w-full overflow-x-auto no-scrollbar touch-pan-x pb-2 -mx-1 px-1 flex items-center gap-2 sticky -top-3 sm:-top-5 backdrop-blur-md z-30 py-2.5 border-b bg-white/95 border-[#EFE2D1] rounded-b-xl">
             {[
               { id: 'DASHBOARD' as AdminTab, label: 'Dashboard', icon: LayoutDashboard },
               {
@@ -1019,8 +1019,8 @@ export function AdminView() {
                   }}
                   className={`flex-shrink-0 min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-bold transition active:scale-95 cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
-                      : 'bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] hover:bg-[#EAF4F3]'
+                      ? 'bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white shadow-[0_4px_14px_rgba(234,88,12,0.28)]'
+                      : 'bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] hover:bg-[#FFF3E6]'
                   }`}
                 >
                   <TabIcon className="w-4 h-4" />
@@ -1028,7 +1028,7 @@ export function AdminView() {
                   {tab.badge ? (
                     <span
                       className={`text-[11px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
-                        isActive ? 'bg-white text-[#0A4D4E]' : 'bg-rose-600 text-white'
+                        isActive ? 'bg-white text-[#C2410C]' : 'bg-rose-600 text-white'
                       }`}
                     >
                       {tab.badge}
@@ -1045,31 +1045,31 @@ export function AdminView() {
           {currentTab === 'DASHBOARD' && (
             <div className="space-y-5 sm:space-y-6">
               {/* Header Title Card */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-5 sm:p-6 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-5 sm:p-6 rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
                 <div>
-                  <h1 className="font-jakarta text-xl sm:text-2xl font-extrabold tracking-tight text-[#0F172A]">
+                  <h1 className="font-jakarta text-xl sm:text-2xl font-extrabold tracking-tight text-[#111827]">
                     Admin Operations Console
                   </h1>
-                  <p className="text-[13px] font-medium mt-0.5 text-[#334155]">
+                  <p className="text-[13px] font-medium mt-0.5 text-[#374151]">
                     {siteName} &bull; Live action queues, automated ROI engine &amp; user controls
                   </p>
                 </div>
-                <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-[#EAF4F3] border border-[#C8E1DF] text-[#0A4D4E] text-xs font-bold">
+                <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-[#FFF3E6] border border-[#F7D9B9] text-[#C2410C] text-xs font-bold">
                   Automated Framework Active
                 </span>
               </div>
 
               {/* Action Queues Banner */}
-              <div className="w-full rounded-2xl bg-white border border-[#E6E0D4] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+              <div className="w-full rounded-2xl bg-white border border-[#EFE2D1] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
                 <div className="flex items-center gap-3 w-full sm:w-auto">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-sm shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F97316] via-[#EA580C] to-[#C2410C] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(234,88,12,0.28)] shrink-0">
                     <RefreshCw className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="font-jakarta text-[15px] font-bold text-[#0F172A] block">
+                    <span className="font-jakarta text-[15px] font-bold text-[#111827] block">
                       Operational Action Queues
                     </span>
-                    <span className="text-[13px] text-[#334155]">
+                    <span className="text-[13px] text-[#374151]">
                       Verify incoming deposits and disburse withdrawal payouts
                     </span>
                   </div>
@@ -1081,7 +1081,7 @@ export function AdminView() {
                       setDepositFilter('TODAY');
                       setCurrentTab('DEPOSITS');
                     }}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-bold text-xs shadow-[0_6px_16px_rgba(10,77,78,0.22)] flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white font-bold text-xs shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
                   >
                     <Calendar className="w-3.5 h-3.5" />
                     <span>Today Deposits ({todayDeposits.length})</span>
@@ -1092,7 +1092,7 @@ export function AdminView() {
                       setWithdrawFilter('TODAY');
                       setCurrentTab('WITHDRAWALS');
                     }}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#334155] to-[#1E293B] hover:from-[#1E293B] hover:to-[#0F172A] text-white font-bold text-xs shadow-[0_6px_16px_rgba(30,41,59,0.22)] flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#292524] to-[#1C1917] hover:brightness-110 text-white font-bold text-xs shadow-[0_6px_16px_rgba(41,37,36,0.22)] flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
                   >
                     <Calendar className="w-3.5 h-3.5" />
                     <span>Today Withdraw ({todayWithdrawals.length})</span>
@@ -1116,7 +1116,7 @@ export function AdminView() {
                       setCurrentTab('WITHDRAWALS');
                       showToast('Navigating to Pending Withdrawals Queue', 'info');
                     }}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#D97706] hover:from-[#F97316] hover:to-[#B45309] text-white font-bold text-xs shadow-[0_6px_16px_rgba(217,119,6,0.24)] flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#EA580C] hover:brightness-105 text-white font-bold text-xs shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
                   >
                     <ArrowUpRight className="w-3.5 h-3.5" />
                     <span>Pending Withdraw ({pendingWithdrawals.length})</span>
@@ -1135,7 +1135,7 @@ export function AdminView() {
               />
 
               {/* Automated Framework & Quick Operational Shortcuts */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E6E0D4] flex flex-wrap items-center justify-between gap-3 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+              <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#EFE2D1] flex flex-wrap items-center justify-between gap-3 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span
                     className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
@@ -1149,7 +1149,7 @@ export function AdminView() {
                   <button
                     type="button"
                     onClick={() => setCurrentTab('WEAK_PASSWORDS')}
-                    className="text-xs text-[#0A4D4E] font-bold hover:underline cursor-pointer"
+                    className="text-xs text-[#C2410C] font-bold hover:underline cursor-pointer"
                   >
                     Audit Security
                   </button>
@@ -1175,7 +1175,7 @@ export function AdminView() {
                       setCurrentTab('USERS');
                       showToast('Opening Investor Controls & Withdraw Locks', 'info');
                     }}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white text-xs font-bold transition active:scale-95 shadow-sm cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white text-xs font-bold transition active:scale-95 shadow-[0_4px_12px_rgba(234,88,12,0.25)] cursor-pointer"
                   >
                     Manage Users &amp; Withdraw Locks
                   </button>
@@ -1184,7 +1184,7 @@ export function AdminView() {
                       setCurrentTab('CURRENCY_ACCOUNTS');
                       showToast('Opening Gateways & Method Logos', 'info');
                     }}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#0F766E] to-[#0D9488] hover:from-[#0D5A5B] hover:to-[#0F766E] text-white text-xs font-bold transition active:scale-95 shadow-sm cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#431407] to-[#7C2D12] hover:brightness-110 text-white text-xs font-bold transition active:scale-95 shadow-sm cursor-pointer"
                   >
                     Method Logos &amp; Banks
                   </button>
@@ -1194,26 +1194,26 @@ export function AdminView() {
               {/* Live Queues Preview: Pending Deposits & Pending Withdrawals */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Pending Deposits Queue */}
-                <div className="p-5 rounded-2xl bg-white border border-[#E6E0D4] space-y-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+                <div className="p-5 rounded-2xl bg-white border border-[#EFE2D1] space-y-4 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-lg bg-emerald-100 text-[#15803D] flex items-center justify-center">
                         <ArrowDownLeft className="w-4 h-4" />
                       </div>
-                      <h3 className="font-jakarta text-[15px] font-bold text-[#0F172A]">
+                      <h3 className="font-jakarta text-[15px] font-bold text-[#111827]">
                         Pending Deposits Verification ({pendingDeposits.length})
                       </h3>
                     </div>
                     <button
                       onClick={() => setCurrentTab('DEPOSITS')}
-                      className="text-[13px] text-[#0A4D4E] font-bold hover:underline cursor-pointer"
+                      className="text-[13px] text-[#C2410C] font-bold hover:underline cursor-pointer"
                     >
                       View All &rarr;
                     </button>
                   </div>
 
                   {pendingDeposits.length === 0 ? (
-                    <div className="py-8 text-center text-[13px] text-[#334155] bg-[#FBF9F4] rounded-xl border border-[#E6E0D4]">
+                    <div className="py-8 text-center text-[13px] text-[#374151] bg-[#FFF9F2] rounded-xl border border-[#EFE2D1]">
                       All deposit proofs approved. No pending verifications in queue.
                     </div>
                   ) : (
@@ -1221,19 +1221,19 @@ export function AdminView() {
                       {pendingDeposits.slice(0, 4).map((dep) => (
                         <div
                           key={dep.id}
-                          className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
+                          className="p-3.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
                         >
                           <div>
-                            <div className="font-bold text-[#0F172A] flex items-center gap-1.5 flex-wrap">
+                            <div className="font-bold text-[#111827] flex items-center gap-1.5 flex-wrap">
                               <span>{dep.gateway}</span>
                               {dep.planId && (
-                                <span className="px-1.5 py-0.5 rounded bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold">
+                                <span className="px-1.5 py-0.5 rounded bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9] text-[11px] font-bold">
                                   Plan:{' '}
                                   {plans.find((p) => p.id === dep.planId)?.name || 'Subscription'}
                                 </span>
                               )}
                             </div>
-                            <span className="text-xs text-[#334155] font-mono">
+                            <span className="text-xs text-[#374151] font-mono">
                               TxID: {dep.transactionId} ({dep.username || dep.userId})
                             </span>
                           </div>
@@ -1248,7 +1248,7 @@ export function AdminView() {
                                   setSelectedProofTitle('Deposit Payment Receipt');
                                   setSelectedProofImg(dep.screenshotUrl || null);
                                 }}
-                                className="p-1.5 rounded-lg bg-white border border-[#E6E0D4] text-[#0A4D4E] hover:bg-[#EAF4F3] cursor-pointer"
+                                className="p-1.5 rounded-lg bg-white border border-[#EFE2D1] text-[#C2410C] hover:bg-[#FFF3E6] cursor-pointer"
                                 title="View Receipt Screenshot"
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -1277,26 +1277,26 @@ export function AdminView() {
                 </div>
 
                 {/* Pending Withdrawals Queue */}
-                <div className="p-5 rounded-2xl bg-white border border-[#E6E0D4] space-y-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+                <div className="p-5 rounded-2xl bg-white border border-[#EFE2D1] space-y-4 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
                         <ArrowUpRight className="w-4 h-4" />
                       </div>
-                      <h3 className="font-jakarta text-[15px] font-bold text-[#0F172A]">
+                      <h3 className="font-jakarta text-[15px] font-bold text-[#111827]">
                         Pending Withdrawals Disbursals ({pendingWithdrawals.length})
                       </h3>
                     </div>
                     <button
                       onClick={() => setCurrentTab('WITHDRAWALS')}
-                      className="text-[13px] text-[#0A4D4E] font-bold hover:underline cursor-pointer"
+                      className="text-[13px] text-[#C2410C] font-bold hover:underline cursor-pointer"
                     >
                       View All &rarr;
                     </button>
                   </div>
 
                   {pendingWithdrawals.length === 0 ? (
-                    <div className="py-8 text-center text-[13px] text-[#334155] bg-[#FBF9F4] rounded-xl border border-[#E6E0D4]">
+                    <div className="py-8 text-center text-[13px] text-[#374151] bg-[#FFF9F2] rounded-xl border border-[#EFE2D1]">
                       All withdrawal claims processed and disbursed.
                     </div>
                   ) : (
@@ -1310,27 +1310,27 @@ export function AdminView() {
                         return (
                           <div
                             key={wd.id}
-                            className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
+                            className="p-3.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]"
                           >
                             <div className="space-y-0.5">
-                              <div className="font-bold text-[#0F172A]">
+                              <div className="font-bold text-[#111827]">
                                 {wd.accountName}
                                 {wd.username ? (
-                                  <span className="ml-1.5 text-[11px] font-normal text-[#475569]">
+                                  <span className="ml-1.5 text-[11px] font-normal text-[#57534E]">
                                     (@{wd.username})
                                   </span>
                                 ) : null}
                               </div>
-                              <span className="text-[11px] text-[#334155] font-mono block">
+                              <span className="text-[11px] text-[#374151] font-mono block">
                                 {wd.gateway} &bull; {wd.accountNumber}
                               </span>
                               {primarySlip ? (
-                                <span className="text-[11px] text-[#0A4D4E] font-mono font-semibold block">
+                                <span className="text-[11px] text-[#C2410C] font-mono font-semibold block">
                                   Deposit Slip: TID {primarySlip.transactionId || primarySlip.id} &bull;{' '}
                                   {formatRs(primarySlip.amount)} ({primarySlip.status})
                                 </span>
                               ) : (
-                                <span className="text-[11px] text-[#64748B] italic block">
+                                <span className="text-[11px] text-[#78716C] italic block">
                                   No deposit slip found
                                 </span>
                               )}
@@ -1349,7 +1349,7 @@ export function AdminView() {
                                     );
                                     setSelectedProofImg(slipWithImage.screenshotUrl || null);
                                   }}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#EAF4F3] hover:bg-[#D5E9E7] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#FFF3E6] hover:bg-[#FFE8CE] text-[#C2410C] border border-[#F7D9B9] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <Eye className="w-3 h-3" /> View Slip
                                 </button>
@@ -1394,29 +1394,29 @@ export function AdminView() {
           {/* ========================================================================= */}
           {currentTab === 'SETTINGS' && (
             <div className="space-y-6">
-              <div className="flex items-center gap-3 bg-white p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-md shrink-0">
+              <div className="flex items-center gap-3 bg-white p-5 rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#F97316] via-[#EA580C] to-[#C2410C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(234,88,12,0.28)] shrink-0">
                   <Sliders className="w-6 h-6" />
                 </div>
                 <div>
-                  <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                  <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#111827]">
                     Project Settings &amp; Brand Controls
                   </h2>
-                  <p className="text-[13px] text-[#334155]">
+                  <p className="text-[13px] text-[#374151]">
                     Configure platform name, WhatsApp channels, withdrawal limits, notices, and payment logos.
                   </p>
                 </div>
               </div>
 
               <form onSubmit={handleSaveSettings} className="space-y-6">
-                <div className="p-6 rounded-2xl bg-white border border-[#E6E0D4] space-y-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                  <h3 className="font-jakarta text-[15px] font-bold text-[#0F172A] border-b border-[#E6E0D4] pb-2">
+                <div className="p-6 rounded-2xl bg-white border border-[#EFE2D1] space-y-4 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
+                  <h3 className="font-jakarta text-[15px] font-bold text-[#111827] border-b border-[#EFE2D1] pb-2">
                     Brand Identity &amp; Logo
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-[13px] text-[#334155] font-bold block mb-1.5">
+                      <label className="text-[13px] text-[#374151] font-bold block mb-1.5">
                         Platform Brand Name
                       </label>
                       <input
@@ -1425,12 +1425,12 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, siteName: e.target.value })
                         }
-                        className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-[13px] text-[#334155] font-bold block mb-1.5">
+                      <label className="text-[13px] text-[#374151] font-bold block mb-1.5">
                         Brand Subtitle / Motto
                       </label>
                       <input
@@ -1439,14 +1439,14 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, siteSubtitle: e.target.value })
                         }
-                        className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
                   </div>
 
                   {/* Brand Logo Upload */}
                   <div className="pt-2">
-                    <label className="text-[13px] text-[#334155] font-bold block mb-1.5">
+                    <label className="text-[13px] text-[#374151] font-bold block mb-1.5">
                       Upload Brand Logo (PNG, JPG, WebP, GIF)
                     </label>
                     <div className="flex items-center gap-3 flex-wrap">
@@ -1454,14 +1454,14 @@ export function AdminView() {
                         <img
                           src={editSettings.logoUrl}
                           alt="Brand Logo"
-                          className="w-11 h-11 rounded-xl object-contain bg-[#FBF9F4] border border-[#E6E0D4] p-1"
+                          className="w-11 h-11 rounded-xl object-contain bg-[#FFF9F2] border border-[#EFE2D1] p-1"
                         />
                       )}
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp,image/gif"
                         onChange={handleLogoUpload}
-                        className="text-[13px] text-[#334155] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-[13px] file:font-bold file:bg-[#0A4D4E] file:text-white hover:file:bg-[#063839] cursor-pointer"
+                        className="text-[13px] text-[#374151] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-[13px] file:font-bold file:bg-[#EA580C] file:text-white hover:file:bg-[#C2410C] cursor-pointer"
                       />
                     </div>
                   </div>
@@ -1475,10 +1475,10 @@ export function AdminView() {
                         <MessageCircle className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">
+                        <h3 className="font-jakarta text-sm font-bold text-[#111827]">
                           WhatsApp Number, Helpline, Channel &amp; Group
                         </h3>
-                        <p className="text-xs text-[#334155]">
+                        <p className="text-xs text-[#374151]">
                           Updates live across the User Dashboard Support Hub, Landing Page, and Profile Support.
                         </p>
                       </div>
@@ -1494,7 +1494,7 @@ export function AdminView() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-xs text-[#334155] font-bold flex items-center gap-1.5">
+                        <label className="text-xs text-[#374151] font-bold flex items-center gap-1.5">
                           <MessageCircle className="w-3.5 h-3.5 text-[#15803D]" />
                           <span>WhatsApp Admin Number / Link</span>
                         </label>
@@ -1503,7 +1503,7 @@ export function AdminView() {
                             href={resolveWhatsAppUrl(editSettings.adminWhatsApp) || '#'}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A4D4E] hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C2410C] hover:underline"
                           >
                             <span>Test</span>
                             <ExternalLink className="w-3 h-3" />
@@ -1517,17 +1517,17 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, adminWhatsApp: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#C8E1DF] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#15803D]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
-                      <span className="text-[11px] text-[#475569] block mt-1">
+                      <span className="text-[11px] text-[#57534E] block mt-1">
                         Accepts digits (923XXXXXXXXX / 03XXXXXXXXX) or full wa.me URL.
                       </span>
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-xs text-[#334155] font-bold flex items-center gap-1.5">
-                          <Headphones className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                        <label className="text-xs text-[#374151] font-bold flex items-center gap-1.5">
+                          <Headphones className="w-3.5 h-3.5 text-[#EA580C]" />
                           <span>Helpline Number / Link</span>
                         </label>
                         {resolveWhatsAppUrl(editSettings.helplineNumber || editSettings.adminWhatsApp) && (
@@ -1539,7 +1539,7 @@ export function AdminView() {
                             }
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A4D4E] hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C2410C] hover:underline"
                           >
                             <span>Test</span>
                             <ExternalLink className="w-3 h-3" />
@@ -1553,17 +1553,17 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, helplineNumber: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#C8E1DF] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#15803D]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
-                      <span className="text-[11px] text-[#475569] block mt-1">
+                      <span className="text-[11px] text-[#57534E] block mt-1">
                         Dedicated Helpline WhatsApp number or falls back to WhatsApp Admin.
                       </span>
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-xs text-[#334155] font-bold flex items-center gap-1.5">
-                          <Send className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <label className="text-xs text-[#374151] font-bold flex items-center gap-1.5">
+                          <Send className="w-3.5 h-3.5 text-[#EA580C]" />
                           <span>WhatsApp Channel Link</span>
                         </label>
                         {resolveWhatsAppUrl(editSettings.whatsappChannel) && (
@@ -1571,7 +1571,7 @@ export function AdminView() {
                             href={resolveWhatsAppUrl(editSettings.whatsappChannel) || '#'}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A4D4E] hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C2410C] hover:underline"
                           >
                             <span>Test</span>
                             <ExternalLink className="w-3 h-3" />
@@ -1585,13 +1585,13 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, whatsappChannel: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#C8E1DF] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#15803D]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-xs text-[#334155] font-bold flex items-center gap-1.5">
+                        <label className="text-xs text-[#374151] font-bold flex items-center gap-1.5">
                           <Users className="w-3.5 h-3.5 text-[#E11D48]" />
                           <span>WhatsApp Group Invite Link</span>
                         </label>
@@ -1600,7 +1600,7 @@ export function AdminView() {
                             href={resolveWhatsAppUrl(editSettings.whatsappGroup) || '#'}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A4D4E] hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C2410C] hover:underline"
                           >
                             <span>Test</span>
                             <ExternalLink className="w-3 h-3" />
@@ -1614,14 +1614,14 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, whatsappGroup: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#C8E1DF] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#15803D]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-xs text-[#334155] font-bold flex items-center gap-1.5">
-                          <Globe className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                        <label className="text-xs text-[#374151] font-bold flex items-center gap-1.5">
+                          <Globe className="w-3.5 h-3.5 text-[#EA580C]" />
                           <span>Community Telegram / Extra Link</span>
                         </label>
                         {resolveWhatsAppUrl(editSettings.telegramSupport) && (
@@ -1629,7 +1629,7 @@ export function AdminView() {
                             href={resolveWhatsAppUrl(editSettings.telegramSupport) || '#'}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A4D4E] hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C2410C] hover:underline"
                           >
                             <span>Test</span>
                             <ExternalLink className="w-3 h-3" />
@@ -1643,12 +1643,12 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, telegramSupport: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#C8E1DF] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#15803D]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs text-[#334155] font-bold flex items-center gap-1.5 mb-1">
+                      <label className="text-xs text-[#374151] font-bold flex items-center gap-1.5 mb-1">
                         <Clock className="w-3.5 h-3.5 text-[#D97706]" />
                         <span>Support Hours Badge</span>
                       </label>
@@ -1659,20 +1659,20 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, supportHours: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#C8E1DF] text-xs text-[#0F172A] focus:outline-none focus:border-[#15803D]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Automated Framework Engine Controls */}
-                <div className="p-6 rounded-2xl bg-white border border-[#E6E0D4] space-y-3 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+                <div className="p-6 rounded-2xl bg-white border border-[#EFE2D1] space-y-3 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">
+                      <h3 className="font-jakarta text-sm font-bold text-[#111827]">
                         Automated ROI Framework
                       </h3>
-                      <p className="text-xs text-[#334155]">
+                      <p className="text-xs text-[#374151]">
                         Automatically calculates and credits 24-hour daily plan earnings to user wallets without manual task claiming.
                       </p>
                     </div>
@@ -1687,7 +1687,7 @@ export function AdminView() {
                       className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
                         editSettings.autoProfitEnabled !== false
                           ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white shadow-sm'
-                          : 'bg-slate-200 text-slate-800'
+                          : 'bg-stone-200 text-stone-800'
                       }`}
                     >
                       {editSettings.autoProfitEnabled !== false ? 'Automated: ON' : 'Automated: OFF'}
@@ -1699,33 +1699,33 @@ export function AdminView() {
                 <PaymentMethodLogosMediaBox />
 
                 {/* Platform Theme & Palette Summary */}
-                <div className="p-6 rounded-2xl bg-white border border-[#E6E0D4] space-y-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E6E0D4] pb-2">
+                <div className="p-6 rounded-2xl bg-white border border-[#EFE2D1] space-y-4 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EFE2D1] pb-2">
                     <div>
-                      <h3 className="font-jakarta text-sm font-bold text-[#0F172A] flex items-center gap-2">
-                        <Palette className="w-4 h-4 text-[#0A4D4E]" />
+                      <h3 className="font-jakarta text-sm font-bold text-[#111827] flex items-center gap-2">
+                        <Palette className="w-4 h-4 text-[#EA580C]" />
                         <span>Platform Theme &amp; Visual Palette</span>
                       </h3>
-                      <p className="text-xs text-[#334155]">
+                      <p className="text-xs text-[#374151]">
                         Unified visual design across both user dashboard and admin console.
                       </p>
                     </div>
-                    <span className="self-start sm:self-auto text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] font-bold">
-                      Active: EMERALD &amp; IVORY EXECUTIVE
+                    <span className="self-start sm:self-auto text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9] font-bold">
+                      Active: GLOWING ORANGE &amp; OBSIDIAN
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-4 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#0D5A5B] to-[#063839] flex items-center justify-center text-white font-bold shadow-xs shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F97316] via-[#EA580C] to-[#C2410C] flex items-center justify-center text-white font-bold shadow-[0_6px_16px_rgba(234,88,12,0.28)] shrink-0">
                         <Sparkles className="w-5 h-5" />
                       </div>
                       <div>
-                        <h4 className="font-jakarta text-xs font-bold text-[#0F172A]">
-                          System Invest Emerald &amp; Ivory Executive Palette
+                        <h4 className="font-jakarta text-xs font-bold text-[#111827]">
+                          System Invest Glowing Orange &amp; Warm Executive Palette
                         </h4>
-                        <p className="text-xs text-[#334155]">
-                          Deep Emerald-Teal header (#0A4D4E &ndash; #063839), pure white cards on warm ivory canvas, crisp Plus Jakarta Sans &amp; DM Sans typography, and color-coded controls.
+                        <p className="text-xs text-[#374151]">
+                          Molten orange headers (#EA580C &ndash; #9A3412), smooth theme crossfading, crisp Outfit display, Manrope body, and JetBrains Mono tabular figures.
                         </p>
                       </div>
                     </div>
@@ -1736,14 +1736,14 @@ export function AdminView() {
                 </div>
 
                 {/* Financial Boundaries & Toggles */}
-                <div className="p-6 rounded-2xl bg-white border border-[#E6E0D4] space-y-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                  <h3 className="font-jakarta text-sm font-bold text-[#0F172A] border-b border-[#E6E0D4] pb-2">
+                <div className="p-6 rounded-2xl bg-white border border-[#EFE2D1] space-y-4 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
+                  <h3 className="font-jakarta text-sm font-bold text-[#111827] border-b border-[#EFE2D1] pb-2">
                     Financial Boundaries &amp; Notice Marquee
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                      <label className="text-xs text-[#334155] font-bold block mb-1">
+                      <label className="text-xs text-[#374151] font-bold block mb-1">
                         Min Deposit (PKR)
                       </label>
                       <input
@@ -1752,12 +1752,12 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, minDeposit: Number(e.target.value) })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs text-[#334155] font-bold block mb-1">
+                      <label className="text-xs text-[#374151] font-bold block mb-1">
                         Max Deposit (PKR)
                       </label>
                       <input
@@ -1766,12 +1766,12 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, maxDeposit: Number(e.target.value) })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs text-[#334155] font-bold block mb-1">
+                      <label className="text-xs text-[#374151] font-bold block mb-1">
                         Min Withdraw (PKR)
                       </label>
                       <input
@@ -1780,12 +1780,12 @@ export function AdminView() {
                         onChange={(e) =>
                           setEditSettings({ ...editSettings, minWithdraw: Number(e.target.value) })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs text-[#334155] font-bold block mb-1">
+                      <label className="text-xs text-[#374151] font-bold block mb-1">
                         Withdraw Fee (%)
                       </label>
                       <input
@@ -1797,13 +1797,13 @@ export function AdminView() {
                             withdrawFeePercent: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-xs text-[#334155] font-bold block mb-1">
+                    <label className="text-xs text-[#374151] font-bold block mb-1">
                       Platform Global Notice Marquee
                     </label>
                     <textarea
@@ -1812,7 +1812,7 @@ export function AdminView() {
                       onChange={(e) =>
                         setEditSettings({ ...editSettings, noticeMarquee: e.target.value })
                       }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs text-[#111827] focus:outline-none focus:border-[#EA580C]"
                     />
                   </div>
                 </div>
@@ -1820,7 +1820,7 @@ export function AdminView() {
                 <div className="flex justify-end">
                   <button
                     type="submit"
-                    className="min-h-[44px] px-6 py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-jakarta font-bold text-xs uppercase tracking-wider shadow-[0_8px_20px_rgba(10,77,78,0.28)] transition cursor-pointer"
+                    className="min-h-[44px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white font-jakarta font-bold text-xs uppercase tracking-wider shadow-[0_8px_24px_rgba(234,88,12,0.32)] transition cursor-pointer"
                   >
                     Save System Settings
                   </button>
@@ -1837,7 +1837,7 @@ export function AdminView() {
                         Danger Zone: Factory Reset &amp; Database Wipe
                       </h3>
                     </div>
-                    <p className="text-xs text-[#334155] max-w-2xl leading-relaxed">
+                    <p className="text-xs text-[#374151] max-w-2xl leading-relaxed">
                       Wipe all user profiles, deposits, withdrawals, transactions, active investment packages, and activity logs safely from both the live database and local storage. Package definitions and site settings remain intact.
                     </p>
                   </div>
@@ -1867,16 +1867,16 @@ export function AdminView() {
           {/* ========================================================================= */}
           {currentTab === 'PACKAGES' && (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-md shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#F97316] via-[#EA580C] to-[#C2410C] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(234,88,12,0.28)] shrink-0">
                     <Package className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                    <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#111827]">
                       Investment Plans ({plans.length})
                     </h2>
-                    <p className="text-[13px] text-[#334155]">
+                    <p className="text-[13px] text-[#374151]">
                       Manage pricing, daily yield rates, duration cycles, and tier visibility.
                     </p>
                   </div>
@@ -1896,15 +1896,15 @@ export function AdminView() {
                 {plans.map((plan) => (
                   <div
                     key={plan.id}
-                    className="p-5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] flex flex-col justify-between transition"
+                    className="p-5 rounded-2xl bg-white border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] flex flex-col justify-between transition"
                   >
                     <div>
                       <div className="flex items-start justify-between mb-3">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                             plan.isActive !== false
-                              ? 'bg-[#EAF4F3] text-[#0A4D4E] border-[#C8E1DF]'
-                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                              ? 'bg-[#FFF3E6] text-[#C2410C] border-[#F7D9B9]'
+                              : 'bg-stone-100 text-stone-600 border-stone-200'
                           }`}
                         >
                           {plan.isActive !== false ? 'ACTIVE TIER' : 'INACTIVE'}
@@ -1912,7 +1912,7 @@ export function AdminView() {
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => setEditingPlan(plan)}
-                            className="p-1.5 rounded-lg bg-[#FBF9F4] border border-[#E6E0D4] text-[#0A4D4E] hover:bg-[#EAF4F3] cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[#FFF9F2] border border-[#EFE2D1] text-[#C2410C] hover:bg-[#FFF3E6] cursor-pointer"
                             title="Edit Plan"
                           >
                             <Edit className="w-3.5 h-3.5" />
@@ -1927,19 +1927,19 @@ export function AdminView() {
                         </div>
                       </div>
 
-                      <h3 className="font-jakarta text-lg font-bold text-[#0F172A] mb-1">
+                      <h3 className="font-jakarta text-lg font-bold text-[#111827] mb-1">
                         {plan.name}
                       </h3>
-                      <div className="py-2.5 border-y border-[#EFE8DC] my-2">
-                        <span className="text-xs text-[#475569] font-semibold block">
+                      <div className="py-2.5 border-y border-[#EFE2D1] my-2">
+                        <span className="text-xs text-[#57534E] font-semibold block">
                           Capital Cost
                         </span>
-                        <div className="text-2xl font-bold font-mono tabular-nums text-[#0F172A]">
+                        <div className="text-2xl font-bold font-mono tabular-nums text-[#111827]">
                           Rs {plan.price.toLocaleString()}
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 text-[13px] text-[#334155] mb-4">
+                      <div className="space-y-1.5 text-[13px] text-[#374151] mb-4">
                         <div className="flex justify-between">
                           <span>Daily Yield:</span>
                           <span className="font-mono font-bold tabular-nums text-[#15803D]">
@@ -1948,24 +1948,24 @@ export function AdminView() {
                         </div>
                         <div className="flex justify-between">
                           <span>Total Return:</span>
-                          <span className="font-mono font-bold tabular-nums text-[#0F172A]">
+                          <span className="font-mono font-bold tabular-nums text-[#111827]">
                             Rs {plan.totalEarning.toLocaleString()}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>Contract Duration:</span>
-                          <span className="font-mono font-bold text-[#0A4D4E]">
+                          <span className="font-mono font-bold text-[#C2410C]">
                             {plan.durationDays} Days
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#EFE8DC] flex items-center justify-between text-xs text-[#475569]">
+                    <div className="pt-3 border-t border-[#EFE2D1] flex items-center justify-between text-xs text-[#57534E]">
                       <span className="font-mono">ID: {plan.id}</span>
                       <span
                         className={`font-bold ${
-                          plan.isActive !== false ? 'text-[#15803D]' : 'text-slate-500'
+                          plan.isActive !== false ? 'text-[#15803D]' : 'text-stone-500'
                         }`}
                       >
                         {plan.isActive !== false ? 'Active in Catalog' : 'Paused'}
@@ -2009,36 +2009,36 @@ export function AdminView() {
           {/* ========================================================================= */}
           {currentTab === 'DEPOSITS' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-4">
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#22C55E] to-[#15803D] text-white flex items-center justify-center shadow-md flex-shrink-0">
                       <ArrowDownLeft className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
                     <div>
-                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#111827]">
                         Deposit Approvals Queue
                       </h2>
-                      <p className="text-[13px] text-[#334155]">
+                      <p className="text-[13px] text-[#374151]">
                         Manual verification of Easypaisa, JazzCash, and Bank transfer receipts.
                       </p>
                     </div>
                   </div>
 
                   <div className="relative w-full sm:w-72">
-                    <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
+                    <Search className="w-4 h-4 text-[#EA580C] absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="Search username, gateway, TxID..."
                       value={searchDeposit}
                       onChange={(e) => setSearchDeposit(e.target.value)}
-                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C]"
                     />
                   </div>
                 </div>
 
                 {/* Deposit Filter Chips + Gateway + Date + Export */}
-                <div className="space-y-3 pt-2 border-t border-[#EFE8DC]">
+                <div className="space-y-3 pt-2 border-t border-[#F4E6D4]">
                   <div className="flex flex-wrap items-center gap-2">
                     {[
                       { id: 'ALL' as const, label: 'All Deposits', count: deposits.length },
@@ -2077,9 +2077,9 @@ export function AdminView() {
                           className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer ${
                             active
                               ? chip.id === 'TODAY' || chip.id === 'TODAY_APPROVED'
-                                ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
+                                ? 'bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white shadow-[0_4px_14px_rgba(234,88,12,0.28)]'
                                 : 'bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white shadow-sm'
-                              : 'bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] hover:bg-[#EAF4F3]'
+                              : 'bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] hover:bg-[#FFF3E6]'
                           }`}
                         >
                           {(chip.id === 'TODAY' || chip.id === 'TODAY_APPROVED') && (
@@ -2088,7 +2088,7 @@ export function AdminView() {
                           <span>{chip.label}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono ${
-                              active ? 'bg-white/25 text-white' : 'bg-[#EAF4F3] text-[#0A4D4E]'
+                              active ? 'bg-white/25 text-white' : 'bg-[#FFF3E6] text-[#C2410C]'
                             }`}
                           >
                             {chip.count}
@@ -2103,7 +2103,7 @@ export function AdminView() {
                       <select
                         value={depositGatewayFilter}
                         onChange={(e) => setDepositGatewayFilter(e.target.value)}
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-bold text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-bold text-[#111827] focus:outline-none focus:border-[#EA580C]"
                         aria-label="Filter deposits by gateway"
                       >
                         <option value="ALL">All Gateways</option>
@@ -2114,13 +2114,13 @@ export function AdminView() {
                         ))}
                       </select>
 
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] min-h-[36px]">
-                        <Calendar className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] min-h-[36px]">
+                        <Calendar className="w-3.5 h-3.5 text-[#EA580C]" />
                         <input
                           type="date"
                           value={depositDateFilter}
                           onChange={(e) => setDepositDateFilter(e.target.value)}
-                          className="text-xs font-mono text-[#0F172A] bg-transparent focus:outline-none"
+                          className="text-xs font-mono text-[#111827] bg-transparent focus:outline-none"
                           aria-label="Filter deposits by date"
                         />
                         {depositDateFilter && (
@@ -2146,7 +2146,7 @@ export function AdminView() {
                             setDepositDateFilter('');
                             setSearchDeposit('');
                           }}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] text-xs font-bold hover:bg-[#EAF4F3] cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] text-xs font-bold hover:bg-[#FFF3E6] cursor-pointer"
                         >
                           Reset Filters
                         </button>
@@ -2154,7 +2154,7 @@ export function AdminView() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="px-3 py-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-mono font-bold text-[#15803D] tabular-nums">
+                      <div className="px-3 py-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs font-mono font-bold text-[#15803D] tabular-nums">
                         Filtered ({filteredDeposits.length} ·{' '}
                         {new Set(filteredDeposits.map((d) => d.userId)).size} users):{' '}
                         {formatRs(filteredDeposits.reduce((sum, d) => sum + (d.amount || 0), 0))}
@@ -2177,7 +2177,7 @@ export function AdminView() {
                             ])
                           )
                         }
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] border border-[#E6E0D4] text-[#0A4D4E] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] border border-[#EFE2D1] text-[#C2410C] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>CSV</span>
@@ -2188,14 +2188,14 @@ export function AdminView() {
               </div>
 
               {filteredDeposits.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white border border-[#E6E0D4] text-center space-y-2 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+                <div className="p-8 rounded-2xl bg-white border border-[#EFE2D1] text-center space-y-2 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
                   <ArrowDownLeft className="w-8 h-8 text-[#15803D] mx-auto opacity-70" />
-                  <p className="text-sm font-bold text-[#0F172A]">
+                  <p className="text-sm font-bold text-[#111827]">
                     {depositFilter === 'TODAY'
                       ? 'No deposits submitted today'
                       : 'No matching deposits found'}
                   </p>
-                  <p className="text-xs text-[#475569]">
+                  <p className="text-xs text-[#57534E]">
                     Try switching to All Deposits or clearing your search query.
                   </p>
                 </div>
@@ -2206,14 +2206,14 @@ export function AdminView() {
                     {filteredDeposits.map((dep) => (
                       <div
                         key={dep.id}
-                        className="p-4 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.06)] space-y-3"
+                        className="p-4 rounded-2xl bg-white border border-[#EFE2D1] shadow-[0_6px_18px_rgba(234,88,12,0.06)] space-y-3"
                       >
                         <div className="flex items-center justify-between">
                           <div>
-                            <span className="font-bold text-[#0F172A] text-sm block">
+                            <span className="font-bold text-[#111827] text-sm block">
                               {dep.username || dep.userId}
                             </span>
-                            <span className="text-[11px] text-[#475569] font-mono">{dep.id}</span>
+                            <span className="text-[11px] text-[#57534E] font-mono">{dep.id}</span>
                           </div>
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
@@ -2228,16 +2228,16 @@ export function AdminView() {
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-xs bg-[#FBF9F4] p-3 rounded-xl border border-[#E6E0D4]">
+                        <div className="grid grid-cols-2 gap-2 text-xs bg-[#FFF9F2] p-3 rounded-xl border border-[#EFE2D1]">
                           <div>
-                            <span className="text-[11px] text-[#475569] block">Amount</span>
+                            <span className="text-[11px] text-[#57534E] block">Amount</span>
                             <span className="font-mono font-bold tabular-nums text-[#15803D]">
                               Rs {dep.amount.toLocaleString()}
                             </span>
                           </div>
                           <div>
-                            <span className="text-[11px] text-[#475569] block">Gateway / TxID</span>
-                            <span className="font-mono text-[11px] font-bold text-[#0A4D4E] truncate block">
+                            <span className="text-[11px] text-[#57534E] block">Gateway / TxID</span>
+                            <span className="font-mono text-[11px] font-bold text-[#C2410C] truncate block">
                               {dep.gateway} &bull; {dep.transactionId}
                             </span>
                           </div>
@@ -2250,13 +2250,13 @@ export function AdminView() {
                                 setSelectedProofTitle('Deposit Payment Receipt');
                                 setSelectedProofImg(dep.screenshotUrl || null);
                               }}
-                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] text-[#C2410C] border border-[#EFE2D1] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>View Proof</span>
                             </button>
                           ) : (
-                            <span className="text-xs text-[#475569] italic">No receipt</span>
+                            <span className="text-xs text-[#57534E] italic">No receipt</span>
                           )}
 
                           {dep.status === 'pending' ? (
@@ -2278,7 +2278,7 @@ export function AdminView() {
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-[#475569] font-mono">
+                            <span className="text-[11px] text-[#57534E] font-mono">
                               {dep.createdAt?.substring(0, 10)}
                             </span>
                           )}
@@ -2288,10 +2288,10 @@ export function AdminView() {
                   </div>
 
                   {/* Desktop Table View (>= md) */}
-                  <div className="hidden md:block bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
+                  <div className="hidden md:block bg-white rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-[13.5px] text-[#334155]">
-                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
+                      <table className="w-full text-left text-[13.5px] text-[#374151]">
+                        <thead className="bg-[#FFF3E6] text-[#C2410C] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#F7D9B9]">
                           <tr>
                             <th className="px-4 py-3.5">Investor</th>
                             <th className="px-4 py-3.5">Gateway &amp; TxID</th>
@@ -2302,22 +2302,22 @@ export function AdminView() {
                             <th className="px-4 py-3.5 text-right">Verification</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFE8DC]">
+                        <tbody className="divide-y divide-[#F4E6D4]">
                           {filteredDeposits.map((dep) => (
-                            <tr key={dep.id} className="hover:bg-[#FBF9F4] transition">
+                            <tr key={dep.id} className="hover:bg-[#FFF9F2] transition">
                               <td className="px-4 py-3.5">
-                                <span className="font-bold text-[#0F172A] block">
+                                <span className="font-bold text-[#111827] block">
                                   {dep.username || dep.userId}
                                 </span>
-                                <span className="text-xs text-[#475569] font-mono">{dep.id}</span>
+                                <span className="text-xs text-[#57534E] font-mono">{dep.id}</span>
                               </td>
                               <td className="px-4 py-3.5">
-                                <span className="font-bold text-[#0F172A] block">{dep.gateway}</span>
-                                <span className="text-xs text-[#0A4D4E] font-mono font-semibold">
+                                <span className="font-bold text-[#111827] block">{dep.gateway}</span>
+                                <span className="text-xs text-[#C2410C] font-mono font-semibold">
                                   {dep.transactionId}
                                 </span>
                                 {dep.planId && (
-                                  <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold">
+                                  <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9] text-[11px] font-bold">
                                     Plan:{' '}
                                     {plans.find((p) => p.id === dep.planId)?.name || 'Subscription'}
                                   </span>
@@ -2333,13 +2333,13 @@ export function AdminView() {
                                       setSelectedProofTitle('Deposit Payment Receipt');
                                       setSelectedProofImg(dep.screenshotUrl || null);
                                     }}
-                                    className="px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold transition cursor-pointer"
+                                    className="px-3 py-1.5 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] text-[#C2410C] border border-[#EFE2D1] flex items-center gap-1.5 text-xs font-bold transition cursor-pointer"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                     <span>Receipt</span>
                                   </button>
                                 ) : (
-                                  <span className="text-xs text-[#475569] italic">No receipt</span>
+                                  <span className="text-xs text-[#57534E] italic">No receipt</span>
                                 )}
                               </td>
                               <td className="px-4 py-3.5">
@@ -2355,7 +2355,7 @@ export function AdminView() {
                                   {dep.status}
                                 </span>
                               </td>
-                              <td className="px-4 py-3.5 text-[#475569] font-mono text-[11px]">
+                              <td className="px-4 py-3.5 text-[#57534E] font-mono text-[11px]">
                                 {dep.createdAt?.substring(0, 10)}
                               </td>
                               <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
@@ -2380,7 +2380,7 @@ export function AdminView() {
                                     </button>
                                   </>
                                 ) : (
-                                  <span className="text-[11px] text-[#475569] font-medium">Done</span>
+                                  <span className="text-[11px] text-[#57534E] font-medium">Done</span>
                                 )}
                               </td>
                             </tr>
@@ -2399,36 +2399,36 @@ export function AdminView() {
           {/* ========================================================================= */}
           {currentTab === 'WITHDRAWALS' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-4">
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#FB923C] to-[#D97706] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white flex items-center justify-center shadow-md flex-shrink-0">
                       <ArrowUpRight className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
                     <div>
-                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#111827]">
                         Withdrawals Approvals Queue
                       </h2>
-                      <p className="text-[13px] text-[#334155]">
+                      <p className="text-[13px] text-[#374151]">
                         Direct payout transfers to investor Easypaisa, JazzCash, or bank accounts.
                       </p>
                     </div>
                   </div>
 
                   <div className="relative w-full sm:w-72">
-                    <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
+                    <Search className="w-4 h-4 text-[#EA580C] absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="Search username, account, gateway..."
                       value={searchWithdraw}
                       onChange={(e) => setSearchWithdraw(e.target.value)}
-                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C]"
                     />
                   </div>
                 </div>
 
                 {/* Withdraw Filter Chips + Gateway + Date + Export */}
-                <div className="space-y-3 pt-2 border-t border-[#EFE8DC]">
+                <div className="space-y-3 pt-2 border-t border-[#F4E6D4]">
                   <div className="flex flex-wrap items-center gap-2">
                     {[
                       { id: 'ALL' as const, label: 'All Withdrawals', count: withdrawals.length },
@@ -2467,9 +2467,9 @@ export function AdminView() {
                           className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer ${
                             active
                               ? chip.id === 'TODAY' || chip.id === 'TODAY_APPROVED'
-                                ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
-                                : 'bg-gradient-to-b from-[#FB923C] to-[#D97706] text-white shadow-sm'
-                              : 'bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] hover:bg-[#EAF4F3]'
+                                ? 'bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white shadow-[0_4px_14px_rgba(234,88,12,0.28)]'
+                                : 'bg-gradient-to-b from-[#FB923C] to-[#EA580C] text-white shadow-sm'
+                              : 'bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] hover:bg-[#FFF3E6]'
                           }`}
                         >
                           {(chip.id === 'TODAY' || chip.id === 'TODAY_APPROVED') && (
@@ -2478,7 +2478,7 @@ export function AdminView() {
                           <span>{chip.label}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono ${
-                              active ? 'bg-white/25 text-white' : 'bg-[#EAF4F3] text-[#0A4D4E]'
+                              active ? 'bg-white/25 text-white' : 'bg-[#FFF3E6] text-[#C2410C]'
                             }`}
                           >
                             {chip.count}
@@ -2493,7 +2493,7 @@ export function AdminView() {
                       <select
                         value={withdrawGatewayFilter}
                         onChange={(e) => setWithdrawGatewayFilter(e.target.value)}
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-bold text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-bold text-[#111827] focus:outline-none focus:border-[#EA580C]"
                         aria-label="Filter withdrawals by gateway"
                       >
                         <option value="ALL">All Gateways</option>
@@ -2504,13 +2504,13 @@ export function AdminView() {
                         ))}
                       </select>
 
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] min-h-[36px]">
-                        <Calendar className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] min-h-[36px]">
+                        <Calendar className="w-3.5 h-3.5 text-[#EA580C]" />
                         <input
                           type="date"
                           value={withdrawDateFilter}
                           onChange={(e) => setWithdrawDateFilter(e.target.value)}
-                          className="text-xs font-mono text-[#0F172A] bg-transparent focus:outline-none"
+                          className="text-xs font-mono text-[#111827] bg-transparent focus:outline-none"
                           aria-label="Filter withdrawals by date"
                         />
                         {withdrawDateFilter && (
@@ -2536,7 +2536,7 @@ export function AdminView() {
                             setWithdrawDateFilter('');
                             setSearchWithdraw('');
                           }}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] text-xs font-bold hover:bg-[#EAF4F3] cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] text-xs font-bold hover:bg-[#FFF3E6] cursor-pointer"
                         >
                           Reset Filters
                         </button>
@@ -2544,7 +2544,7 @@ export function AdminView() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="px-3 py-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-mono font-bold text-amber-800 tabular-nums">
+                      <div className="px-3 py-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs font-mono font-bold text-[#C2410C] tabular-nums">
                         Filtered ({filteredWithdrawals.length} ·{' '}
                         {new Set(filteredWithdrawals.map((w) => w.userId)).size} users):{' '}
                         {formatRs(filteredWithdrawals.reduce((sum, w) => sum + (w.amount || 0), 0))}
@@ -2578,7 +2578,7 @@ export function AdminView() {
                             ])
                           )
                         }
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] border border-[#E6E0D4] text-[#0A4D4E] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] border border-[#EFE2D1] text-[#C2410C] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>CSV</span>
@@ -2589,14 +2589,14 @@ export function AdminView() {
               </div>
 
               {filteredWithdrawals.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white border border-[#E6E0D4] text-center space-y-2 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                  <ArrowUpRight className="w-8 h-8 text-amber-700 mx-auto opacity-70" />
-                  <p className="text-sm font-bold text-[#0F172A]">
+                <div className="p-8 rounded-2xl bg-white border border-[#EFE2D1] text-center space-y-2 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
+                  <ArrowUpRight className="w-8 h-8 text-[#EA580C] mx-auto opacity-70" />
+                  <p className="text-sm font-bold text-[#111827]">
                     {withdrawFilter === 'TODAY'
                       ? 'No withdrawals requested today'
                       : 'No matching withdrawals found'}
                   </p>
-                  <p className="text-xs text-[#475569]">
+                  <p className="text-xs text-[#57534E]">
                     Try switching to All Withdrawals or clearing your search query.
                   </p>
                 </div>
@@ -2613,14 +2613,14 @@ export function AdminView() {
                       return (
                         <div
                           key={wd.id}
-                          className="p-4 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.06)] space-y-3"
+                          className="p-4 rounded-2xl bg-white border border-[#EFE2D1] shadow-[0_6px_18px_rgba(234,88,12,0.06)] space-y-3"
                         >
                           <div className="flex items-center justify-between">
                             <div>
-                              <span className="font-bold text-[#0F172A] text-sm block">
+                              <span className="font-bold text-[#111827] text-sm block">
                                 {wd.username || wd.userId}
                               </span>
-                              <span className="text-[11px] text-[#475569] font-mono">{wd.id}</span>
+                              <span className="text-[11px] text-[#57534E] font-mono">{wd.id}</span>
                             </div>
                             <span
                               className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
@@ -2635,19 +2635,19 @@ export function AdminView() {
                             </span>
                           </div>
 
-                          <div className="bg-[#FBF9F4] p-3 rounded-xl border border-[#E6E0D4] space-y-1.5 text-xs">
+                          <div className="bg-[#FFF9F2] p-3 rounded-xl border border-[#EFE2D1] space-y-1.5 text-xs">
                             <div className="flex items-center justify-between">
-                              <span className="text-[#475569]">Beneficiary:</span>
-                              <span className="font-bold text-[#0F172A]">{wd.accountName}</span>
+                              <span className="text-[#57534E]">Beneficiary:</span>
+                              <span className="font-bold text-[#111827]">{wd.accountName}</span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-[#475569]">Gateway &amp; No:</span>
-                              <span className="font-mono font-bold text-[#0A4D4E]">
+                              <span className="text-[#57534E]">Gateway &amp; No:</span>
+                              <span className="font-mono font-bold text-[#C2410C]">
                                 {wd.gateway} &bull; {wd.accountNumber}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between pt-1.5 border-t border-[#EFE8DC]">
-                              <span className="text-[#475569]">Net Payout:</span>
+                            <div className="flex items-center justify-between pt-1.5 border-t border-[#F4E6D4]">
+                              <span className="text-[#57534E]">Net Payout:</span>
                               <span className="font-mono font-bold tabular-nums text-[#15803D] text-sm">
                                 Rs {wd.amount.toLocaleString()}
                               </span>
@@ -2657,21 +2657,21 @@ export function AdminView() {
                           {/* Auto-Fetched Deposit Slip (Admin Only) */}
                           <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2 text-xs">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-[#0F172A] inline-flex items-center gap-1.5">
-                                <FileText className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                              <span className="font-bold text-[#111827] inline-flex items-center gap-1.5">
+                                <FileText className="w-3.5 h-3.5 text-[#EA580C]" />
                                 Attached Deposit Slip (Admin Only)
                               </span>
-                              <span className="px-2 py-0.5 rounded-full bg-white text-[#0A4D4E] border border-[#E6E0D4] text-[10px] font-bold">
+                              <span className="px-2 py-0.5 rounded-full bg-white text-[#C2410C] border border-[#EFE2D1] text-[10px] font-bold">
                                 {matchedSlips.length} slip{matchedSlips.length === 1 ? '' : 's'}
                               </span>
                             </div>
                             {primarySlip ? (
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <div className="font-mono font-bold text-[#0A4D4E] truncate">
+                                  <div className="font-mono font-bold text-[#C2410C] truncate">
                                     TID: {primarySlip.transactionId || primarySlip.id}
                                   </div>
-                                  <div className="text-[11px] text-[#334155]">
+                                  <div className="text-[11px] text-[#374151]">
                                     {primarySlip.gateway} &bull; {formatRs(primarySlip.amount)} ({primarySlip.status})
                                   </div>
                                 </div>
@@ -2684,7 +2684,7 @@ export function AdminView() {
                                       );
                                       setSelectedProofImg(slipWithImage.screenshotUrl || null);
                                     }}
-                                    className="w-12 h-12 rounded-lg overflow-hidden border border-[#C8E1DF] bg-white shrink-0 cursor-pointer"
+                                    className="w-12 h-12 rounded-lg overflow-hidden border border-[#F7D9B9] bg-white shrink-0 cursor-pointer"
                                     aria-label="Preview deposit slip image"
                                   >
                                     <img
@@ -2696,7 +2696,7 @@ export function AdminView() {
                                 )}
                               </div>
                             ) : (
-                              <p className="text-[11px] text-[#475569] italic">
+                              <p className="text-[11px] text-[#57534E] italic">
                                 No deposit slip recorded yet for this account.
                               </p>
                             )}
@@ -2710,7 +2710,7 @@ export function AdminView() {
                                     );
                                     setSelectedProofImg(slipWithImage.screenshotUrl || null);
                                   }}
-                                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E9E7] text-[#0A4D4E] border border-[#C8E1DF] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FFE6CC] text-[#C2410C] border border-[#F7D9B9] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                   <span>View Slip</span>
@@ -2719,7 +2719,7 @@ export function AdminView() {
                               <button
                                 type="button"
                                 onClick={() => openWithdrawCheckModal(wd)}
-                                className="flex-1 min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="flex-1 min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                               >
                                 <FileText className="w-3.5 h-3.5" />
                                 <span>
@@ -2739,7 +2739,7 @@ export function AdminView() {
                                   setSelectedProofTitle('Legacy Withdrawal Attachment');
                                   setSelectedProofImg(wd.screenshotUrl || null);
                                 }}
-                                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] text-[#0A4D4E] border border-[#E6E0D4] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] text-[#C2410C] border border-[#EFE2D1] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>WD Attachment</span>
@@ -2762,7 +2762,7 @@ export function AdminView() {
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-[11px] text-[#475569] font-mono">
+                              <span className="text-[11px] text-[#57534E] font-mono">
                                 Settled on {wd.createdAt?.substring(0, 10)}
                               </span>
                             )}
@@ -2773,10 +2773,10 @@ export function AdminView() {
                   </div>
 
                   {/* Desktop Table View (>= md) */}
-                  <div className="hidden md:block bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
+                  <div className="hidden md:block bg-white rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-[13.5px] text-[#334155]">
-                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
+                      <table className="w-full text-left text-[13.5px] text-[#374151]">
+                        <thead className="bg-[#FFF3E6] text-[#C2410C] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#F7D9B9]">
                           <tr>
                             <th className="px-4 py-3.5">Investor</th>
                             <th className="px-4 py-3.5">Receiving Account</th>
@@ -2788,7 +2788,7 @@ export function AdminView() {
                             <th className="px-4 py-3.5 text-right">Approval Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFE8DC]">
+                        <tbody className="divide-y divide-[#F4E6D4]">
                           {filteredWithdrawals.map((wd) => {
                             const matchedSlips = getMatchedDepositSlips(wd);
                             const primarySlip = matchedSlips[0];
@@ -2796,16 +2796,16 @@ export function AdminView() {
                               isSafeImageUrl(s.screenshotUrl)
                             );
                             return (
-                              <tr key={wd.id} className="hover:bg-[#FBF9F4] transition">
+                              <tr key={wd.id} className="hover:bg-[#FFF9F2] transition">
                                 <td className="px-4 py-3.5">
-                                  <span className="font-bold text-[#0F172A] block">
+                                  <span className="font-bold text-[#111827] block">
                                     {wd.username || wd.userId}
                                   </span>
-                                  <span className="text-xs text-[#475569] font-mono">{wd.id}</span>
+                                  <span className="text-xs text-[#57534E] font-mono">{wd.id}</span>
                                 </td>
                                 <td className="px-4 py-3.5">
-                                  <span className="font-bold text-[#0F172A] block">{wd.accountName}</span>
-                                  <span className="text-xs text-[#0A4D4E] font-mono font-semibold">
+                                  <span className="font-bold text-[#111827] block">{wd.accountName}</span>
+                                  <span className="text-xs text-[#C2410C] font-mono font-semibold">
                                     {wd.gateway} &bull; {wd.accountNumber}
                                   </span>
                                 </td>
@@ -2819,15 +2819,15 @@ export function AdminView() {
                                   <div className="space-y-1.5">
                                     {primarySlip ? (
                                       <div className="text-[11px] leading-tight">
-                                        <span className="font-mono font-bold text-[#0F172A] block">
+                                        <span className="font-mono font-bold text-[#111827] block">
                                           TID: {primarySlip.transactionId || primarySlip.id}
                                         </span>
-                                        <span className="text-[#475569]">
+                                        <span className="text-[#57534E]">
                                           {primarySlip.gateway} &bull; {formatRs(primarySlip.amount)} ({primarySlip.status})
                                         </span>
                                       </div>
                                     ) : (
-                                      <span className="text-[11px] text-[#64748B] italic block">
+                                      <span className="text-[11px] text-[#78716C] italic block">
                                         No deposit slip
                                       </span>
                                     )}
@@ -2841,7 +2841,7 @@ export function AdminView() {
                                             );
                                             setSelectedProofImg(slipWithImage.screenshotUrl || null);
                                           }}
-                                          className="px-2.5 py-1 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E9E7] text-[#0A4D4E] border border-[#C8E1DF] inline-flex items-center gap-1 text-[11px] font-bold transition cursor-pointer"
+                                          className="px-2.5 py-1 rounded-xl bg-[#FFF3E6] hover:bg-[#FFE6CC] text-[#C2410C] border border-[#F7D9B9] inline-flex items-center gap-1 text-[11px] font-bold transition cursor-pointer"
                                         >
                                           <Eye className="w-3.5 h-3.5" />
                                           <span>View Slip</span>
@@ -2875,7 +2875,7 @@ export function AdminView() {
                                     {wd.status}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3.5 text-[#475569] font-mono text-[11px]">
+                                <td className="px-4 py-3.5 text-[#57534E] font-mono text-[11px]">
                                   {wd.createdAt?.substring(0, 10)}
                                 </td>
                                 <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
@@ -2897,7 +2897,7 @@ export function AdminView() {
                                       </button>
                                     </>
                                   ) : (
-                                    <span className="text-[11px] text-[#475569] font-medium">Settled</span>
+                                    <span className="text-[11px] text-[#57534E] font-medium">Settled</span>
                                   )}
                                 </td>
                               </tr>
@@ -2917,36 +2917,36 @@ export function AdminView() {
           {/* ========================================================================= */}
           {currentTab === 'USERS' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-4">
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex-shrink-0">
                       <Users className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
                     <div>
-                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#111827]">
                         Investor Member Registry
                       </h2>
-                      <p className="text-[13px] text-[#334155]">
+                      <p className="text-[13px] text-[#374151]">
                         View full profiles, manage balances, change passwords, lock withdrawals, and block or unblock accounts.
                       </p>
                     </div>
                   </div>
 
                   <div className="relative w-full sm:w-72">
-                    <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
+                    <Search className="w-4 h-4 text-[#EA580C] absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="Search username, name, or mobile..."
                       value={searchUser}
                       onChange={(e) => setSearchUser(e.target.value)}
-                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C]"
                     />
                   </div>
                 </div>
 
                 {/* Status & Analytics Segment Filter Bar */}
-                <div className="space-y-3 pt-1 border-t border-[#EFE8DC]">
+                <div className="space-y-3 pt-1 border-t border-[#F4E6D4]">
                   <div className="flex flex-wrap items-center gap-2">
                     {[
                       { id: 'ALL' as const, label: 'All Users', count: users.length },
@@ -3014,14 +3014,14 @@ export function AdminView() {
                           onClick={() => setUserStatusFilter(chip.id)}
                           className={`min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer ${
                             active
-                              ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
-                              : 'bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] hover:bg-[#EAF4F3]'
+                              ? 'bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white shadow-[0_4px_14px_rgba(234,88,12,0.28)]'
+                              : 'bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] hover:bg-[#FFF3E6]'
                           }`}
                         >
                           <span>{chip.label}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono ${
-                              active ? 'bg-white/25 text-white' : 'bg-[#EAF4F3] text-[#0A4D4E]'
+                              active ? 'bg-white/25 text-white' : 'bg-[#FFF3E6] text-[#C2410C]'
                             }`}
                           >
                             {chip.count}
@@ -3033,14 +3033,14 @@ export function AdminView() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] min-h-[36px]">
-                        <Calendar className="w-3.5 h-3.5 text-[#0A4D4E]" />
-                        <span className="text-[11px] font-semibold text-[#475569]">Joined:</span>
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] min-h-[36px]">
+                        <Calendar className="w-3.5 h-3.5 text-[#EA580C]" />
+                        <span className="text-[11px] font-semibold text-[#57534E]">Joined:</span>
                         <input
                           type="date"
                           value={userDateFilter}
                           onChange={(e) => setUserDateFilter(e.target.value)}
-                          className="text-xs font-mono text-[#0F172A] bg-transparent focus:outline-none"
+                          className="text-xs font-mono text-[#111827] bg-transparent focus:outline-none"
                           aria-label="Filter users by registration date"
                         />
                         {userDateFilter && (
@@ -3062,7 +3062,7 @@ export function AdminView() {
                             setUserDateFilter('');
                             setSearchUser('');
                           }}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] text-xs font-bold hover:bg-[#EAF4F3] cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] text-xs font-bold hover:bg-[#FFF3E6] cursor-pointer"
                         >
                           Reset Filters
                         </button>
@@ -3070,7 +3070,7 @@ export function AdminView() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-[#0A4D4E] px-2.5 py-1 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] tabular-nums">
+                      <span className="text-xs font-mono font-bold text-[#C2410C] px-2.5 py-1 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] tabular-nums">
                         Showing {filteredRegistryUsers.length} of {users.length}
                       </span>
                       <button
@@ -3108,7 +3108,7 @@ export function AdminView() {
                             ])
                           )
                         }
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] border border-[#E6E0D4] text-[#0A4D4E] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] border border-[#EFE2D1] text-[#C2410C] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>CSV</span>
@@ -3119,10 +3119,10 @@ export function AdminView() {
               </div>
 
               {filteredRegistryUsers.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white border border-[#E6E0D4] text-center space-y-2 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                  <Users className="w-8 h-8 text-[#0A4D4E] mx-auto opacity-70" />
-                  <p className="text-sm font-bold text-[#0F172A]">No matching investors found</p>
-                  <p className="text-xs text-[#475569]">
+                <div className="p-8 rounded-2xl bg-white border border-[#EFE2D1] text-center space-y-2 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
+                  <Users className="w-8 h-8 text-[#EA580C] mx-auto opacity-70" />
+                  <p className="text-sm font-bold text-[#111827]">No matching investors found</p>
+                  <p className="text-xs text-[#57534E]">
                     Try clearing the search query or switching the status filter above.
                   </p>
                 </div>
@@ -3133,21 +3133,21 @@ export function AdminView() {
                     {filteredRegistryUsers.map((usr) => (
                       <div
                         key={usr.id}
-                        className="p-4 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_18px_rgba(10,77,78,0.06)] space-y-3"
+                        className="p-4 rounded-2xl bg-white border border-[#EFE2D1] shadow-[0_6px_18px_rgba(234,88,12,0.06)] space-y-3"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div>
-                            <span className="font-bold text-[#0F172A] text-sm block">
+                            <span className="font-bold text-[#111827] text-sm block">
                               @{usr.username}
                             </span>
-                            <span className="text-[11px] text-[#475569] font-mono">{usr.id}</span>
+                            <span className="text-[11px] text-[#57534E] font-mono">{usr.id}</span>
                           </div>
                           <div className="flex items-center gap-1.5 flex-wrap justify-end">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${
                                 usr.withdrawLocked
                                   ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                  : 'bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF]'
+                                  : 'bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9]'
                               }`}
                             >
                               {usr.withdrawLocked ? 'Withdraw Locked' : 'Withdraw Open'}
@@ -3164,23 +3164,23 @@ export function AdminView() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-xs bg-[#FBF9F4] p-3 rounded-xl border border-[#E6E0D4]">
+                        <div className="grid grid-cols-2 gap-2 text-xs bg-[#FFF9F2] p-3 rounded-xl border border-[#EFE2D1]">
                           <div>
-                            <span className="text-[11px] text-[#475569] block">Wallet Balance</span>
+                            <span className="text-[11px] text-[#57534E] block">Wallet Balance</span>
                             <span className="font-mono font-bold tabular-nums text-[#15803D]">
                               Rs {(usr.balance || 0).toLocaleString()}
                             </span>
                           </div>
                           <div>
-                            <span className="text-[11px] text-[#475569] block">Contact</span>
-                            <span className="text-[#0F172A] font-semibold truncate block">
+                            <span className="text-[11px] text-[#57534E] block">Contact</span>
+                            <span className="text-[#111827] font-semibold truncate block">
                               {usr.mobile || usr.email}
                             </span>
                           </div>
                         </div>
 
                         <div className="space-y-2 pt-1">
-                          <span className="text-[11px] text-[#0A4D4E] font-mono font-bold block">
+                          <span className="text-[11px] text-[#C2410C] font-mono font-bold block">
                             Ref: {usr.referralBy || 'Direct'}
                           </span>
 
@@ -3188,7 +3188,7 @@ export function AdminView() {
                             <button
                               type="button"
                               onClick={() => setProfileModalUser(usr)}
-                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>View Profile</span>
@@ -3201,7 +3201,7 @@ export function AdminView() {
                                 setBalanceAmount('');
                                 setBalanceNote('');
                               }}
-                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#0F766E] to-[#0D9488] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#F97316] to-[#C2410C] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
                             >
                               <Wallet className="w-3.5 h-3.5" />
                               <span>Manage Balance</span>
@@ -3214,7 +3214,7 @@ export function AdminView() {
                                 setConfirmPasswordInput('');
                                 setShowNewUserPwd(false);
                               }}
-                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#334155] to-[#1E293B] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#292524] to-[#1C1917] text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs"
                             >
                               <KeyRound className="w-3.5 h-3.5" />
                               <span>Change Password</span>
@@ -3241,7 +3241,7 @@ export function AdminView() {
                               className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5 active:scale-95 transition shadow-xs ${
                                 usr.withdrawLocked
                                   ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
-                                  : 'bg-gradient-to-b from-[#FB923C] to-[#D97706]'
+                                  : 'bg-gradient-to-b from-[#FB923C] to-[#EA580C]'
                               }`}
                             >
                               {usr.withdrawLocked ? (
@@ -3257,7 +3257,7 @@ export function AdminView() {
                                 setEditRefUser(usr);
                                 setNewRefInput(usr.referralBy || '');
                               }}
-                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E6E4] text-[#0A4D4E] border border-[#C8E1DF] text-xs font-bold active:scale-95"
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FFE6CC] text-[#C2410C] border border-[#F7D9B9] text-xs font-bold active:scale-95"
                             >
                               Edit Sponsor
                             </button>
@@ -3276,10 +3276,10 @@ export function AdminView() {
                   </div>
 
                   {/* Desktop Table View (>= md) */}
-                  <div className="hidden md:block bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
+                  <div className="hidden md:block bg-white rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-[13.5px] text-[#334155]">
-                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
+                      <table className="w-full text-left text-[13.5px] text-[#374151]">
+                        <thead className="bg-[#FFF3E6] text-[#C2410C] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#F7D9B9]">
                           <tr>
                             <th className="px-4 py-3.5">Member</th>
                             <th className="px-4 py-3.5">Contact</th>
@@ -3289,25 +3289,25 @@ export function AdminView() {
                             <th className="px-4 py-3.5 text-right">Account Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFE8DC]">
+                        <tbody className="divide-y divide-[#F4E6D4]">
                           {filteredRegistryUsers.map((usr) => (
-                            <tr key={usr.id} className="hover:bg-[#FBF9F4] transition">
+                            <tr key={usr.id} className="hover:bg-[#FFF9F2] transition">
                               <td className="px-4 py-3.5">
-                                <div className="font-bold text-[#0F172A] text-[13.5px]">
+                                <div className="font-bold text-[#111827] text-[13.5px]">
                                   @{usr.username}
                                 </div>
-                                <span className="text-xs text-[#475569] font-mono">
+                                <span className="text-xs text-[#57534E] font-mono">
                                   {usr.firstName || usr.lastName
                                     ? `${usr.firstName} ${usr.lastName}`.trim()
                                     : usr.id}
                                 </span>
                               </td>
                               <td className="px-4 py-3.5">
-                                <span className="text-[#0F172A] font-medium block">
+                                <span className="text-[#111827] font-medium block">
                                   {usr.mobile || usr.email}
                                 </span>
                                 {usr.email && usr.mobile && (
-                                  <span className="text-xs text-[#475569] font-mono">
+                                  <span className="text-xs text-[#57534E] font-mono">
                                     {usr.email}
                                   </span>
                                 )}
@@ -3315,7 +3315,7 @@ export function AdminView() {
                               <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D] text-[13.5px] whitespace-nowrap">
                                 Rs {(usr.balance || 0).toLocaleString()}
                               </td>
-                              <td className="px-4 py-3.5 font-mono font-bold text-[13px] text-[#0A4D4E]">
+                              <td className="px-4 py-3.5 font-mono font-bold text-[13px] text-[#C2410C]">
                                 {usr.referralBy || 'Direct'}
                               </td>
                               <td className="px-4 py-3.5">
@@ -3333,7 +3333,7 @@ export function AdminView() {
                                     className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${
                                       usr.withdrawLocked
                                         ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                        : 'bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF]'
+                                        : 'bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9]'
                                     }`}
                                   >
                                     {usr.withdrawLocked ? 'WD Locked' : 'WD Open'}
@@ -3345,7 +3345,7 @@ export function AdminView() {
                                   <button
                                     type="button"
                                     onClick={() => setProfileModalUser(usr)}
-                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
                                     title="View full investor profile"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
@@ -3359,7 +3359,7 @@ export function AdminView() {
                                       setBalanceAmount('');
                                       setBalanceNote('');
                                     }}
-                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#0F766E] to-[#0D9488] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#F97316] to-[#C2410C] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
                                     title="Credit, deduct, or set exact balance"
                                   >
                                     <Wallet className="w-3.5 h-3.5" />
@@ -3373,7 +3373,7 @@ export function AdminView() {
                                       setConfirmPasswordInput('');
                                       setShowNewUserPwd(false);
                                     }}
-                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#334155] to-[#1E293B] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-[#292524] to-[#1C1917] text-white text-xs font-bold transition inline-flex items-center gap-1 active:scale-95 shadow-xs cursor-pointer"
                                     title="Change user login password"
                                   >
                                     <KeyRound className="w-3.5 h-3.5" />
@@ -3406,7 +3406,7 @@ export function AdminView() {
                                     className={`px-2.5 py-1.5 rounded-xl text-xs font-bold text-white transition inline-flex items-center gap-1 shadow-xs cursor-pointer ${
                                       usr.withdrawLocked
                                         ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
-                                        : 'bg-gradient-to-b from-[#FB923C] to-[#D97706]'
+                                        : 'bg-gradient-to-b from-[#FB923C] to-[#EA580C]'
                                     }`}
                                     title={
                                       usr.withdrawLocked
@@ -3427,7 +3427,7 @@ export function AdminView() {
                                       setEditRefUser(usr);
                                       setNewRefInput(usr.referralBy || '');
                                     }}
-                                    className="px-2.5 py-1.5 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E6E4] text-[#0A4D4E] border border-[#C8E1DF] text-xs font-bold transition cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FFE6CC] text-[#C2410C] border border-[#F7D9B9] text-xs font-bold transition cursor-pointer"
                                     title="Edit Referral Sponsor"
                                   >
                                     Sponsor
@@ -3459,36 +3459,36 @@ export function AdminView() {
           {/* ========================================================================= */}
           {currentTab === 'TRANSACTIONS' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-4">
+              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                    <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-xl bg-gradient-to-br from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex-shrink-0">
                       <History className="w-5 sm:w-6 h-5 sm:h-6" />
                     </div>
                     <div>
-                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                      <h2 className="font-jakarta text-lg sm:text-xl font-extrabold text-[#111827]">
                         Platform Audit Ledger
                       </h2>
-                      <p className="text-[13px] text-[#334155]">
+                      <p className="text-[13px] text-[#374151]">
                         Immutable financial logs covering deposits, withdrawals, plan buys, referral commissions &amp; adjustments.
                       </p>
                     </div>
                   </div>
 
                   <div className="relative w-full sm:w-72">
-                    <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
+                    <Search className="w-4 h-4 text-[#EA580C] absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="Search username, TxID, log..."
                       value={searchTx}
                       onChange={(e) => setSearchTx(e.target.value)}
-                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+                      className="w-full min-h-[42px] pl-9 pr-3 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C]"
                     />
                   </div>
                 </div>
 
                 {/* Type Filter Chips + Date + Export */}
-                <div className="space-y-3 pt-2 border-t border-[#EFE8DC]">
+                <div className="space-y-3 pt-2 border-t border-[#F4E6D4]">
                   <div className="flex flex-wrap items-center gap-2">
                     {[
                       { id: 'ALL' as const, label: 'All Types', count: transactions.length },
@@ -3531,14 +3531,14 @@ export function AdminView() {
                           onClick={() => setTxTypeFilter(chip.id)}
                           className={`min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer ${
                             active
-                              ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
-                              : 'bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] hover:bg-[#EAF4F3]'
+                              ? 'bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white shadow-[0_4px_14px_rgba(234,88,12,0.28)]'
+                              : 'bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] hover:bg-[#FFF3E6]'
                           }`}
                         >
                           <span>{chip.label}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono ${
-                              active ? 'bg-white/25 text-white' : 'bg-[#EAF4F3] text-[#0A4D4E]'
+                              active ? 'bg-white/25 text-white' : 'bg-[#FFF3E6] text-[#C2410C]'
                             }`}
                           >
                             {chip.count}
@@ -3558,16 +3558,16 @@ export function AdminView() {
                         }}
                         className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
                           txTodayOnly
-                            ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-sm'
-                            : 'bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] hover:bg-[#EAF4F3]'
+                            ? 'bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white shadow-[0_4px_14px_rgba(234,88,12,0.28)]'
+                            : 'bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] hover:bg-[#FFF3E6]'
                         }`}
                       >
                         <Calendar className="w-3.5 h-3.5" />
                         <span>Today Only</span>
                       </button>
 
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] min-h-[36px]">
-                        <Calendar className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] min-h-[36px]">
+                        <Calendar className="w-3.5 h-3.5 text-[#EA580C]" />
                         <input
                           type="date"
                           value={txDateFilter}
@@ -3575,7 +3575,7 @@ export function AdminView() {
                             setTxDateFilter(e.target.value);
                             if (e.target.value) setTxTodayOnly(false);
                           }}
-                          className="text-xs font-mono text-[#0F172A] bg-transparent focus:outline-none"
+                          className="text-xs font-mono text-[#111827] bg-transparent focus:outline-none"
                           aria-label="Filter transactions by date"
                         />
                         {txDateFilter && (
@@ -3598,7 +3598,7 @@ export function AdminView() {
                             setTxDateFilter('');
                             setSearchTx('');
                           }}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] text-[#0A4D4E] border border-[#E6E0D4] text-xs font-bold hover:bg-[#EAF4F3] cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] text-[#C2410C] border border-[#EFE2D1] text-xs font-bold hover:bg-[#FFF3E6] cursor-pointer"
                         >
                           Reset Filters
                         </button>
@@ -3606,7 +3606,7 @@ export function AdminView() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="px-3 py-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-mono font-bold text-[#15803D] tabular-nums">
+                      <div className="px-3 py-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs font-mono font-bold text-[#15803D] tabular-nums">
                         Filtered ({filteredTransactions.length}):{' '}
                         {formatRs(filteredTransactions.reduce((sum, t) => sum + (t.amount || 0), 0))}
                       </div>
@@ -3627,7 +3627,7 @@ export function AdminView() {
                             ])
                           )
                         }
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] border border-[#E6E0D4] text-[#0A4D4E] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] border border-[#EFE2D1] text-[#C2410C] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>CSV</span>
@@ -3638,10 +3638,10 @@ export function AdminView() {
               </div>
 
               {filteredTransactions.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white border border-[#E6E0D4] text-center space-y-2 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
-                  <History className="w-8 h-8 text-[#0A4D4E] mx-auto opacity-70" />
-                  <p className="text-sm font-bold text-[#0F172A]">No matching ledger transactions</p>
-                  <p className="text-xs text-[#475569]">
+                <div className="p-8 rounded-2xl bg-white border border-[#EFE2D1] text-center space-y-2 shadow-[0_6px_20px_rgba(234,88,12,0.06)]">
+                  <History className="w-8 h-8 text-[#EA580C] mx-auto opacity-70" />
+                  <p className="text-sm font-bold text-[#111827]">No matching ledger transactions</p>
+                  <p className="text-xs text-[#57534E]">
                     Try clearing the search input or switching the transaction type filter above.
                   </p>
                 </div>
@@ -3652,26 +3652,26 @@ export function AdminView() {
                     {filteredTransactions.slice(0, 100).map((tx) => (
                       <div
                         key={tx.id}
-                        className="p-3.5 rounded-2xl bg-white border border-[#E6E0D4] shadow-[0_6px_16px_rgba(10,77,78,0.05)] space-y-2"
+                        className="p-3.5 rounded-2xl bg-white border border-[#EFE2D1] shadow-[0_6px_16px_rgba(234,88,12,0.05)] space-y-2"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-[11px] font-bold text-[#0A4D4E]">
+                          <span className="font-mono text-[11px] font-bold text-[#C2410C]">
                             {tx.id}
                           </span>
-                          <span className="font-mono text-[11px] font-bold uppercase text-[#0A4D4E] bg-[#EAF4F3] px-2 py-0.5 rounded-full border border-[#C8E1DF]">
+                          <span className="font-mono text-[11px] font-bold uppercase text-[#C2410C] bg-[#FFF3E6] px-2 py-0.5 rounded-full border border-[#F7D9B9]">
                             {tx.type}
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-[#0F172A]">
+                          <span className="text-xs font-bold text-[#111827]">
                             {tx.username || tx.userId}
                           </span>
                           <span className="font-mono font-bold tabular-nums text-[#15803D] text-xs">
                             Rs {(tx.amount || 0).toLocaleString()}
                           </span>
                         </div>
-                        <p className="text-xs text-[#334155] leading-relaxed">{tx.description}</p>
-                        <div className="text-[11px] text-[#475569] font-mono text-right">
+                        <p className="text-xs text-[#374151] leading-relaxed">{tx.description}</p>
+                        <div className="text-[11px] text-[#57534E] font-mono text-right">
                           {tx.createdAt?.replace('T', ' ').substring(0, 16)}
                         </div>
                       </div>
@@ -3679,10 +3679,10 @@ export function AdminView() {
                   </div>
 
                   {/* Desktop Table View (>= md) */}
-                  <div className="hidden md:block bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
+                  <div className="hidden md:block bg-white rounded-2xl border border-[#EFE2D1] shadow-[0_6px_20px_rgba(234,88,12,0.06)] overflow-hidden">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-[13.5px] text-[#334155]">
-                        <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#D5E6E4]">
+                      <table className="w-full text-left text-[13.5px] text-[#374151]">
+                        <thead className="bg-[#FFF3E6] text-[#C2410C] uppercase tracking-wider font-jakarta font-bold text-xs border-b border-[#F7D9B9]">
                           <tr>
                             <th className="px-4 py-3.5">TxID</th>
                             <th className="px-4 py-3.5">Account</th>
@@ -3692,25 +3692,25 @@ export function AdminView() {
                             <th className="px-4 py-3.5">Date</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFE8DC]">
+                        <tbody className="divide-y divide-[#F4E6D4]">
                           {filteredTransactions.slice(0, 200).map((tx) => (
-                            <tr key={tx.id} className="hover:bg-[#FBF9F4] transition">
-                              <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#0A4D4E]">
+                            <tr key={tx.id} className="hover:bg-[#FFF9F2] transition">
+                              <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#C2410C]">
                                 {tx.id}
                               </td>
-                              <td className="px-4 py-3.5 font-bold text-[#0F172A]">
+                              <td className="px-4 py-3.5 font-bold text-[#111827]">
                                 {tx.username || tx.userId}
                               </td>
                               <td className="px-4 py-3.5">
-                                <span className="font-mono text-[11px] font-bold uppercase text-[#0A4D4E] bg-[#EAF4F3] px-2 py-0.5 rounded-full border border-[#C8E1DF]">
+                                <span className="font-mono text-[11px] font-bold uppercase text-[#C2410C] bg-[#FFF3E6] px-2 py-0.5 rounded-full border border-[#F7D9B9]">
                                   {tx.type}
                                 </span>
                               </td>
-                              <td className="px-4 py-3.5 text-[13px] text-[#334155]">{tx.description}</td>
+                              <td className="px-4 py-3.5 text-[13px] text-[#374151]">{tx.description}</td>
                               <td className="px-4 py-3.5 font-mono font-bold tabular-nums text-[#15803D]">
                                 Rs {(tx.amount || 0).toLocaleString()}
                               </td>
-                              <td className="px-4 py-3.5 text-[#475569] font-mono text-xs">
+                              <td className="px-4 py-3.5 text-[#57534E] font-mono text-xs">
                                 {tx.createdAt?.replace('T', ' ').substring(0, 16)}
                               </td>
                             </tr>
@@ -3730,7 +3730,7 @@ export function AdminView() {
               id="btn-admin-scroll-top"
               onClick={scrollToTop}
               aria-label="Scroll to top"
-              className="fixed bottom-6 right-6 z-40 p-3 rounded-full bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold shadow-[0_10px_25px_rgba(10,77,78,0.35)] hover:from-[#0A4D4E] hover:to-[#042A2B] active:scale-95 transition-all duration-200 flex items-center justify-center cursor-pointer"
+              className="fixed bottom-6 right-6 z-40 p-3 rounded-full bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white font-bold shadow-[0_10px_25px_rgba(234,88,12,0.38)] hover:brightness-105 active:scale-95 transition-all duration-200 flex items-center justify-center cursor-pointer"
             >
               <ArrowUp className="w-5 h-5" />
             </button>
@@ -3749,18 +3749,18 @@ export function AdminView() {
 
       {/* Receipt Screenshot Modal */}
       {selectedProofImg && isSafeImageUrl(selectedProofImg) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/60 backdrop-blur-sm">
-          <div className="relative max-w-lg w-full bg-white rounded-2xl p-5 border border-[#E6E0D4] shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/55 backdrop-blur-sm">
+          <div className="relative max-w-lg w-full bg-white rounded-2xl p-5 border border-[#EFE2D1] shadow-[0_20px_50px_rgba(234,88,12,0.18)]">
             <button
               onClick={() => setSelectedProofImg(null)}
-              className="absolute top-3.5 right-3.5 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3]"
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:bg-[#FFF3E6]"
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="font-jakarta text-sm font-bold text-[#0F172A] mb-3">
+            <h3 className="font-jakarta text-sm font-bold text-[#111827] mb-3">
               {selectedProofTitle}
             </h3>
-            <div className="rounded-xl overflow-hidden bg-[#FBF9F4] border border-[#E6E0D4] max-h-[70vh] flex items-center justify-center">
+            <div className="rounded-xl overflow-hidden bg-[#FFF9F2] border border-[#EFE2D1] max-h-[70vh] flex items-center justify-center">
               <img
                 src={selectedProofImg}
                 alt={selectedProofTitle}
@@ -3780,20 +3780,20 @@ export function AdminView() {
           .reduce((sum, s) => sum + (s.amount || 0), 0);
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/65 backdrop-blur-sm">
-            <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-white border border-[#E6E0D4] text-[#0F172A] shadow-[0_24px_60px_rgba(10,77,78,0.24)] overflow-hidden">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#110B07]/60 backdrop-blur-sm">
+            <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-white border border-[#EFE2D1] text-[#111827] shadow-[0_24px_60px_rgba(234,88,12,0.22)] overflow-hidden">
               {/* Header */}
-              <div className="px-5 py-4 bg-gradient-to-r from-[#0A4D4E] to-[#063839] text-white flex items-start justify-between gap-3">
+              <div className="px-5 py-4 bg-gradient-to-r from-[#9A3412] via-[#C2410C] to-[#EA580C] text-white flex items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-jakarta text-base font-extrabold">
                       Withdrawal Verification &amp; Deposit Slips
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold uppercase tracking-wide">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-100 border border-amber-200/35 text-[10px] font-bold uppercase tracking-wide">
                       Admin Only &bull; Auto-Fetched
                     </span>
                   </div>
-                  <p className="text-xs text-white/80 mt-0.5 font-mono">
+                  <p className="text-xs text-white/85 mt-0.5 font-mono">
                     {inspectWithdraw.username || inspectWithdraw.userId} &bull; Request {inspectWithdraw.id}
                   </p>
                 </div>
@@ -3810,30 +3810,30 @@ export function AdminView() {
               {/* Scrollable Body */}
               <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
                 {/* Withdrawal Summary */}
-                <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div>
-                    <span className="text-[11px] text-[#475569] block">Withdraw Amount</span>
+                    <span className="text-[11px] text-[#57534E] block">Withdraw Amount</span>
                     <span className="font-mono font-extrabold text-rose-600 text-sm tabular-nums">
                       {formatRs(inspectWithdraw.amount)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-[#475569] block">Receiving Account</span>
-                    <span className="font-bold text-[#0F172A] block truncate">
+                    <span className="text-[11px] text-[#57534E] block">Receiving Account</span>
+                    <span className="font-bold text-[#111827] block truncate">
                       {inspectWithdraw.accountName}
                     </span>
-                    <span className="font-mono text-[11px] text-[#0A4D4E]">
+                    <span className="font-mono text-[11px] text-[#C2410C]">
                       {inspectWithdraw.gateway} &bull; {inspectWithdraw.accountNumber}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-[#475569] block">Wallet Balance</span>
-                    <span className="font-mono font-bold text-[#0F172A] tabular-nums">
+                    <span className="text-[11px] text-[#57534E] block">Wallet Balance</span>
+                    <span className="font-mono font-bold text-[#111827] tabular-nums">
                       {formatRs(matchedUser?.balance || 0)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-[#475569] block">Approved Deposits</span>
+                    <span className="text-[11px] text-[#57534E] block">Approved Deposits</span>
                     <span className="font-mono font-bold text-[#15803D] tabular-nums">
                       {formatRs(approvedSlipsTotal || matchedUser?.totalDeposit || 0)}
                     </span>
@@ -3842,10 +3842,10 @@ export function AdminView() {
 
                 {/* User's Attached Withdrawal Screenshot (if provided) */}
                 {isSafeImageUrl(inspectWithdraw.screenshotUrl) && (
-                  <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] space-y-2">
+                  <div className="p-3.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
-                        <Receipt className="w-4 h-4 text-[#0A4D4E]" />
+                      <span className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
+                        <Receipt className="w-4 h-4 text-[#EA580C]" />
                         Attached Withdrawal Screenshot
                       </span>
                       <button
@@ -3854,12 +3854,12 @@ export function AdminView() {
                           setSelectedProofTitle('Withdrawal Verification Screenshot');
                           setSelectedProofImg(inspectWithdraw.screenshotUrl || null);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-[#E6E0D4] hover:bg-[#EAF4F3] text-[#0A4D4E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-white border border-[#EFE2D1] hover:bg-[#FFF3E6] text-[#C2410C] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Eye className="w-3 h-3" /> Zoom
                       </button>
                     </div>
-                    <div className="rounded-lg overflow-hidden bg-white border border-[#E6E0D4] max-h-44 flex items-center justify-center">
+                    <div className="rounded-lg overflow-hidden bg-white border border-[#EFE2D1] max-h-44 flex items-center justify-center">
                       <img
                         src={inspectWithdraw.screenshotUrl}
                         alt="Withdrawal Screenshot"
@@ -3873,16 +3873,16 @@ export function AdminView() {
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h4 className="font-jakarta text-sm font-extrabold text-[#0F172A] flex items-center gap-1.5">
-                        <FileText className="w-4 h-4 text-[#0A4D4E]" />
+                      <h4 className="font-jakarta text-sm font-extrabold text-[#111827] flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-[#EA580C]" />
                         Auto-Fetched Deposit Transaction Slips ({modalSlips.length})
                       </h4>
-                      <p className="text-[11px] text-[#475569]">
+                      <p className="text-[11px] text-[#57534E]">
                         Automatically matched from this investor&apos;s deposit history &mdash; visible strictly to admins.
                       </p>
                     </div>
                     {loadingDepositSlips && (
-                      <span className="px-2.5 py-1 rounded-full bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold inline-flex items-center gap-1.5">
+                      <span className="px-2.5 py-1 rounded-full bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9] text-[11px] font-bold inline-flex items-center gap-1.5">
                         <RefreshCw className="w-3 h-3 animate-spin" />
                         Syncing database...
                       </span>
@@ -3890,11 +3890,11 @@ export function AdminView() {
                   </div>
 
                   {modalSlips.length === 0 ? (
-                    <div className="p-6 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-center space-y-1">
-                      <p className="text-xs font-bold text-[#0F172A]">
+                    <div className="p-6 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-center space-y-1">
+                      <p className="text-xs font-bold text-[#111827]">
                         No deposit transaction slips found for this investor
                       </p>
-                      <p className="text-[11px] text-[#475569]">
+                      <p className="text-[11px] text-[#57534E]">
                         This user has no recorded manual deposit slips (earnings may come from referrals or admin credits).
                       </p>
                     </div>
@@ -3907,11 +3907,11 @@ export function AdminView() {
                         return (
                           <div
                             key={slip.id}
-                            className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] space-y-2.5"
+                            className="p-3.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] space-y-2.5"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="px-2.5 py-0.5 rounded-full bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF] text-[11px] font-bold">
+                                <span className="px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9] text-[11px] font-bold">
                                   {slip.gateway}
                                 </span>
                                 <span
@@ -3926,7 +3926,7 @@ export function AdminView() {
                                   {slip.status}
                                 </span>
                                 {linkedPlan && (
-                                  <span className="text-[11px] font-semibold text-[#334155]">
+                                  <span className="text-[11px] font-semibold text-[#374151]">
                                     Plan: {linkedPlan.name}
                                   </span>
                                 )}
@@ -3936,22 +3936,22 @@ export function AdminView() {
                               </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-white px-3 py-2 rounded-lg border border-[#E6E0D4]">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-white px-3 py-2 rounded-lg border border-[#EFE2D1]">
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-[11px] font-bold text-[#475569]">TRX / TID:</span>
-                                <span className="font-mono font-bold text-[#0F172A] truncate">
+                                <span className="text-[11px] font-bold text-[#57534E]">TRX / TID:</span>
+                                <span className="font-mono font-bold text-[#111827] truncate">
                                   {slip.transactionId || 'N/A'}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <span className="text-[11px] font-mono text-[#475569]">
+                                <span className="text-[11px] font-mono text-[#57534E]">
                                   {slip.createdAt?.replace('T', ' ').substring(0, 16)}
                                 </span>
                                 {slip.transactionId && (
                                   <button
                                     type="button"
                                     onClick={() => copyAdminText(slip.transactionId, 'Transaction ID')}
-                                    className="px-2 py-1 rounded-md bg-[#FBF9F4] hover:bg-[#EAF4F3] border border-[#E6E0D4] text-[#0A4D4E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                    className="px-2 py-1 rounded-md bg-[#FFF9F2] hover:bg-[#FFF3E6] border border-[#EFE2D1] text-[#C2410C] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                                   >
                                     <Copy className="w-3 h-3" /> Copy
                                   </button>
@@ -3962,7 +3962,7 @@ export function AdminView() {
                             {isSafeImageUrl(slip.screenshotUrl) ? (
                               <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
-                                  <span className="text-[11px] font-bold text-[#334155]">
+                                  <span className="text-[11px] font-bold text-[#374151]">
                                     Deposit Slip Image
                                   </span>
                                   <button
@@ -3973,7 +3973,7 @@ export function AdminView() {
                                       );
                                       setSelectedProofImg(slip.screenshotUrl || null);
                                     }}
-                                    className="px-2.5 py-1 rounded-lg bg-white border border-[#E6E0D4] hover:bg-[#EAF4F3] text-[#0A4D4E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-white border border-[#EFE2D1] hover:bg-[#FFF3E6] text-[#C2410C] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                                   >
                                     <Eye className="w-3 h-3" /> Zoom Full Slip
                                   </button>
@@ -3986,7 +3986,7 @@ export function AdminView() {
                                     );
                                     setSelectedProofImg(slip.screenshotUrl || null);
                                   }}
-                                  className="w-full rounded-lg overflow-hidden bg-white border border-[#E6E0D4] max-h-56 flex items-center justify-center cursor-pointer hover:border-[#0A4D4E] transition"
+                                  className="w-full rounded-lg overflow-hidden bg-white border border-[#EFE2D1] max-h-56 flex items-center justify-center cursor-pointer hover:border-[#EA580C] transition"
                                 >
                                   <img
                                     src={slip.screenshotUrl}
@@ -3996,7 +3996,7 @@ export function AdminView() {
                                 </button>
                               </div>
                             ) : (
-                              <div className="px-3 py-2 rounded-lg bg-white border border-dashed border-[#D5CDBE] text-[11px] text-[#475569] italic">
+                              <div className="px-3 py-2 rounded-lg bg-white border border-dashed border-[#E3CCA9] text-[11px] text-[#57534E] italic">
                                 No receipt image attached to this deposit record.
                               </div>
                             )}
@@ -4009,11 +4009,11 @@ export function AdminView() {
               </div>
 
               {/* Footer Actions */}
-              <div className="px-5 py-3.5 bg-[#FBF9F4] border-t border-[#E6E0D4] flex flex-wrap items-center justify-between gap-2">
+              <div className="px-5 py-3.5 bg-[#FFF9F2] border-t border-[#EFE2D1] flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setInspectWithdraw(null)}
-                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white border border-[#E6E0D4] text-[#0A4D4E] text-xs font-bold hover:bg-[#EAF4F3] cursor-pointer"
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white border border-[#EFE2D1] text-[#C2410C] text-xs font-bold hover:bg-[#FFF3E6] cursor-pointer"
                 >
                   Close
                 </button>
@@ -4052,19 +4052,19 @@ export function AdminView() {
 
       {/* Rejection Reason Modal */}
       {rejectDepositId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/50 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#EFE2D1] p-6 text-[#111827] relative shadow-[0_20px_50px_rgba(234,88,12,0.18)]">
             <button
               onClick={() => setRejectDepositId(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3]"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:bg-[#FFF3E6]"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
+            <h3 className="font-jakarta text-base font-bold text-[#111827] mb-1">
               Reject Deposit Request
             </h3>
-            <p className="text-xs text-[#334155] mb-4">
+            <p className="text-xs text-[#374151] mb-4">
               State the specific reason provided to the investor.
             </p>
 
@@ -4074,14 +4074,14 @@ export function AdminView() {
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
                 placeholder="e.g. Transaction ID already claimed or payment screenshot unreadable..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs text-[#111827] focus:outline-none focus:border-[#EA580C]"
               />
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setRejectDepositId(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-bold text-[#0A4D4E]"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs font-bold text-[#C2410C]"
                 >
                   Cancel
                 </button>
@@ -4103,25 +4103,25 @@ export function AdminView() {
 
       {/* Manage User Balance Modal */}
       {activeBalanceUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/50 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#EFE2D1] p-6 text-[#111827] relative shadow-[0_20px_50px_rgba(234,88,12,0.18)]">
             <button
               type="button"
               onClick={() => setBalanceModalUser(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3] cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:bg-[#FFF3E6] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0F766E] to-[#0D9488] text-white flex items-center justify-center shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F97316] to-[#C2410C] text-white flex items-center justify-center shadow-sm">
                 <Wallet className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
+                <h3 className="font-jakarta text-base font-bold text-[#111827]">
                   Manage Balance: @{activeBalanceUser.username}
                 </h3>
-                <p className="text-xs text-[#334155]">
+                <p className="text-xs text-[#374151]">
                   Current Balance:{' '}
                   <span className="font-mono text-[#15803D] font-bold">
                     Rs {(activeBalanceUser.balance || 0).toLocaleString()}
@@ -4138,7 +4138,7 @@ export function AdminView() {
                   className={`min-h-[40px] py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                     balanceType === 'add'
                       ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white border-transparent shadow-sm'
-                      : 'bg-[#FBF9F4] text-[#334155] border-[#E6E0D4]'
+                      : 'bg-[#FFF9F2] text-[#374151] border-[#EFE2D1]'
                   }`}
                 >
                   + Add
@@ -4149,7 +4149,7 @@ export function AdminView() {
                   className={`min-h-[40px] py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                     balanceType === 'deduct'
                       ? 'bg-gradient-to-b from-[#EF4444] to-[#B91C1C] text-white border-transparent shadow-sm'
-                      : 'bg-[#FBF9F4] text-[#334155] border-[#E6E0D4]'
+                      : 'bg-[#FFF9F2] text-[#374151] border-[#EFE2D1]'
                   }`}
                 >
                   - Deduct
@@ -4159,8 +4159,8 @@ export function AdminView() {
                   onClick={() => setBalanceType('set')}
                   className={`min-h-[40px] py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                     balanceType === 'set'
-                      ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white border-transparent shadow-sm'
-                      : 'bg-[#FBF9F4] text-[#334155] border-[#E6E0D4]'
+                      ? 'bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white border-transparent shadow-sm'
+                      : 'bg-[#FFF9F2] text-[#374151] border-[#EFE2D1]'
                   }`}
                 >
                   = Set Exact
@@ -4168,7 +4168,7 @@ export function AdminView() {
               </div>
 
               <div>
-                <label className="text-xs text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#374151] font-bold block mb-1">
                   {balanceType === 'set' ? 'New Exact Balance (PKR)' : 'Amount (PKR)'}
                 </label>
                 <input
@@ -4179,14 +4179,14 @@ export function AdminView() {
                   placeholder={balanceType === 'set' ? 'e.g. 12500' : 'e.g. 5000'}
                   value={balanceAmount}
                   onChange={(e) => setBalanceAmount(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                 />
               </div>
 
               {balanceAmount !== '' && !isNaN(parseFloat(balanceAmount)) && (
-                <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex items-center justify-between text-xs">
-                  <span className="text-[#334155] font-semibold">Resulting Balance</span>
-                  <span className="font-mono font-bold tabular-nums text-[#0A4D4E]">
+                <div className="p-3 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] flex items-center justify-between text-xs">
+                  <span className="text-[#374151] font-semibold">Resulting Balance</span>
+                  <span className="font-mono font-bold tabular-nums text-[#C2410C]">
                     Rs{' '}
                     {(balanceType === 'set'
                       ? Math.max(0, parseFloat(balanceAmount))
@@ -4199,7 +4199,7 @@ export function AdminView() {
               )}
 
               <div>
-                <label className="text-xs text-[#334155] font-bold block mb-1">
+                <label className="text-xs text-[#374151] font-bold block mb-1">
                   Audit Log Reason
                 </label>
                 <input
@@ -4207,7 +4207,7 @@ export function AdminView() {
                   placeholder="e.g. Leader referral incentive adjustment"
                   value={balanceNote}
                   onChange={(e) => setBalanceNote(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs text-[#111827] focus:outline-none focus:border-[#EA580C]"
                 />
               </div>
 
@@ -4215,13 +4215,13 @@ export function AdminView() {
                 <button
                   type="button"
                   onClick={() => setBalanceModalUser(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-bold text-[#0A4D4E] cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs font-bold text-[#C2410C] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold text-xs shadow-md cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white font-bold text-xs shadow-[0_6px_16px_rgba(234,88,12,0.28)] cursor-pointer"
                 >
                   Apply Balance Change
                 </button>
@@ -4240,24 +4240,24 @@ export function AdminView() {
           inspectedUser.username;
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/55 backdrop-blur-sm">
-            <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-[#E6E0D4] p-5 sm:p-6 text-[#0F172A] relative shadow-[0_24px_60px_rgba(10,77,78,0.22)] space-y-5">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#110B07]/55 backdrop-blur-sm">
+            <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-[#EFE2D1] p-5 sm:p-6 text-[#111827] relative shadow-[0_24px_60px_rgba(234,88,12,0.20)] space-y-5">
               <button
                 type="button"
                 onClick={() => setProfileModalUser(null)}
-                className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3] cursor-pointer"
+                className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:bg-[#FFF3E6] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
 
               {/* Profile Header */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 pr-8">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex-shrink-0">
                   <UserIcon className="w-6 h-6" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-jakarta text-lg font-extrabold text-[#0F172A] truncate">
+                    <h3 className="font-jakarta text-lg font-extrabold text-[#111827] truncate">
                       {fullName}
                     </h3>
                     <span
@@ -4273,13 +4273,13 @@ export function AdminView() {
                       className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${
                         inspectedUser.withdrawLocked
                           ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                          : 'bg-[#EAF4F3] text-[#0A4D4E] border border-[#C8E1DF]'
+                          : 'bg-[#FFF3E6] text-[#C2410C] border border-[#F7D9B9]'
                       }`}
                     >
                       {inspectedUser.withdrawLocked ? 'Withdraw Locked' : 'Withdraw Open'}
                     </span>
                   </div>
-                  <p className="text-xs text-[#334155] font-mono mt-0.5">
+                  <p className="text-xs text-[#374151] font-mono mt-0.5">
                     @{inspectedUser.username} &bull; {inspectedUser.id}
                   </p>
                 </div>
@@ -4296,34 +4296,34 @@ export function AdminView() {
                   {
                     label: 'Total Deposits',
                     value: `Rs ${(inspectedUser.totalDeposit || 0).toLocaleString()}`,
-                    accent: 'text-[#0A4D4E]',
+                    accent: 'text-[#C2410C]',
                   },
                   {
                     label: 'Total Withdrawals',
                     value: `Rs ${(inspectedUser.totalWithdraw || 0).toLocaleString()}`,
-                    accent: 'text-[#D97706]',
+                    accent: 'text-[#EA580C]',
                   },
                   {
                     label: 'Total Invested',
                     value: `Rs ${(inspectedUser.totalInvested || 0).toLocaleString()}`,
-                    accent: 'text-[#0F172A]',
+                    accent: 'text-[#111827]',
                   },
                   {
                     label: 'Team Members',
                     value: `${inspectedUser.teamCount || 0} Users`,
-                    accent: 'text-[#334155]',
+                    accent: 'text-[#374151]',
                   },
                   {
                     label: 'Team Commission',
                     value: `Rs ${(inspectedUser.teamCommission || 0).toLocaleString()}`,
-                    accent: 'text-[#0A4D4E]',
+                    accent: 'text-[#C2410C]',
                   },
                 ].map((metric) => (
                   <div
                     key={metric.label}
-                    className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]"
+                    className="p-3 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1]"
                   >
-                    <span className="text-[11px] font-bold uppercase text-[#475569] block">
+                    <span className="text-[11px] font-bold uppercase text-[#57534E] block">
                       {metric.label}
                     </span>
                     <span
@@ -4336,35 +4336,35 @@ export function AdminView() {
               </div>
 
               {/* Account Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-[#FBF9F4] p-3.5 rounded-xl border border-[#E6E0D4]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-[#FFF9F2] p-3.5 rounded-xl border border-[#EFE2D1]">
                 <div className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-[#0A4D4E] flex-shrink-0" />
-                  <span className="text-[#475569]">Mobile:</span>
-                  <span className="font-mono font-bold text-[#0F172A] truncate">
+                  <Phone className="w-3.5 h-3.5 text-[#EA580C] flex-shrink-0" />
+                  <span className="text-[#57534E]">Mobile:</span>
+                  <span className="font-mono font-bold text-[#111827] truncate">
                     {inspectedUser.mobile || 'Not provided'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-[#0A4D4E] flex-shrink-0" />
-                  <span className="text-[#475569]">Email:</span>
-                  <span className="font-mono text-[#0F172A] truncate">
+                  <Mail className="w-3.5 h-3.5 text-[#EA580C] flex-shrink-0" />
+                  <span className="text-[#57534E]">Email:</span>
+                  <span className="font-mono text-[#111827] truncate">
                     {inspectedUser.email || 'Not provided'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Globe className="w-3.5 h-3.5 text-[#0A4D4E] flex-shrink-0" />
-                  <span className="text-[#475569]">Country / Sponsor:</span>
-                  <span className="font-semibold text-[#0F172A] truncate">
+                  <Globe className="w-3.5 h-3.5 text-[#EA580C] flex-shrink-0" />
+                  <span className="text-[#57534E]">Country / Sponsor:</span>
+                  <span className="font-semibold text-[#111827] truncate">
                     {inspectedUser.country || 'Pakistan'} &bull;{' '}
-                    <span className="text-[#0A4D4E] font-mono">
+                    <span className="text-[#C2410C] font-mono">
                       {inspectedUser.referralBy || 'Direct'}
                     </span>
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5 text-[#0A4D4E] flex-shrink-0" />
-                  <span className="text-[#475569]">Joined:</span>
-                  <span className="font-mono text-[#0F172A]">
+                  <Calendar className="w-3.5 h-3.5 text-[#EA580C] flex-shrink-0" />
+                  <span className="text-[#57534E]">Joined:</span>
+                  <span className="font-mono text-[#111827]">
                     {inspectedUser.createdAt?.replace('T', ' ').substring(0, 16) || 'N/A'}
                   </span>
                 </div>
@@ -4372,7 +4372,7 @@ export function AdminView() {
 
               {/* Quick Admin Controls */}
               <div className="space-y-2">
-                <span className="text-[11px] font-bold uppercase text-[#0A4D4E] tracking-wider block">
+                <span className="text-[11px] font-bold uppercase text-[#C2410C] tracking-wider block">
                   Account Management Actions
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -4384,7 +4384,7 @@ export function AdminView() {
                       setBalanceAmount('');
                       setBalanceNote('');
                     }}
-                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#0F766E] to-[#0D9488] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#F97316] to-[#C2410C] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
                   >
                     <Wallet className="w-3.5 h-3.5" />
                     <span>Manage Balance</span>
@@ -4397,7 +4397,7 @@ export function AdminView() {
                       setConfirmPasswordInput('');
                       setShowNewUserPwd(false);
                     }}
-                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#334155] to-[#1E293B] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#292524] to-[#1C1917] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
                     <span>Change Password</span>
@@ -4424,7 +4424,7 @@ export function AdminView() {
                     className={`min-h-[38px] px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer ${
                       inspectedUser.withdrawLocked
                         ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D]'
-                        : 'bg-gradient-to-b from-[#FB923C] to-[#D97706]'
+                        : 'bg-gradient-to-b from-[#FB923C] to-[#EA580C]'
                     }`}
                   >
                     {inspectedUser.withdrawLocked ? (
@@ -4442,7 +4442,7 @@ export function AdminView() {
                       setEditRefUser(inspectedUser);
                       setNewRefInput(inspectedUser.referralBy || '');
                     }}
-                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-[#EAF4F3] hover:bg-[#D5E6E4] text-[#0A4D4E] border border-[#C8E1DF] text-xs font-bold cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-[#FFF3E6] hover:bg-[#FFE6CC] text-[#C2410C] border border-[#F7D9B9] text-xs font-bold cursor-pointer"
                   >
                     Edit Sponsor
                   </button>
@@ -4463,12 +4463,12 @@ export function AdminView() {
               {/* Active / Completed Investment Plans */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase text-[#0A4D4E] tracking-wider">
+                  <span className="text-[11px] font-bold uppercase text-[#C2410C] tracking-wider">
                     Investment Plans ({userOwnedPlans.length})
                   </span>
                 </div>
                 {userOwnedPlans.length === 0 ? (
-                  <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs text-[#475569]">
+                  <div className="p-3 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs text-[#57534E]">
                     No active or completed plans for this investor yet.
                   </div>
                 ) : (
@@ -4476,25 +4476,25 @@ export function AdminView() {
                     {userOwnedPlans.map((pl) => (
                       <div
                         key={pl.id}
-                        className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs space-y-1"
+                        className="p-3 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-[#0F172A] truncate">{pl.planName}</span>
+                          <span className="font-bold text-[#111827] truncate">{pl.planName}</span>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${
                               pl.status === 'active'
                                 ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-slate-200 text-slate-800'
+                                : 'bg-stone-200 text-stone-800'
                             }`}
                           >
                             {pl.status}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-[#334155] font-mono">
+                        <div className="flex items-center justify-between text-[11px] text-[#374151] font-mono">
                           <span>Rs {pl.price.toLocaleString()}</span>
                           <span>+Rs {pl.dailyEarning.toLocaleString()}/day</span>
                         </div>
-                        <div className="text-[11px] text-[#0A4D4E] font-mono">
+                        <div className="text-[11px] text-[#C2410C] font-mono">
                           Progress: {pl.daysPassed}/{pl.durationDays} days &bull; Earned Rs{' '}
                           {(pl.earnedSoFar || 0).toLocaleString()}
                         </div>
@@ -4506,29 +4506,29 @@ export function AdminView() {
 
               {/* Recent Transactions */}
               <div className="space-y-2">
-                <span className="text-[11px] font-bold uppercase text-[#0A4D4E] tracking-wider block">
+                <span className="text-[11px] font-bold uppercase text-[#C2410C] tracking-wider block">
                   Recent Transactions ({userRecentTx.length})
                 </span>
                 {userRecentTx.length === 0 ? (
-                  <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs text-[#475569]">
+                  <div className="p-3 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs text-[#57534E]">
                     No transaction logs recorded for this investor.
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#EFE8DC] rounded-xl border border-[#E6E0D4] overflow-hidden">
+                  <div className="divide-y divide-[#F4E6D4] rounded-xl border border-[#EFE2D1] overflow-hidden">
                     {userRecentTx.map((tx) => (
                       <div
                         key={tx.id}
                         className="p-2.5 bg-white flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="min-w-0">
-                          <span className="font-bold text-[#0F172A] block truncate">
+                          <span className="font-bold text-[#111827] block truncate">
                             {tx.description}
                           </span>
-                          <span className="text-[11px] text-[#475569] font-mono uppercase">
+                          <span className="text-[11px] text-[#57534E] font-mono uppercase">
                             {tx.type} &bull; {tx.createdAt?.replace('T', ' ').substring(0, 16)}
                           </span>
                         </div>
-                        <span className="font-mono font-bold tabular-nums text-[#0A4D4E] whitespace-nowrap">
+                        <span className="font-mono font-bold tabular-nums text-[#C2410C] whitespace-nowrap">
                           Rs {(tx.amount || 0).toLocaleString()}
                         </span>
                       </div>
@@ -4543,26 +4543,26 @@ export function AdminView() {
 
       {/* Change User Password Modal */}
       {activePasswordUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/55 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-5 sm:p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)] space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/55 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#EFE2D1] p-5 sm:p-6 text-[#111827] relative shadow-[0_20px_50px_rgba(234,88,12,0.18)] space-y-4">
             <button
               type="button"
               onClick={() => setPasswordModalUser(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3] cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:bg-[#FFF3E6] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-3 pr-8">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#334155] to-[#1E293B] text-white flex items-center justify-center shadow-sm flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#292524] to-[#1C1917] text-white flex items-center justify-center shadow-sm flex-shrink-0">
                 <KeyRound className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
+                <h3 className="font-jakarta text-base font-bold text-[#111827]">
                   Change User Password
                 </h3>
-                <p className="text-xs text-[#334155]">
-                  Account: <span className="font-mono font-bold text-[#0A4D4E]">@{activePasswordUser.username}</span>{' '}
+                <p className="text-xs text-[#374151]">
+                  Account: <span className="font-mono font-bold text-[#C2410C]">@{activePasswordUser.username}</span>{' '}
                   {activePasswordUser.mobile ? `(${activePasswordUser.mobile})` : ''}
                 </p>
               </div>
@@ -4571,13 +4571,13 @@ export function AdminView() {
             <form onSubmit={handleChangeUserPassword} className="space-y-3.5">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[13px] text-[#334155] font-bold">
+                  <label className="text-[13px] text-[#374151] font-bold">
                     New Login Password (min 8 characters)
                   </label>
                   <button
                     type="button"
                     onClick={handleGenerateUserPassword}
-                    className="text-[13px] font-bold text-[#0A4D4E] hover:text-[#063839] cursor-pointer"
+                    className="text-[13px] font-bold text-[#C2410C] hover:text-[#9A3412] cursor-pointer"
                   >
                     Generate Strong
                   </button>
@@ -4590,12 +4590,12 @@ export function AdminView() {
                     placeholder="Enter new password"
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2.5 pr-10 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 pr-10 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewUserPwd(!showNewUserPwd)}
-                    className="absolute right-3 top-3 text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                    className="absolute right-3 top-3 text-[#57534E] hover:text-[#111827] cursor-pointer"
                     aria-label="Toggle new password visibility"
                   >
                     {showNewUserPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -4604,7 +4604,7 @@ export function AdminView() {
               </div>
 
               <div>
-                <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                <label className="text-[13px] text-[#374151] font-bold block mb-1">
                   Confirm New Password
                 </label>
                 <input
@@ -4614,7 +4614,7 @@ export function AdminView() {
                   placeholder="Re-enter new password"
                   value={confirmPasswordInput}
                   onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                 />
               </div>
 
@@ -4623,14 +4623,14 @@ export function AdminView() {
                   type="button"
                   onClick={() => setPasswordModalUser(null)}
                   disabled={savingPassword}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs font-bold text-[#0A4D4E] cursor-pointer disabled:opacity-50"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs font-bold text-[#C2410C] cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold text-xs shadow-md cursor-pointer disabled:opacity-50"
+                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white font-bold text-xs shadow-[0_6px_16px_rgba(234,88,12,0.28)] cursor-pointer disabled:opacity-50"
                 >
                   {savingPassword ? 'Updating...' : 'Save New Password'}
                 </button>
@@ -4642,32 +4642,32 @@ export function AdminView() {
 
       {/* Quick Search Modal */}
       {showSearchModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/50 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-[#EFE2D1] p-6 text-[#111827] relative shadow-[0_20px_50px_rgba(234,88,12,0.18)]">
             <button
               onClick={() => setShowSearchModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3]"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:bg-[#FFF3E6]"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-3">
+            <h3 className="font-jakarta text-base font-bold text-[#111827] mb-3">
               Admin Quick Navigation
             </h3>
             <div className="relative mb-4">
-              <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-[#EA580C] absolute left-3 top-3" />
               <input
                 type="text"
                 autoFocus
                 placeholder="Filter quick tabs..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-xs text-[#111827] focus:outline-none focus:border-[#EA580C]"
               />
             </div>
 
-            <div className="text-xs text-[#334155] space-y-2">
-              <span className="font-bold text-[#0A4D4E]">Quick Navigation:</span>
+            <div className="text-xs text-[#374151] space-y-2">
+              <span className="font-bold text-[#C2410C]">Quick Navigation:</span>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
@@ -4692,7 +4692,7 @@ export function AdminView() {
                         setCurrentTab(tab);
                         setShowSearchModal(false);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-[#FBF9F4] hover:bg-[#EAF4F3] border border-[#E6E0D4] text-[#0A4D4E] font-bold cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] border border-[#EFE2D1] text-[#C2410C] font-bold cursor-pointer"
                     >
                       {tab.replace(/_/g, ' ')}
                     </button>
@@ -4705,16 +4705,16 @@ export function AdminView() {
 
       {/* Edit Plan Modal */}
       {editingPlan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/50 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#EFE2D1] p-6 text-[#111827] relative shadow-[0_20px_50px_rgba(234,88,12,0.18)]">
             <button
               onClick={() => setEditingPlan(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3]"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:bg-[#FFF3E6]"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-lg font-bold text-[#0F172A] mb-3">
+            <h3 className="font-jakarta text-lg font-bold text-[#111827] mb-3">
               Edit Plan: {editingPlan.name}
             </h3>
 
@@ -4737,7 +4737,7 @@ export function AdminView() {
               className="space-y-3.5"
             >
               <div>
-                <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                <label className="text-[13px] text-[#374151] font-bold block mb-1">
                   Plan Title
                 </label>
                 <input
@@ -4745,13 +4745,13 @@ export function AdminView() {
                   required
                   value={editingPlan.name}
                   onChange={(e) => setEditingPlan({ ...editingPlan, name: e.target.value })}
-                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#EA580C]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#374151] font-bold block mb-1">
                     Price (PKR)
                   </label>
                   <input
@@ -4762,11 +4762,11 @@ export function AdminView() {
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, price: Number(e.target.value) })
                     }
-                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                 </div>
                 <div>
-                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#374151] font-bold block mb-1">
                     Daily ROI (PKR)
                   </label>
                   <input
@@ -4777,14 +4777,14 @@ export function AdminView() {
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, dailyEarning: Number(e.target.value) })
                     }
-                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#374151] font-bold block mb-1">
                     Total Target (PKR)
                   </label>
                   <input
@@ -4795,11 +4795,11 @@ export function AdminView() {
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, totalEarning: Number(e.target.value) })
                     }
-                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                 </div>
                 <div>
-                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#374151] font-bold block mb-1">
                     Duration (Days)
                   </label>
                   <input
@@ -4810,17 +4810,17 @@ export function AdminView() {
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, durationDays: Number(e.target.value) })
                     }
-                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 pt-1 text-[13px] font-semibold text-[#334155] cursor-pointer">
+              <label className="flex items-center gap-2.5 pt-1 text-[13px] font-semibold text-[#374151] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editingPlan.isActive !== false}
                   onChange={(e) => setEditingPlan({ ...editingPlan, isActive: e.target.checked })}
-                  className="w-4 h-4 accent-[#0A4D4E]"
+                  className="w-4 h-4 accent-[#EA580C]"
                 />
                 <span>Show plan in investor catalog</span>
               </label>
@@ -4829,13 +4829,13 @@ export function AdminView() {
                 <button
                   type="button"
                   onClick={() => setEditingPlan(null)}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[13px] font-bold text-[#0A4D4E] cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[13px] font-bold text-[#C2410C] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white font-bold text-[13px] shadow-md cursor-pointer"
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white font-bold text-[13px] shadow-[0_6px_16px_rgba(234,88,12,0.28)] cursor-pointer"
                 >
                   Save Plan
                 </button>
@@ -4847,16 +4847,16 @@ export function AdminView() {
 
       {/* Add Plan Modal */}
       {showAddPlanModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] relative shadow-[0_20px_50px_rgba(10,77,78,0.18)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/50 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#EFE2D1] p-6 text-[#111827] relative shadow-[0_20px_50px_rgba(234,88,12,0.18)]">
             <button
               onClick={() => setShowAddPlanModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:bg-[#EAF4F3]"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:bg-[#FFF3E6]"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="font-jakarta text-lg font-bold text-[#0F172A] mb-3">
+            <h3 className="font-jakarta text-lg font-bold text-[#111827] mb-3">
               Create New Investment Plan
             </h3>
 
@@ -4890,7 +4890,7 @@ export function AdminView() {
               className="space-y-3.5"
             >
               <div>
-                <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                <label className="text-[13px] text-[#374151] font-bold block mb-1">
                   Plan Title
                 </label>
                 <input
@@ -4899,13 +4899,13 @@ export function AdminView() {
                   placeholder="e.g. VIP Ultra Yield"
                   value={newPlan.name}
                   onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
-                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#EA580C]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#374151] font-bold block mb-1">
                     Price (PKR)
                   </label>
                   <input
@@ -4914,11 +4914,11 @@ export function AdminView() {
                     min={1}
                     value={newPlan.price}
                     onChange={(e) => setNewPlan({ ...newPlan, price: Number(e.target.value) })}
-                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                 </div>
                 <div>
-                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#374151] font-bold block mb-1">
                     Daily Yield (PKR)
                   </label>
                   <input
@@ -4929,14 +4929,14 @@ export function AdminView() {
                     onChange={(e) =>
                       setNewPlan({ ...newPlan, dailyEarning: Number(e.target.value) })
                     }
-                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#374151] font-bold block mb-1">
                     Total Target (PKR)
                   </label>
                   <input
@@ -4947,11 +4947,11 @@ export function AdminView() {
                     onChange={(e) =>
                       setNewPlan({ ...newPlan, totalEarning: Number(e.target.value) })
                     }
-                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                 </div>
                 <div>
-                  <label className="text-[13px] text-[#334155] font-bold block mb-1">
+                  <label className="text-[13px] text-[#374151] font-bold block mb-1">
                     Duration (Days)
                   </label>
                   <input
@@ -4962,7 +4962,7 @@ export function AdminView() {
                     onChange={(e) =>
                       setNewPlan({ ...newPlan, durationDays: Number(e.target.value) })
                     }
-                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[13.5px] font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13.5px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
                   />
                 </div>
               </div>
@@ -4971,7 +4971,7 @@ export function AdminView() {
                 <button
                   type="button"
                   onClick={() => setShowAddPlanModal(false)}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[13px] font-bold text-[#0A4D4E] cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[13px] font-bold text-[#C2410C] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -4992,34 +4992,34 @@ export function AdminView() {
 
       {/* Edit User Referral Sponsor Modal */}
       {editRefUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-5 sm:p-6 shadow-[0_20px_50px_rgba(10,77,78,0.18)] space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#110B07]/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#EFE2D1] p-5 sm:p-6 shadow-[0_20px_50px_rgba(234,88,12,0.18)] space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(234,88,12,0.28)]">
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">
+                  <h3 className="font-jakarta text-sm font-bold text-[#111827]">
                     Assign / Edit Sponsor
                   </h3>
-                  <p className="text-xs text-[#334155]">Investor: @{editRefUser.username}</p>
+                  <p className="text-xs text-[#374151]">Investor: @{editRefUser.username}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setEditRefUser(null)}
-                className="p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155]"
+                className="p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs space-y-1">
-              <span className="text-[11px] text-[#475569] uppercase font-bold block">
+            <div className="p-3 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs space-y-1">
+              <span className="text-[11px] text-[#57534E] uppercase font-bold block">
                 Current Sponsor Upliner
               </span>
-              <span className="font-mono text-[#0A4D4E] font-bold text-sm block">
+              <span className="font-mono text-[#C2410C] font-bold text-sm block">
                 {editRefUser.referralBy || 'Direct User (No Sponsor)'}
               </span>
             </div>
@@ -5035,7 +5035,7 @@ export function AdminView() {
               className="space-y-3"
             >
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-[#334155] uppercase tracking-wider block">
+                <label className="text-[11px] font-bold text-[#374151] uppercase tracking-wider block">
                   New Sponsor Username or &lsquo;Direct User&rsquo;
                 </label>
                 <input
@@ -5043,10 +5043,10 @@ export function AdminView() {
                   placeholder="e.g. adnansanghri41 or Direct User"
                   value={newRefInput}
                   onChange={(e) => setNewRefInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[#0F172A] text-xs font-mono focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[#111827] text-xs font-mono focus:outline-none focus:border-[#EA580C]"
                   required
                 />
-                <p className="text-[11px] text-[#475569]">
+                <p className="text-[11px] text-[#57534E]">
                   Entering a valid username links this user under that sponsor, updating network volume and team counts.
                 </p>
               </div>
@@ -5055,14 +5055,14 @@ export function AdminView() {
                 <button
                   type="button"
                   onClick={() => setEditRefUser(null)}
-                  className="flex-1 min-h-[40px] py-2.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs text-[#0A4D4E] font-bold transition"
+                  className="flex-1 min-h-[40px] py-2.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs text-[#C2410C] font-bold transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingRef}
-                  className="flex-1 min-h-[40px] py-2.5 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white text-xs font-bold shadow-md transition disabled:opacity-50 cursor-pointer"
+                  className="flex-1 min-h-[40px] py-2.5 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white text-xs font-bold shadow-[0_6px_16px_rgba(234,88,12,0.28)] transition disabled:opacity-50 cursor-pointer"
                 >
                   {savingRef ? 'Saving...' : 'Update Sponsor'}
                 </button>
@@ -5074,12 +5074,12 @@ export function AdminView() {
 
       {/* Factory Reset Confirmation Modal */}
       {showResetModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-rose-200 p-6 text-[#0F172A] shadow-2xl relative space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-rose-200 p-6 text-[#111827] shadow-2xl relative space-y-4">
             <button
               onClick={() => !isResetting && setShowResetModal(false)}
               disabled={isResetting}
-              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A] transition disabled:opacity-50"
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:text-[#111827] transition disabled:opacity-50"
             >
               <X className="w-4 h-4" />
             </button>
@@ -5089,10 +5089,10 @@ export function AdminView() {
             </div>
 
             <div>
-              <h3 className="font-jakarta text-base font-bold text-[#0F172A]">
+              <h3 className="font-jakarta text-base font-bold text-[#111827]">
                 Confirm Factory Reset &amp; Data Wipe
               </h3>
-              <p className="text-xs text-[#334155] mt-1">
+              <p className="text-xs text-[#374151] mt-1">
                 You are about to execute a complete data purge on the live database.
               </p>
             </div>
@@ -5112,7 +5112,7 @@ export function AdminView() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-[#0F172A] block">
+              <label className="text-xs font-semibold text-[#111827] block">
                 Type <span className="font-mono font-bold text-rose-600">RESET</span> to confirm:
               </label>
               <input
@@ -5121,7 +5121,7 @@ export function AdminView() {
                 value={resetConfirmText}
                 disabled={isResetting}
                 onChange={(e) => setResetConfirmText(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-rose-200 text-xs font-mono font-bold text-[#0F172A] focus:outline-none focus:border-rose-500 uppercase tracking-widest disabled:opacity-50"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-rose-200 text-xs font-mono font-bold text-[#111827] focus:outline-none focus:border-rose-500 uppercase tracking-widest disabled:opacity-50"
               />
             </div>
 
@@ -5130,7 +5130,7 @@ export function AdminView() {
                 type="button"
                 onClick={() => setShowResetModal(false)}
                 disabled={isResetting}
-                className="flex-1 min-h-[40px] py-2.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs text-[#0A4D4E] font-bold transition disabled:opacity-50"
+                className="flex-1 min-h-[40px] py-2.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-xs text-[#C2410C] font-bold transition disabled:opacity-50"
               >
                 Cancel
               </button>
