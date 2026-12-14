@@ -89,6 +89,7 @@ export function AdminView() {
     isAdminAuthLoading,
     trustedAdminDevice,
     adminLogin,
+    adminLoginWithGoogle,
     adminLoginWithTrustedDevice,
     adminForgetTrustedDevice,
     adminSetupFirstRun,
@@ -156,6 +157,7 @@ export function AdminView() {
   const [adminPassword, setAdminPassword] = useState('');
   const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [adminLoginSubmitting, setAdminLoginSubmitting] = useState(false);
+  const [googleLoginSubmitting, setGoogleLoginSubmitting] = useState(false);
   const [trustedLoginSubmitting, setTrustedLoginSubmitting] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(true);
 
@@ -443,8 +445,8 @@ export function AdminView() {
                 </h2>
                 <p className="text-[13px] sm:text-sm text-[#374151] mt-1 leading-relaxed">
                   {trustedAdminDevice
-                    ? 'This browser is verified as a trusted device. Enter the console in 1 click or sign in below.'
-                    : 'Sign in with your administrator credentials. Enable "Remember this browser" for 1-click access next time.'}
+                    ? 'This browser is verified as a trusted device. Sign in with 1 click, your owner Google account, or admin credentials.'
+                    : 'Sign in with your authorized Admin Google account or enter your administrator credentials below.'}
                 </p>
 
                 {/* 1-Click Trusted Device Sign-In (only active when browser holds a server-signed HttpOnly cookie) */}
@@ -453,7 +455,7 @@ export function AdminView() {
                     <button
                       id="btn-admin-trusted-signin"
                       type="button"
-                      disabled={trustedLoginSubmitting || adminLoginSubmitting}
+                      disabled={trustedLoginSubmitting || adminLoginSubmitting || googleLoginSubmitting}
                       onClick={async () => {
                         setTrustedLoginSubmitting(true);
                         try {
@@ -488,15 +490,62 @@ export function AdminView() {
                   </div>
                 )}
 
-                {trustedAdminDevice && (
-                  <div className="relative my-5 flex items-center">
-                    <div className="flex-grow border-t border-[#EFE2D1]" />
-                    <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#78716C]">
-                      or sign in with credentials
+                {/* Verified Owner / Registered Admin Google Sign-In */}
+                <div className="mt-5 space-y-2">
+                  <button
+                    id="btn-admin-google-signin"
+                    type="button"
+                    disabled={googleLoginSubmitting || adminLoginSubmitting || trustedLoginSubmitting}
+                    onClick={async () => {
+                      setGoogleLoginSubmitting(true);
+                      try {
+                        await adminLoginWithGoogle(rememberDevice);
+                      } finally {
+                        setGoogleLoginSubmitting(false);
+                      }
+                    }}
+                    className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#FFF9F2] hover:bg-[#FFF3E6] border border-[#E3CCA9] hover:border-[#EA580C] text-[#111827] font-jakarta font-bold text-sm shadow-[0_4px_16px_rgba(234,88,12,0.08)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                  >
+                    {googleLoginSubmitting ? (
+                      <RefreshCw className="w-4 h-4 text-[#EA580C] animate-spin shrink-0" />
+                    ) : (
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#EA4335"
+                          d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.19 14.97 0 12 0 7.31 0 3.26 2.69 1.29 6.61l3.66 2.84C5.81 6.86 8.65 5 12 5z"
+                        />
+                        <path
+                          fill="#4285F4"
+                          d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.73 2.9c2.18-2.01 3.69-4.97 3.69-8.72z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M4.95 14.55A6.97 6.97 0 0 1 4.59 12c0-.89.16-1.74.36-2.55L1.29 6.61A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l3.66-2.84z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.73-2.9c-1.08.72-2.45 1.16-4.2 1.16-3.35 0-6.19-1.86-7.05-4.45l-3.66 2.84C3.26 21.31 7.31 24 12 24z"
+                        />
+                      </svg>
+                    )}
+                    <span>
+                      {googleLoginSubmitting
+                        ? 'Verifying Google Admin...'
+                        : 'Sign In with Admin Google Account'}
                     </span>
-                    <div className="flex-grow border-t border-[#EFE2D1]" />
-                  </div>
-                )}
+                  </button>
+                  <p className="text-[11px] font-medium text-[#57534E]">
+                    Authorized for owner (<span className="font-mono text-[#C2410C]">kinginthenorth952@gmail.com</span>) &amp; database-listed admin emails
+                  </p>
+                </div>
+
+                <div className="relative my-5 flex items-center">
+                  <div className="flex-grow border-t border-[#EFE2D1]" />
+                  <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#78716C]">
+                    or sign in with username &amp; password
+                  </span>
+                  <div className="flex-grow border-t border-[#EFE2D1]" />
+                </div>
 
                 <form
                   onSubmit={async (e) => {
@@ -509,7 +558,7 @@ export function AdminView() {
                       setAdminLoginSubmitting(false);
                     }
                   }}
-                  className={`${trustedAdminDevice ? '' : 'mt-6 '}text-left space-y-4`}
+                  className="text-left space-y-4"
                 >
                   <div>
                     <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">

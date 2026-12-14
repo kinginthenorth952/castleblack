@@ -1,9 +1,35 @@
 import express from 'express';
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 
 dotenv.config();
+
+interface FirebaseAppletConfig {
+  projectId: string;
+  firestoreDatabaseId?: string;
+}
+
+function loadFirebaseAppletConfig(): FirebaseAppletConfig {
+  try {
+    const raw = fs.readFileSync(path.join(process.cwd(), 'firebase-applet-config.json'), 'utf8');
+    const parsed = JSON.parse(raw);
+    return {
+      projectId: typeof parsed.projectId === 'string' ? parsed.projectId : '',
+      firestoreDatabaseId:
+        typeof parsed.firestoreDatabaseId === 'string' ? parsed.firestoreDatabaseId : '(default)',
+    };
+  } catch {
+    return { projectId: '', firestoreDatabaseId: '(default)' };
+  }
+}
+
+const FIREBASE_CONFIG = loadFirebaseAppletConfig();
+const ROOT_OWNER_EMAIL = 'kinginthenorth952@gmail.com';
+const FIREBASE_CERTS_URL =
+  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+let cachedGoogleCerts: { certs: Record<string, string>; expiresAt: number } | null = null;
 
 interface ServerAdminRecord {
   id: string;
@@ -58,13 +84,140 @@ function hashServerPassword(password: string, existingSalt?: string): { salt: st
 }
 
 function verifyServerPassword(password: string, salt: string, expectedHash: string): boolean {
+  if (!password || !salt || !expectedHash) return false;
   try {
     const derived = crypto.scryptSync(password, salt, 64);
     const expected = Buffer.from(expectedHash, 'hex');
-    if (derived.length !== expected.length) return false;
+    if (derived.length === 0 || derived.length !== expected.length) return false;
     return crypto.timingSafeEqual(derived, expected);
   } catch {
     return false;
+  }
+}
+
+async function getGooglePublicCerts(): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (cachedGoogleCerts && now < cachedGoogleCerts.expiresAt) {
+    return cachedGoogleCerts.certs;
+  }
+
+  const resp = await fetch(FIREBASE_CERTS_URL);
+  if (!resp.ok) {
+    throw new Error('Unable to fetch Google token verification certificates.');
+  }
+  const certs = (await resp.json()) as Record<string, string>;
+  const cacheControl = resp.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeMs = maxAgeMatch ? Number(maxAgeMatch[1]) * 1000 : 3600 * 1000;
+  cachedGoogleCerts = {
+    certs,
+    expiresAt: now + Math.max(60 * 1000, maxAgeMs),
+  };
+  return certs;
+}
+
+interface VerifiedFirebaseIdentity {
+  uid: string;
+  email: string;
+  name: string;
+}
+
+async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFirebaseIdentity | null> {
+  if (!idToken || typeof idToken !== 'string' || !FIREBASE_CONFIG.projectId) return null;
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const [encodedHeader, encodedPayload, encodedSig] = parts;
+  if (!encodedHeader || !encodedPayload || !encodedSig) return null;
+
+  try {
+    const header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8'));
+    const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
+
+    if (!header || header.alg !== 'RS256' || typeof header.kid !== 'string' || !header.kid) {
+      return null;
+    }
+
+    const expectedIssuer = `https://securetoken.google.com/${FIREBASE_CONFIG.projectId}`;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (
+      !payload ||
+      payload.aud !== FIREBASE_CONFIG.projectId ||
+      payload.iss !== expectedIssuer ||
+      typeof payload.sub !== 'string' ||
+      payload.sub.length === 0 ||
+      payload.sub.length > 128 ||
+      typeof payload.exp !== 'number' ||
+      payload.exp <= nowSec ||
+      typeof payload.iat !== 'number' ||
+      payload.iat > nowSec + 300 ||
+      payload.email_verified !== true ||
+      typeof payload.email !== 'string' ||
+      !payload.email
+    ) {
+      return null;
+    }
+
+    const certs = await getGooglePublicCerts();
+    const certPem = certs[header.kid];
+    if (!certPem) return null;
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${encodedHeader}.${encodedPayload}`);
+    verifier.end();
+    const isValid = verifier.verify(certPem, Buffer.from(encodedSig, 'base64url'));
+    if (!isValid) return null;
+
+    return {
+      uid: payload.sub,
+      email: payload.email.trim().toLowerCase(),
+      name: typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim().slice(0, 80) : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFirestoreAdminEmailRecord(
+  email: string,
+  idToken: string
+): Promise<{
+  adminId: string;
+  name: string;
+  username: string;
+  email: string;
+  role: ServerAdminRecord['role'];
+  status: 'active' | 'suspended';
+} | null> {
+  if (!FIREBASE_CONFIG.projectId || !email || !idToken) return null;
+  const dbId = FIREBASE_CONFIG.firestoreDatabaseId || '(default)';
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    FIREBASE_CONFIG.projectId
+  )}/databases/${encodeURIComponent(dbId)}/documents/admin_emails/${encodeURIComponent(
+    email.trim().toLowerCase()
+  )}`;
+
+  try {
+    const resp = await fetch(docUrl, {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as {
+      fields?: Record<string, { stringValue?: string }>;
+    };
+    const fields = data?.fields;
+    if (!fields) return null;
+
+    const role = (fields.role?.stringValue || '') as ServerAdminRecord['role'];
+    const status = fields.status?.stringValue === 'suspended' ? 'suspended' : 'active';
+    const adminId = fields.adminId?.stringValue || '';
+    const name = fields.name?.stringValue || '';
+    const username = fields.username?.stringValue || '';
+    const docEmail = (fields.email?.stringValue || email).toLowerCase();
+
+    if (!ALLOWED_ROLES.has(role) || !adminId) return null;
+    return { adminId, name, username, email: docEmail, role, status };
+  } catch {
+    return null;
   }
 }
 
@@ -210,7 +363,7 @@ function extractBearerToken(req: express.Request): string | null {
   return token || null;
 }
 
-function resolveAdminFromClaims(claims: { sub: string; usr: string }): PublicAdminRecord | null {
+function resolveAdminFromClaims(claims: { sub: string; usr: string; role?: string }): PublicAdminRecord | null {
   const envCreds = getEnvAdminCredentials();
   if (envCreds && claims.sub === 'adm-env-root' && claims.usr === envCreds.username) {
     return {
@@ -227,8 +380,26 @@ function resolveAdminFromClaims(claims: { sub: string; usr: string }): PublicAdm
   }
 
   const matched = adminStore.find((m) => m.id === claims.sub);
-  if (!matched || matched.status !== 'active') return null;
-  return toPublicAdmin(matched);
+  if (matched) {
+    if (matched.status !== 'active') return null;
+    return toPublicAdmin(matched);
+  }
+
+  if (claims.sub === 'adm-owner-root') {
+    return {
+      id: 'adm-owner-root',
+      name: 'Platform Owner',
+      username: claims.usr || 'owner_admin',
+      email: ROOT_OWNER_EMAIL,
+      role: 'Super Admin',
+      status: 'active',
+      phone: '',
+      createdAt: new Date().toISOString().split('T')[0],
+      lastActive: 'Active Now',
+    };
+  }
+
+  return null;
 }
 
 function resolveAuthenticatedAdmin(req: express.Request): PublicAdminRecord | null {
@@ -451,8 +622,9 @@ async function startServer() {
       });
     }
 
-    const credential =
+    const rawCredential =
       typeof req.body?.credential === 'string' ? req.body.credential.trim() : '';
+    const credential = rawCredential.replace(/^@/, '');
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
     const rememberDevice = req.body?.rememberDevice !== false;
 
@@ -517,6 +689,102 @@ async function startServer() {
     return res.status(401).json({ error: 'Invalid admin credentials. Access denied.' });
   });
 
+  // Verified Firebase Google Admin Sign-In (owner email or active database-registered admin email)
+  app.post('/api/admin/firebase-login', async (req, res) => {
+    const clientKey = getClientKey(req);
+    const limitState = checkRateLimit(clientKey);
+    if (!limitState.allowed) {
+      return res.status(429).json({
+        error: `Too many login attempts. Try again in ${limitState.retryAfterSec} seconds.`,
+      });
+    }
+
+    const idToken = typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
+    const rememberDevice = req.body?.rememberDevice !== false;
+    if (!idToken) {
+      return res.status(400).json({ error: 'Verified sign-in token is required.' });
+    }
+
+    const identity = await verifyFirebaseIdToken(idToken);
+    if (!identity) {
+      recordFailedAttempt(clientKey);
+      return res.status(401).json({ error: 'Invalid or expired Google sign-in token.' });
+    }
+
+    let adminRecord = adminStore.find((m) => m.email.toLowerCase() === identity.email);
+
+    if (identity.email === ROOT_OWNER_EMAIL) {
+      if (!adminRecord) {
+        adminRecord = {
+          id: 'adm-owner-root',
+          name: identity.name || 'Platform Owner',
+          username: 'owner_admin',
+          email: ROOT_OWNER_EMAIL,
+          role: 'Super Admin',
+          status: 'active',
+          phone: '',
+          createdAt: new Date().toISOString().split('T')[0],
+          lastActive: 'Active Now',
+          passwordSalt: '',
+          passwordHash: '',
+        };
+        adminStore.unshift(adminRecord);
+      } else {
+        adminRecord.status = 'active';
+        adminRecord.role = 'Super Admin';
+        adminRecord.lastActive = 'Active Now';
+      }
+    } else {
+      const firestoreAdmin = await fetchFirestoreAdminEmailRecord(identity.email, idToken);
+      if (firestoreAdmin) {
+        if (firestoreAdmin.status === 'suspended') {
+          return res.status(403).json({ error: 'This admin account has been suspended.' });
+        }
+        if (!adminRecord) {
+          adminRecord = {
+            id: firestoreAdmin.adminId,
+            name: firestoreAdmin.name || identity.name || firestoreAdmin.username,
+            username: firestoreAdmin.username,
+            email: firestoreAdmin.email,
+            role: firestoreAdmin.role,
+            status: firestoreAdmin.status,
+            phone: '',
+            createdAt: new Date().toISOString().split('T')[0],
+            lastActive: 'Active Now',
+            passwordSalt: '',
+            passwordHash: '',
+          };
+          adminStore.push(adminRecord);
+        } else {
+          adminRecord.role = firestoreAdmin.role;
+          adminRecord.status = firestoreAdmin.status;
+          adminRecord.lastActive = 'Active Now';
+        }
+      } else if (!adminRecord) {
+        recordFailedAttempt(clientKey);
+        return res.status(403).json({
+          error: `Access denied. ${identity.email} is not registered as an administrator.`,
+        });
+      } else if (adminRecord.status === 'suspended') {
+        return res.status(403).json({ error: 'This admin account has been suspended.' });
+      } else {
+        adminRecord.lastActive = 'Active Now';
+      }
+    }
+
+    clearFailedAttempts(clientKey);
+    const publicAdmin = toPublicAdmin(adminRecord);
+    if (rememberDevice) {
+      setTrustedDeviceCookie(res, publicAdmin);
+    }
+    const token = signSessionToken(publicAdmin.id, publicAdmin.username, publicAdmin.role);
+    return res.json({
+      token,
+      admin: publicAdmin,
+      members: buildPublicMemberList(),
+    });
+  });
+
   app.post('/api/admin/logout', (_req, res) => {
     res.json({ success: true });
   });
@@ -542,7 +810,7 @@ async function startServer() {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     const username =
       typeof req.body?.username === 'string'
-        ? req.body.username.trim().toLowerCase().replace(/\s+/g, '')
+        ? req.body.username.trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '')
         : '';
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
@@ -558,8 +826,8 @@ async function startServer() {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Valid work email is required.' });
     }
-    if (password.length < 8 || password.length > 128) {
-      return res.status(400).json({ error: 'Staff password must be at least 8 characters long.' });
+    if (password && (password.length < 8 || password.length > 128)) {
+      return res.status(400).json({ error: 'Staff password must be between 8 and 128 characters.' });
     }
     if (!ALLOWED_ROLES.has(role)) {
       return res.status(400).json({ error: 'Invalid admin role specified.' });
@@ -572,7 +840,7 @@ async function startServer() {
       return res.status(409).json({ error: 'An admin account with that username or email already exists.' });
     }
 
-    const { salt, hash } = hashServerPassword(password);
+    const creds = password ? hashServerPassword(password) : { salt: '', hash: '' };
     const created: ServerAdminRecord = {
       id: `adm-${Date.now()}`,
       name,
@@ -583,8 +851,8 @@ async function startServer() {
       phone,
       createdAt: new Date().toISOString().split('T')[0],
       lastActive: 'Just now',
-      passwordSalt: salt,
-      passwordHash: hash,
+      passwordSalt: creds.salt,
+      passwordHash: creds.hash,
     };
 
     adminStore.unshift(created);
@@ -592,6 +860,101 @@ async function startServer() {
       member: toPublicAdmin(created),
       members: buildPublicMemberList(),
     });
+  });
+
+  // Sync Firestore-stored admin_accounts into server session directory (never sends passwords)
+  app.post('/api/admin/members/sync', (req, res) => {
+    const admin = resolveAuthenticatedAdmin(req);
+    if (!admin) {
+      return res.status(401).json({ error: 'Admin authentication required.' });
+    }
+
+    const incoming = Array.isArray(req.body?.members) ? req.body.members : [];
+    for (const item of incoming.slice(0, 100)) {
+      if (!item || typeof item !== 'object') continue;
+      const id = typeof item.id === 'string' ? item.id.trim() : '';
+      const name = typeof item.name === 'string' ? item.name.trim().slice(0, 80) : '';
+      const username =
+        typeof item.username === 'string' ? item.username.trim().toLowerCase().slice(0, 32) : '';
+      const email = typeof item.email === 'string' ? item.email.trim().toLowerCase().slice(0, 128) : '';
+      const role = item.role as ServerAdminRecord['role'];
+      const status = item.status === 'suspended' ? 'suspended' : 'active';
+      const phone = typeof item.phone === 'string' ? item.phone.trim().slice(0, 32) : '';
+      const createdAt =
+        typeof item.createdAt === 'string'
+          ? item.createdAt.slice(0, 64)
+          : new Date().toISOString().split('T')[0];
+      const lastActive =
+        typeof item.lastActive === 'string' ? item.lastActive.slice(0, 64) : 'Synced';
+
+      if (!id || id === 'adm-env-root' || !name || !username || !email || !ALLOWED_ROLES.has(role)) {
+        continue;
+      }
+
+      const existingIdx = adminStore.findIndex(
+        (m) => m.id === id || m.email.toLowerCase() === email
+      );
+      if (existingIdx >= 0) {
+        const existing = adminStore[existingIdx];
+        adminStore[existingIdx] = {
+          ...existing,
+          name,
+          username,
+          email,
+          role: existing.id === 'adm-owner-root' ? 'Super Admin' : role,
+          status: existing.id === 'adm-owner-root' ? 'active' : status,
+          phone,
+          createdAt,
+        };
+      } else {
+        adminStore.push({
+          id,
+          name,
+          username,
+          email,
+          role,
+          status,
+          phone,
+          createdAt,
+          lastActive,
+          passwordSalt: '',
+          passwordHash: '',
+        });
+      }
+    }
+
+    return res.json({ members: buildPublicMemberList() });
+  });
+
+  // Set or reset password for an admin member (Super Admin only)
+  app.patch('/api/admin/members/:id/password', (req, res) => {
+    const admin = resolveAuthenticatedAdmin(req);
+    if (!admin) {
+      return res.status(401).json({ error: 'Admin authentication required.' });
+    }
+    if (admin.role !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Super Admin can update admin passwords.' });
+    }
+
+    const targetId = String(req.params.id || '');
+    if (targetId === 'adm-env-root') {
+      return res.status(400).json({ error: 'Root environment credentials are managed in Secrets.' });
+    }
+
+    const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+    if (password.length < 8 || password.length > 128) {
+      return res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
+    }
+
+    const target = adminStore.find((m) => m.id === targetId);
+    if (!target) {
+      return res.status(404).json({ error: 'Admin member not found.' });
+    }
+
+    const { salt, hash } = hashServerPassword(password);
+    target.passwordSalt = salt;
+    target.passwordHash = hash;
+    return res.json({ success: true });
   });
 
   app.patch('/api/admin/members/:id/toggle', (req, res) => {
@@ -604,7 +967,7 @@ async function startServer() {
     }
 
     const targetId = String(req.params.id || '');
-    if (targetId === 'adm-env-root' || targetId === admin.id) {
+    if (targetId === 'adm-env-root' || targetId === 'adm-owner-root' || targetId === admin.id) {
       return res.status(400).json({ error: 'Cannot suspend the active root administrator.' });
     }
 
@@ -634,7 +997,11 @@ async function startServer() {
     if (index === -1) {
       return res.status(404).json({ error: 'Admin member not found.' });
     }
-    if (adminStore[index].role === 'Super Admin' || adminStore[index].id === admin.id) {
+    if (
+      adminStore[index].role === 'Super Admin' ||
+      adminStore[index].id === admin.id ||
+      adminStore[index].id === 'adm-owner-root'
+    ) {
       return res.status(400).json({ error: 'Root Super Admin accounts cannot be deleted.' });
     }
 

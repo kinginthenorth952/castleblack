@@ -170,6 +170,62 @@
         "maxDeposit": { "type": "number" }
       },
       "required": ["siteName", "currencySymbol"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Administrator account profile, role, and access status synced with the Admin Control Center",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "username": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9_.-]{3,32}$" },
+        "email": { "type": "string", "format": "email", "maxLength": 128 },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Super Admin",
+            "Finance Lead",
+            "Finance Officer",
+            "Operations Lead",
+            "Audit Manager",
+            "Compliance Auditor",
+            "Customer Support",
+            "Support Lead"
+          ]
+        },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "phone": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "lastActive": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "name", "username", "email", "role", "status", "createdAt"]
+    },
+    "AdminEmail": {
+      "title": "AdminEmail",
+      "description": "Verified email index mapping Google-authenticated administrators to their active role and account ID",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 128 },
+        "adminId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "username": { "type": "string", "maxLength": 32 },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Super Admin",
+            "Finance Lead",
+            "Finance Officer",
+            "Operations Lead",
+            "Audit Manager",
+            "Compliance Auditor",
+            "Customer Support",
+            "Support Lead"
+          ]
+        },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["email", "adminId", "name", "username", "role", "status", "updatedAt"]
     }
   },
   "firestore": {
@@ -200,6 +256,14 @@
     "/settings/{settingsId}": {
       "schema": "SystemSettings",
       "description": "System-wide parameters, gateways and platform settings"
+    },
+    "/admin_accounts/{adminId}": {
+      "schema": "AdminAccount",
+      "description": "Administrator team accounts and role permissions"
+    },
+    "/admin_emails/{emailId}": {
+      "schema": "AdminEmail",
+      "description": "Verified administrator email access directory keyed by lowercase email"
     }
   }
 }

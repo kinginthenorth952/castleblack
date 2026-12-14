@@ -19,6 +19,84 @@ service cloud.firestore {
       return request.query.limit != null && request.query.limit <= 500;
     }
 
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidEmailDocId(id) {
+      return id is string &&
+             id.size() >= 3 &&
+             id.size() <= 128 &&
+             id.matches('^[^/\\s]+@[^/\\s]+\\.[^/\\s]+$');
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == 'kinginthenorth952@gmail.com';
+    }
+
+    function isListedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string &&
+             exists(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower())) &&
+             get(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower())).data.status == 'active';
+    }
+
+    function isAdmin() {
+      return isOwnerAdmin() || isListedAdmin();
+    }
+
+    function isSuperAdminUser() {
+      return isOwnerAdmin() || (
+        isListedAdmin() &&
+        get(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower())).data.role == 'Super Admin'
+      );
+    }
+
+    function isValidAdminRole(role) {
+      return role in [
+        'Super Admin',
+        'Finance Lead',
+        'Finance Officer',
+        'Operations Lead',
+        'Audit Manager',
+        'Compliance Auditor',
+        'Customer Support',
+        'Support Lead'
+      ];
+    }
+
+    function isValidAdminAccount(data) {
+      return data.keys().hasAll(['id', 'name', 'username', 'email', 'role', 'status', 'createdAt']) &&
+             data.keys().hasOnly([
+               'id', 'name', 'username', 'email', 'role', 'status', 'phone', 'createdAt', 'lastActive'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
+             data.username is string && data.username.matches('^[a-z0-9_.-]{3,32}$') &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 128 &&
+             isValidAdminRole(data.role) &&
+             data.status in ['active', 'suspended'] &&
+             data.createdAt is string && data.createdAt.size() <= 64 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+             (!('lastActive' in data) || (data.lastActive is string && data.lastActive.size() <= 64));
+    }
+
+    function isValidAdminEmailDoc(data) {
+      return data.keys().hasAll(['email', 'adminId', 'name', 'username', 'role', 'status', 'updatedAt']) &&
+             data.keys().hasOnly(['email', 'adminId', 'name', 'username', 'role', 'status', 'updatedAt']) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 128 &&
+             data.adminId is string && isValidId(data.adminId) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 32 &&
+             isValidAdminRole(data.role) &&
+             data.status in ['active', 'suspended'] &&
+             data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
     // Entity validation schemas (strict keys + bounded types to block shadow fields)
     function isValidUser(data) {
       return data.keys().hasAll(['id', 'username', 'email', 'balance', 'status', 'createdAt']) &&
@@ -264,6 +342,40 @@ service cloud.firestore {
       allow create, update: if isValidId(settingsId) &&
                                isValidSettings(incoming());
       allow delete: if false;
+    }
+
+    // 8. Admin Accounts Collection (verified admin-only access, zero passwords stored)
+    match /admin_accounts/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin() && isBoundedQuery();
+      allow create: if isValidId(adminId) &&
+                       isSuperAdminUser() &&
+                       isValidAdminAccount(incoming()) &&
+                       incoming().id == adminId;
+      allow update: if isValidId(adminId) &&
+                       isSuperAdminUser() &&
+                       isValidAdminAccount(incoming()) &&
+                       incoming().id == existing().id &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(adminId) &&
+                       isSuperAdminUser() &&
+                       existing().role != 'Super Admin';
+    }
+
+    // 9. Admin Email Directory (allows verified Google user to check own status, Super Admin to manage all)
+    match /admin_emails/{emailId} {
+      allow get: if isValidEmailDocId(emailId) && (
+        isAdmin() ||
+        (isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string && request.auth.token.email.lower() == emailId)
+      );
+      allow list: if isAdmin() && isBoundedQuery();
+      allow create, update: if isValidEmailDocId(emailId) &&
+                               isSuperAdminUser() &&
+                               isValidAdminEmailDoc(incoming()) &&
+                               incoming().email == emailId;
+      allow delete: if isValidEmailDocId(emailId) &&
+                       isSuperAdminUser() &&
+                       emailId != 'kinginthenorth952@gmail.com';
     }
 
     // Catch-all default deny

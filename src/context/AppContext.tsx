@@ -50,6 +50,13 @@ import {
   limit
 } from 'firebase/firestore';
 import {
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  onAuthStateChanged,
+} from 'firebase/auth';
+import {
+  auth,
+  googleProvider,
   db,
   handleFirestoreError,
   OperationType,
@@ -182,6 +189,8 @@ interface AppContextType {
 
   // Admin Actions
   adminLogin: (usernameOrKey: string, password?: string, rememberDevice?: boolean) => Promise<boolean>;
+  adminLoginWithGoogle: (rememberDevice?: boolean) => Promise<boolean>;
+  connectAdminDatabaseWithGoogle: () => Promise<boolean>;
   adminLoginWithTrustedDevice: () => Promise<boolean>;
   adminForgetTrustedDevice: () => Promise<void>;
   adminSetupFirstRun: (data: { name: string; username: string; email: string; password: string; rememberDevice?: boolean }) => Promise<boolean>;
@@ -204,6 +213,7 @@ interface AppContextType {
 
   // New Admin Panel Features
   adminMembers: AdminMember[];
+  adminDbSyncStatus: 'synced' | 'signin_required' | 'rules_required';
   currencyAccounts: CurrencyAccount[];
   packageCategories: PackageCategory[];
   taskRewards: TaskReward[];
@@ -219,6 +229,7 @@ interface AppContextType {
   adminAddMember: (member: Omit<AdminMember, 'id'>) => Promise<boolean>;
   adminRemoveMember: (id: string) => Promise<boolean>;
   adminToggleMemberStatus: (id: string) => Promise<boolean>;
+  adminUpdateMemberPassword: (id: string, newPassword: string) => Promise<boolean>;
 
   adminAddCurrencyAccount: (acc: Omit<CurrencyAccount, 'id'>) => void;
   adminUpdateCurrencyAccount: (acc: CurrencyAccount) => void;
@@ -422,8 +433,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [theme, currentView]);
 
-  // Admin Feature Modules State (loaded from server API upon verified admin session)
+  // Admin Feature Modules State (loaded from server API & Firestore upon verified admin session)
   const [adminMembers, setAdminMembers] = useState<AdminMember[]>(INITIAL_ADMIN_MEMBERS);
+  const [adminDbSyncStatus, setAdminDbSyncStatus] = useState<
+    'synced' | 'signin_required' | 'rules_required'
+  >('signin_required');
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (fbUser) => {
+      if (!fbUser || !fbUser.emailVerified) {
+        setAdminDbSyncStatus((prev) => (prev === 'rules_required' ? prev : 'signin_required'));
+      }
+    });
+    return () => unsub();
+  }, []);
 
   // Purge any legacy client-stored admin flags/credentials & query server setup status
   useEffect(() => {
@@ -723,6 +746,145 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  const persistAdminMemberToFirestore = useCallback(async (member: AdminMember): Promise<boolean> => {
+    const fbUser = auth.currentUser;
+    if (!fbUser || !fbUser.emailVerified || isFirestoreQuotaExceeded()) {
+      setAdminDbSyncStatus('signin_required');
+      return false;
+    }
+    if (member.id === 'adm-env-root') return false;
+
+    const cleanUsername = (member.username || member.email.split('@')[0] || 'admin')
+      .toLowerCase()
+      .replace(/[^a-z0-9_.-]/g, '')
+      .slice(0, 32);
+    const cleanEmail = member.email.trim().toLowerCase().slice(0, 128);
+    const nowDate = new Date().toISOString().split('T')[0];
+
+    const accountDoc = {
+      id: member.id,
+      name: member.name.trim().slice(0, 80),
+      username: cleanUsername.length >= 3 ? cleanUsername : `adm_${cleanUsername}`.slice(0, 32),
+      email: cleanEmail,
+      role: member.role,
+      status: member.status,
+      phone: (member.phone || '').slice(0, 32),
+      createdAt: (member.createdAt || nowDate).slice(0, 64),
+      lastActive: (member.lastActive || 'Active').slice(0, 64),
+    };
+
+    const emailDoc = {
+      email: cleanEmail,
+      adminId: member.id,
+      name: accountDoc.name,
+      username: accountDoc.username,
+      role: member.role,
+      status: member.status,
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      await setDoc(doc(db, 'admin_accounts', member.id), accountDoc, { merge: true });
+      await setDoc(doc(db, 'admin_emails', cleanEmail), emailDoc, { merge: true });
+      setAdminDbSyncStatus('synced');
+      return true;
+    } catch (err) {
+      const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+      if (msg.includes('permission') || msg.includes('insufficient')) {
+        setAdminDbSyncStatus('rules_required');
+      } else if (isQuotaExceededError(err)) {
+        setIsQuotaExceeded(true);
+      }
+      return false;
+    }
+  }, []);
+
+  const syncAdminDirectoryWithFirestore = useCallback(
+    async (serverMembers?: AdminMember[]) => {
+      if (!isAdminAuthRef.current || !adminTokenRef.current) return;
+      const fbUser = auth.currentUser;
+      if (!fbUser || !fbUser.emailVerified) {
+        setAdminDbSyncStatus('signin_required');
+        return;
+      }
+      if (isFirestoreQuotaExceeded()) {
+        setIsQuotaExceeded(true);
+        return;
+      }
+
+      try {
+        const snap = await getDocs(query(collection(db, 'admin_accounts'), limit(100)));
+        const cloudMembers = snap.docs.map((d) => sanitizeMemberForClient(d.data() as AdminMember));
+
+        // Ensure owner Super Admin record exists in Firestore when owner connects
+        const fbEmail = (fbUser.email || '').trim().toLowerCase();
+        if (
+          fbEmail === 'kinginthenorth952@gmail.com' &&
+          !cloudMembers.some((m) => m.email.toLowerCase() === fbEmail || m.id === 'adm-owner-root')
+        ) {
+          const ownerRecord: AdminMember = {
+            id: 'adm-owner-root',
+            name: fbUser.displayName?.trim() || 'Platform Owner',
+            username: 'owner_admin',
+            email: fbEmail,
+            role: 'Super Admin',
+            status: 'active',
+            phone: '',
+            createdAt: new Date().toISOString().split('T')[0],
+            lastActive: 'Active Now',
+          };
+          const ok = await persistAdminMemberToFirestore(ownerRecord);
+          if (ok) {
+            cloudMembers.unshift(ownerRecord);
+          }
+        }
+
+        // Persist any newly created server-side accounts that aren't in Firestore yet
+        for (const srv of serverMembers || []) {
+          if (
+            srv.id !== 'adm-env-root' &&
+            !cloudMembers.some(
+              (c) => c.id === srv.id || c.email.toLowerCase() === srv.email.toLowerCase()
+            )
+          ) {
+            const ok = await persistAdminMemberToFirestore(srv);
+            if (ok) cloudMembers.push(sanitizeMemberForClient(srv));
+          }
+        }
+
+        if (cloudMembers.length > 0) {
+          const syncRes = await fetch('/api/admin/members/sync', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${adminTokenRef.current}`,
+            },
+            body: JSON.stringify({ members: cloudMembers }),
+          });
+          if (syncRes.ok) {
+            const syncJson = await syncRes.json().catch(() => ({}));
+            if (Array.isArray(syncJson.members)) {
+              setAdminMembers(syncJson.members.map(sanitizeMemberForClient));
+            } else {
+              setAdminMembers(cloudMembers);
+            }
+          } else {
+            setAdminMembers(cloudMembers);
+          }
+        }
+        setAdminDbSyncStatus('synced');
+      } catch (err) {
+        const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+        if (msg.includes('permission') || msg.includes('insufficient')) {
+          setAdminDbSyncStatus('rules_required');
+        } else if (isQuotaExceededError(err)) {
+          setIsQuotaExceeded(true);
+        }
+      }
+    },
+    [persistAdminMemberToFirestore]
+  );
+
   const loadAdminScopedData = useCallback(async () => {
     if (!isAdminAuthRef.current || !adminTokenRef.current) return;
     if (isFirestoreQuotaExceeded()) {
@@ -804,10 +966,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else if (plansRes.status === 'rejected') {
         checkErr(plansRes, OperationType.LIST, 'plans');
       }
+
+      await syncAdminDirectoryWithFirestore();
     } finally {
       setIsSyncingCloud(false);
     }
-  }, []);
+  }, [syncAdminDirectoryWithFirestore]);
 
   const refreshCloudData = useCallback(async () => {
     await loadPublicConfig();
@@ -1862,6 +2026,86 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // Verified Firebase Google Admin Sign-In
+  const adminLoginWithGoogle = async (rememberDevice: boolean = true): Promise<boolean> => {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const fbUser = result.user;
+      if (!fbUser || !fbUser.email) {
+        showToast('Google account email is required to verify admin access.', 'error');
+        return false;
+      }
+
+      const idToken = await fbUser.getIdToken();
+      const res = await fetch('/api/admin/firebase-login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken, rememberDevice }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.token || !json.admin) {
+        await firebaseSignOut(auth).catch(() => {});
+        showToast(
+          json.error || 'This Google account is not authorized as an administrator.',
+          'error'
+        );
+        return false;
+      }
+
+      adminTokenRef.current = json.token;
+      isAdminAuthRef.current = true;
+      setAdminToken(json.token);
+      setIsAdminAuthenticated(true);
+      setAdminNeedsSetup(false);
+      if (rememberDevice) {
+        setTrustedAdminDevice({ name: json.admin.name, role: json.admin.role });
+      }
+      setCurrentAdminUser(sanitizeMemberForClient(json.admin));
+      const initialMembers = Array.isArray(json.members)
+        ? json.members.map(sanitizeMemberForClient)
+        : [];
+      setAdminMembers(initialMembers);
+      await syncAdminDirectoryWithFirestore(initialMembers);
+      showToast(`Signed in as ${json.admin.name} (${json.admin.role}).`, 'success');
+      return true;
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        showToast('Google sign-in window was closed before completing.', 'info');
+      } else if (code === 'auth/popup-blocked') {
+        showToast('Sign-in popup was blocked by your browser. Please allow popups and retry.', 'error');
+      } else {
+        showToast(err?.message || 'Unable to verify Google administrator account.', 'error');
+      }
+      return false;
+    }
+  };
+
+  // Connect existing credential-authenticated admin session to Firestore admin_accounts via Google
+  const connectAdminDatabaseWithGoogle = async (): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const fbUser = result.user;
+      if (!fbUser || !fbUser.emailVerified) {
+        showToast('Please verify with an authorized admin Google account.', 'error');
+        return false;
+      }
+      await syncAdminDirectoryWithFirestore(adminMembers);
+      showToast('Admin accounts synced with Cloud Firestore database!', 'success');
+      return true;
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        showToast('Database link popup was closed.', 'info');
+      } else {
+        showToast(err?.message || 'Unable to link Firestore database sync.', 'error');
+      }
+      return false;
+    }
+  };
+
   // 1-Click Trusted Device Sign-In (verifies server-signed HttpOnly cookie)
   const adminLoginWithTrustedDevice = async (): Promise<boolean> => {
     try {
@@ -1878,7 +2122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!res.ok || !json.token || !json.admin) {
         setTrustedAdminDevice(null);
         showToast(
-          json.error || 'Trusted browser session expired. Please sign in with credentials.',
+          json.error || 'Trusted browser session expired. Please sign in with credentials or Google.',
           'error'
         );
         return false;
@@ -1935,6 +2179,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
     }
+    firebaseSignOut(auth).catch(() => {});
     showToast('Admin logged out.', 'info');
   };
 
@@ -2599,7 +2844,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Plan removed.', 'info');
   };
 
-  // --- Admin Members Handlers (Server-backed via /api/admin/members) ---
+  // --- Admin Members Handlers (Server-backed via /api/admin/members + Firestore sync) ---
   const adminAddMember = async (member: Omit<AdminMember, 'id'>): Promise<boolean> => {
     if (!ensureAdminSession()) return false;
     try {
@@ -2619,7 +2864,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (Array.isArray(json.members)) {
         setAdminMembers(json.members.map(sanitizeMemberForClient));
       }
-      showToast(`Staff member ${member.name} registered.`, 'success');
+      let dbSaved = false;
+      if (json.member) {
+        dbSaved = await persistAdminMemberToFirestore(sanitizeMemberForClient(json.member));
+      }
+      showToast(
+        dbSaved
+          ? `Admin account @${json.member?.username || member.username} created and saved to Firestore database.`
+          : `Staff member ${member.name} registered for active session.`,
+        'success'
+      );
       return true;
     } catch {
       showToast('Server error creating admin account.', 'error');
@@ -2629,6 +2883,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const adminRemoveMember = async (id: string): Promise<boolean> => {
     if (!ensureAdminSession()) return false;
+    const targetMember = adminMembers.find((m) => m.id === id);
     try {
       const res = await fetch(`/api/admin/members/${encodeURIComponent(id)}`, {
         method: 'DELETE',
@@ -2641,6 +2896,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       if (Array.isArray(json.members)) {
         setAdminMembers(json.members.map(sanitizeMemberForClient));
+      }
+      if (auth.currentUser?.emailVerified && targetMember) {
+        await deleteDoc(doc(db, 'admin_accounts', id)).catch(() => {});
+        if (targetMember.email) {
+          await deleteDoc(doc(db, 'admin_emails', targetMember.email.toLowerCase())).catch(() => {});
+        }
       }
       showToast('Admin member deleted.', 'info');
       return true;
@@ -2663,12 +2924,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return false;
       }
       if (Array.isArray(json.members)) {
-        setAdminMembers(json.members.map(sanitizeMemberForClient));
+        const sanitizedList = json.members.map(sanitizeMemberForClient);
+        setAdminMembers(sanitizedList);
+        const updatedMember = sanitizedList.find((m: AdminMember) => m.id === id);
+        if (updatedMember) {
+          await persistAdminMemberToFirestore(updatedMember);
+        }
       }
-      showToast('Admin member status toggled.', 'info');
+      showToast('Admin member status updated.', 'info');
       return true;
     } catch {
       showToast('Server error toggling admin status.', 'error');
+      return false;
+    }
+  };
+
+  const adminUpdateMemberPassword = async (id: string, newPassword: string): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
+    try {
+      const res = await fetch(`/api/admin/members/${encodeURIComponent(id)}/password`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminTokenRef.current}`,
+        },
+        body: JSON.stringify({ password: newPassword.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Failed to update admin password.', 'error');
+        return false;
+      }
+      showToast('Admin login password updated.', 'success');
+      return true;
+    } catch {
+      showToast('Server error updating admin password.', 'error');
       return false;
     }
   };
@@ -3264,6 +3554,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userLogout,
         linkUserReferral,
         adminLogin,
+        adminLoginWithGoogle,
+        connectAdminDatabaseWithGoogle,
         adminLoginWithTrustedDevice,
         adminForgetTrustedDevice,
         adminSetupFirstRun,
@@ -3284,6 +3576,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminAddPlan,
         adminDeletePlan,
         adminMembers,
+        adminDbSyncStatus,
         currencyAccounts,
         packageCategories,
         taskRewards,
@@ -3298,6 +3591,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminAddMember,
         adminRemoveMember,
         adminToggleMemberStatus,
+        adminUpdateMemberPassword,
         adminAddCurrencyAccount,
         adminUpdateCurrencyAccount,
         adminToggleCurrencyAccount,

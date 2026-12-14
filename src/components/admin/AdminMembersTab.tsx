@@ -13,17 +13,34 @@ import {
   KeyRound,
   UserCheck,
   AlertTriangle,
+  Database,
+  CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AdminMember } from '../../types';
 
 export const AdminMembersTab: React.FC = () => {
-  const { adminMembers, adminAddMember, adminRemoveMember, adminToggleMemberStatus, showToast } =
-    useApp();
+  const {
+    adminMembers,
+    adminDbSyncStatus,
+    currentAdminUser,
+    connectAdminDatabaseWithGoogle,
+    adminAddMember,
+    adminRemoveMember,
+    adminToggleMemberStatus,
+    adminUpdateMemberPassword,
+    showToast,
+  } = useApp();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [linkingDb, setLinkingDb] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminMember | null>(null);
+  const [passwordTarget, setPasswordTarget] = useState<AdminMember | null>(null);
+  const [newMemberPassword, setNewMemberPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
 
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -31,6 +48,8 @@ export const AdminMembersTab: React.FC = () => {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<AdminMember['role']>('Operations Lead');
   const [phone, setPhone] = useState('');
+
+  const isSuperAdmin = currentAdminUser?.role === 'Super Admin';
 
   const filteredMembers = adminMembers.filter(
     (m) =>
@@ -42,11 +61,12 @@ export const AdminMembersTab: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !username.trim() || !email.trim() || password.length < 8) {
-      showToast(
-        'Enter full name, username, email, and a password of at least 8 characters.',
-        'error'
-      );
+    if (!name.trim() || !username.trim() || !email.trim()) {
+      showToast('Enter full name, username, and work or Google email.', 'error');
+      return;
+    }
+    if (password.trim() && password.trim().length < 8) {
+      showToast('Password must be at least 8 characters long (or leave blank for Google-only sign-in).', 'error');
       return;
     }
 
@@ -54,9 +74,9 @@ export const AdminMembersTab: React.FC = () => {
     try {
       const ok = await adminAddMember({
         name: name.trim(),
-        username: username.trim().toLowerCase().replace(/\s+/g, ''),
-        email: email.trim(),
-        password: password.trim(),
+        username: username.trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, ''),
+        email: email.trim().toLowerCase(),
+        ...(password.trim() ? { password: password.trim() } : {}),
         role,
         phone: phone.trim() || '+92 300 0000000',
         status: 'active',
@@ -77,6 +97,25 @@ export const AdminMembersTab: React.FC = () => {
     }
   };
 
+  const handlePasswordUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordTarget) return;
+    if (newMemberPassword.trim().length < 8) {
+      showToast('Password must be at least 8 characters long.', 'error');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const ok = await adminUpdateMemberPassword(passwordTarget.id, newMemberPassword.trim());
+      if (ok) {
+        setNewMemberPassword('');
+        setPasswordTarget(null);
+      }
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
@@ -87,10 +126,10 @@ export const AdminMembersTab: React.FC = () => {
           </div>
           <div>
             <h2 className="font-jakarta text-lg sm:text-xl font-bold text-[#111827]">
-              Admin Accounts &amp; Delegation
+              Admin Accounts &amp; Database Sync
             </h2>
             <p className="text-[13px] text-[#57534E] mt-0.5">
-              Create admin login accounts, manage operator roles, and control access status.
+              Create multiple administrator accounts, assign roles, and sync with Firestore database.
             </p>
           </div>
         </div>
@@ -107,15 +146,71 @@ export const AdminMembersTab: React.FC = () => {
             />
           </div>
 
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-[13px] flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>Create Admin Account</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Database Synchronization Status Banner */}
+      <div
+        className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          adminDbSyncStatus === 'synced'
+            ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+            : adminDbSyncStatus === 'rules_required'
+              ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+              : 'bg-[#FFF3E6] border-[#F7D9B9] text-[#9A3412]'
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          {adminDbSyncStatus === 'synced' ? (
+            <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" />
+          ) : (
+            <Database className="w-5 h-5 text-[#EA580C] shrink-0 mt-0.5" />
+          )}
+          <div className="text-[13px]">
+            <p className="font-jakarta font-bold">
+              {adminDbSyncStatus === 'synced'
+                ? 'Connected to Firestore Database'
+                : adminDbSyncStatus === 'rules_required'
+                  ? 'Firestore Rules Update Needed for Admin Collection'
+                  : 'Connect Google Admin Session to Sync Database'}
+            </p>
+            <p className="text-xs opacity-90 mt-0.5">
+              {adminDbSyncStatus === 'synced'
+                ? 'All admin accounts and email permissions are synced with Cloud Firestore.'
+                : adminDbSyncStatus === 'rules_required'
+                  ? 'Publish the updated firestore.rules in Firebase Console to persist admin_accounts & admin_emails across devices.'
+                  : 'Link your verified admin Google account once to load and persist multiple admin accounts in Firestore.'}
+            </p>
+          </div>
+        </div>
+
+        {adminDbSyncStatus !== 'synced' && (
           <button
             type="button"
-            onClick={() => setShowAddModal(true)}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-[13px] flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer whitespace-nowrap"
+            disabled={linkingDb}
+            onClick={async () => {
+              setLinkingDb(true);
+              try {
+                await connectAdminDatabaseWithGoogle();
+              } finally {
+                setLinkingDb(false);
+              }
+            }}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#EA580C] to-[#C2410C] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-60 shrink-0"
           >
-            <UserPlus className="w-4 h-4" />
-            <span>Create Admin Account</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${linkingDb ? 'animate-spin' : ''}`} />
+            <span>{linkingDb ? 'Connecting...' : 'Sync Firestore Now'}</span>
           </button>
-        </div>
+        )}
       </div>
 
       {/* Members Table Card */}
@@ -137,107 +232,186 @@ export const AdminMembersTab: React.FC = () => {
               {filteredMembers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-sm text-[#57534E]">
-                    No matching administrator accounts found.
+                    No administrator accounts synced yet. Click &ldquo;Create Admin Account&rdquo; to add staff.
                   </td>
                 </tr>
               ) : (
-                filteredMembers.map((member) => (
-                  <tr key={member.id} className="hover:bg-[#FFF9F2] transition">
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                          {member.name.substring(0, 2).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="font-bold text-[#111827] text-sm flex items-center gap-1.5">
-                            <span>{member.name}</span>
-                            {member.role === 'Super Admin' && (
-                              <span className="text-xs font-bold text-[#C2410C] font-mono">
-                                · ROOT
-                              </span>
-                            )}
+                filteredMembers.map((member) => {
+                  const isRootEnv = member.id === 'adm-env-root';
+                  const isOwnerRoot = member.id === 'adm-owner-root';
+                  const canMutateStatus = isSuperAdmin && member.role !== 'Super Admin' && !isRootEnv && !isOwnerRoot;
+
+                  return (
+                    <tr key={member.id} className="hover:bg-[#FFF9F2] transition">
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                            {member.name.substring(0, 2).toUpperCase()}
                           </div>
-                          <span className="text-xs text-[#57534E] font-mono">{member.id}</span>
+                          <div>
+                            <div className="font-bold text-[#111827] text-sm flex items-center gap-1.5">
+                              <span>{member.name}</span>
+                              {member.role === 'Super Admin' && (
+                                <span className="text-xs font-bold text-[#C2410C] font-mono">
+                                  · ROOT
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-xs text-[#57534E] font-mono">{member.id}</span>
+                          </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="px-4 py-3.5">
-                      <span className="font-mono font-bold text-[#C2410C]">
-                        @{member.username || member.email.split('@')[0]}
-                      </span>
-                    </td>
+                      <td className="px-4 py-3.5">
+                        <span className="font-mono font-bold text-[#C2410C]">
+                          @{member.username || member.email.split('@')[0]}
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5">
-                      <span className="text-[13px] font-semibold text-[#111827]">
-                        {member.role}
-                      </span>
-                    </td>
+                      <td className="px-4 py-3.5">
+                        <span className="text-[13px] font-semibold text-[#111827]">
+                          {member.role}
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5 space-y-0.5">
-                      <div className="flex items-center gap-1.5 text-xs text-[#111827]">
-                        <Mail className="w-3.5 h-3.5 text-[#EA580C]" />
-                        <span>{member.email}</span>
-                      </div>
-                      {member.phone && (
-                        <div className="flex items-center gap-1.5 text-xs text-[#57534E] font-mono">
-                          <Phone className="w-3.5 h-3.5 text-[#57534E]" />
-                          <span>{member.phone}</span>
+                      <td className="px-4 py-3.5 space-y-0.5">
+                        <div className="flex items-center gap-1.5 text-xs text-[#111827]">
+                          <Mail className="w-3.5 h-3.5 text-[#EA580C]" />
+                          <span>{member.email}</span>
                         </div>
-                      )}
-                    </td>
+                        {member.phone && (
+                          <div className="flex items-center gap-1.5 text-xs text-[#57534E] font-mono">
+                            <Phone className="w-3.5 h-3.5 text-[#57534E]" />
+                            <span>{member.phone}</span>
+                          </div>
+                        )}
+                      </td>
 
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`text-xs font-bold uppercase tracking-wide ${
-                          member.status === 'active' ? 'text-[#15803D]' : 'text-[#B91C1C]'
-                        }`}
-                      >
-                        {member.status}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-1.5 text-xs text-[#374151]">
-                        <Clock className="w-3.5 h-3.5 text-[#EA580C]" />
-                        <span>{member.lastActive || 'Today'}</span>
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
-                      {member.role !== 'Super Admin' && (
-                        <button
-                          type="button"
-                          onClick={() => void adminToggleMemberStatus(member.id)}
-                          className="p-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:text-[#C2410C] transition cursor-pointer"
-                          title="Toggle Active / Suspended"
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`text-xs font-bold uppercase tracking-wide ${
+                            member.status === 'active' ? 'text-[#15803D]' : 'text-[#B91C1C]'
+                          }`}
                         >
-                          {member.status === 'active' ? (
-                            <ToggleRight className="w-4 h-4 text-[#15803D]" />
-                          ) : (
-                            <ToggleLeft className="w-4 h-4 text-[#B91C1C]" />
-                          )}
-                        </button>
-                      )}
+                          {member.status}
+                        </span>
+                      </td>
 
-                      {member.role !== 'Super Admin' && (
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(member)}
-                          className="p-2 rounded-xl bg-white border border-rose-200 text-[#B91C1C] hover:bg-rose-50 transition cursor-pointer"
-                          title="Delete Admin Member"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-1.5 text-xs text-[#374151]">
+                          <Clock className="w-3.5 h-3.5 text-[#EA580C]" />
+                          <span>{member.lastActive || 'Today'}</span>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                        {isSuperAdmin && !isRootEnv && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPasswordTarget(member);
+                              setNewMemberPassword('');
+                            }}
+                            className="p-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#C2410C] hover:bg-[#FFF3E6] transition cursor-pointer"
+                            title="Set / Reset Login Password"
+                          >
+                            <KeyRound className="w-4 h-4" />
+                          </button>
+                        )}
+
+                        {canMutateStatus && (
+                          <button
+                            type="button"
+                            onClick={() => void adminToggleMemberStatus(member.id)}
+                            className="p-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:text-[#C2410C] transition cursor-pointer"
+                            title="Toggle Active / Suspended"
+                          >
+                            {member.status === 'active' ? (
+                              <ToggleRight className="w-4 h-4 text-[#15803D]" />
+                            ) : (
+                              <ToggleLeft className="w-4 h-4 text-[#B91C1C]" />
+                            )}
+                          </button>
+                        )}
+
+                        {canMutateStatus && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(member)}
+                            className="p-2 rounded-xl bg-white border border-rose-200 text-[#B91C1C] hover:bg-rose-50 transition cursor-pointer"
+                            title="Delete Admin Member"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Password Update Modal */}
+      {passwordTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/50 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl bg-white border border-[#EFE2D1] p-6 text-[#111827] shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-jakarta text-base font-bold text-[#111827]">
+                  Set Admin Login Password
+                </h3>
+                <p className="text-xs text-[#57534E] font-mono">
+                  @{passwordTarget.username || passwordTarget.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPasswordTarget(null)}
+                className="p-1.5 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePasswordUpdate} className="space-y-3.5">
+              <div>
+                <label className="text-xs font-bold text-[#111827] block mb-1">
+                  New Password (min 8 chars)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  placeholder="Enter new login password"
+                  value={newMemberPassword}
+                  onChange={(e) => setNewMemberPassword(e.target.value)}
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPasswordTarget(null)}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13px] font-bold text-[#374151] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#EA580C] to-[#C2410C] text-white text-[13px] font-bold shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {savingPassword ? 'Saving...' : 'Save Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
@@ -296,7 +470,7 @@ export const AdminMembersTab: React.FC = () => {
               Create Admin Account
             </h3>
             <p className="text-[13px] text-[#57534E] mb-4">
-              Grant staff login credentials for administrative portal access.
+              Add a staff administrator saved to Firestore. They can sign in via their Google email and/or password.
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -334,14 +508,13 @@ export const AdminMembersTab: React.FC = () => {
                   <label className="text-xs text-[#111827] font-bold block mb-1">
                     <span className="inline-flex items-center gap-1">
                       <KeyRound className="w-3.5 h-3.5 text-[#15803D]" />
-                      Login Password *
+                      Password (Optional)
                     </span>
                   </label>
                   <input
                     type="password"
-                    required
                     minLength={8}
-                    placeholder="Min 8 characters"
+                    placeholder="Min 8 chars or Google only"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13px] font-mono text-[#111827] focus:outline-none focus:border-[#EA580C]"
@@ -350,11 +523,11 @@ export const AdminMembersTab: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs text-[#111827] font-bold block mb-1">Work Email *</label>
+                <label className="text-xs text-[#111827] font-bold block mb-1">Google / Work Email *</label>
                 <input
                   type="email"
                   required
-                  placeholder="name@systeminvest.com"
+                  placeholder="admin@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13px] text-[#111827] focus:outline-none focus:border-[#EA580C]"
@@ -369,9 +542,12 @@ export const AdminMembersTab: React.FC = () => {
                   className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13px] text-[#111827] focus:outline-none focus:border-[#EA580C]"
                 >
                   <option value="Finance Officer">Finance Officer (Deposits &amp; Withdrawals)</option>
+                  <option value="Finance Lead">Finance Lead (Treasury &amp; Approvals)</option>
                   <option value="Operations Lead">Operations Lead (Packages &amp; Categories)</option>
+                  <option value="Audit Manager">Audit Manager (Financial Oversight)</option>
                   <option value="Compliance Auditor">Compliance Auditor (Security &amp; Risk)</option>
                   <option value="Support Lead">Support Lead (User Assistance)</option>
+                  <option value="Customer Support">Customer Support (Investor Desk)</option>
                   <option value="Super Admin">Super Admin (Full Root Access)</option>
                 </select>
               </div>
