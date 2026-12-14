@@ -1,6 +1,5 @@
 import express from 'express';
 import crypto from 'crypto';
-import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 
@@ -45,166 +44,11 @@ const ALLOWED_ROLES = new Set<ServerAdminRecord['role']>([
 const SESSION_SECRET =
   (process.env.ADMIN_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
-
-// Firebase project ID for verifying Google Sign-In ID tokens
-function loadFirebaseProjectId(): string {
-  const fromEnv = (process.env.FIREBASE_PROJECT_ID || '').trim();
-  if (fromEnv) return fromEnv;
-  try {
-    const raw = fs.readFileSync(path.join(process.cwd(), 'firebase-applet-config.json'), 'utf8');
-    const parsed = JSON.parse(raw);
-    if (typeof parsed?.projectId === 'string' && parsed.projectId.trim()) {
-      return parsed.projectId.trim();
-    }
-  } catch {
-    // Fallback below
-  }
-  return 'kempt-forcaster-rc9s2';
-}
-
-const FIREBASE_PROJECT_ID = loadFirebaseProjectId();
-const FIREBASE_JWKS_URL =
-  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
-const OWNER_ADMIN_GOOGLE_EMAIL = 'kinginthenorth952@gmail.com';
-
-interface CachedJwks {
-  keys: Record<string, crypto.JsonWebKey>;
-  expiresAt: number;
-}
-
-let cachedJwks: CachedJwks | null = null;
-
-async function fetchFirebaseJwks(forceRefresh = false): Promise<Record<string, crypto.JsonWebKey>> {
-  const now = Date.now();
-  if (!forceRefresh && cachedJwks && now < cachedJwks.expiresAt) {
-    return cachedJwks.keys;
-  }
-
-  const res = await fetch(FIREBASE_JWKS_URL, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to load verification keys (${res.status})`);
-  }
-
-  const data = (await res.json()) as { keys?: Array<crypto.JsonWebKey & { kid?: string }> };
-  const keyMap: Record<string, crypto.JsonWebKey> = {};
-  if (Array.isArray(data?.keys)) {
-    for (const key of data.keys) {
-      if (key && typeof key.kid === 'string' && key.kid) {
-        keyMap[key.kid] = key;
-      }
-    }
-  }
-
-  let maxAgeSec = 3600;
-  const cacheControl = res.headers.get('cache-control') || '';
-  const match = cacheControl.match(/max-age=(\d+)/i);
-  if (match) {
-    const parsed = Number(match[1]);
-    if (Number.isFinite(parsed) && parsed > 60) {
-      maxAgeSec = parsed;
-    }
-  }
-
-  cachedJwks = {
-    keys: keyMap,
-    expiresAt: now + maxAgeSec * 1000,
-  };
-  return keyMap;
-}
-
-interface VerifiedFirebaseToken {
-  sub: string;
-  email: string;
-  emailVerified: boolean;
-  name?: string;
-}
-
-async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFirebaseToken | null> {
-  if (!idToken || typeof idToken !== 'string' || idToken.length > 8192) {
-    return null;
-  }
-  const parts = idToken.split('.');
-  if (parts.length !== 3) return null;
-  const [headerB64, payloadB64, sigB64] = parts;
-  if (!headerB64 || !payloadB64 || !sigB64) return null;
-
-  let header: { alg?: string; kid?: string };
-  let payload: Record<string, unknown>;
-  try {
-    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
-    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
-  } catch {
-    return null;
-  }
-
-  if (header?.alg !== 'RS256' || typeof header?.kid !== 'string' || !header.kid) {
-    return null;
-  }
-
-  let keys = await fetchFirebaseJwks(false);
-  let jwk = keys[header.kid];
-  if (!jwk) {
-    keys = await fetchFirebaseJwks(true);
-    jwk = keys[header.kid];
-  }
-  if (!jwk) return null;
-
-  try {
-    const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
-    const signedData = Buffer.from(`${headerB64}.${payloadB64}`, 'utf8');
-    const signature = Buffer.from(sigB64, 'base64url');
-    const isSigValid = crypto.verify('RSA-SHA256', signedData, publicKey, signature);
-    if (!isSigValid) return null;
-  } catch {
-    return null;
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const expectedIssuer = `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`;
-  const aud = payload.aud;
-  const iss = payload.iss;
-  const sub = payload.sub;
-  const exp = payload.exp;
-  const iat = payload.iat;
-  const authTime = payload.auth_time;
-  const email = payload.email;
-  const emailVerified = payload.email_verified;
-
-  if (aud !== FIREBASE_PROJECT_ID || iss !== expectedIssuer) return null;
-  if (typeof sub !== 'string' || !sub || sub.length > 128) return null;
-  if (typeof exp !== 'number' || exp <= nowSec) return null;
-  if (typeof iat !== 'number' || iat > nowSec + 300) return null;
-  if (typeof authTime === 'number' && authTime > nowSec + 300) return null;
-  if (emailVerified !== true || typeof email !== 'string' || !email.includes('@')) return null;
-
-  return {
-    sub,
-    email: email.trim().toLowerCase(),
-    emailVerified: true,
-    name: typeof payload.name === 'string' ? payload.name.trim() : undefined,
-  };
-}
-
-function getAuthorizedGoogleEmails(): string[] {
-  const raw = (process.env.ADMIN_GOOGLE_EMAIL || '').trim();
-  const list = raw
-    ? raw
-        .split(',')
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean)
-    : [];
-  if (!list.includes(OWNER_ADMIN_GOOGLE_EMAIL)) {
-    list.push(OWNER_ADMIN_GOOGLE_EMAIL);
-  }
-  return list;
-}
+const TRUSTED_DEVICE_COOKIE = 'admin_trusted_device';
+const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 // In-memory admin store (never persisted as plaintext files on disk)
 const adminStore: ServerAdminRecord[] = [];
-const activeGoogleAdmins = new Map<string, PublicAdminRecord>();
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function hashServerPassword(password: string, existingSalt?: string): { salt: string; hash: string } {
@@ -243,13 +87,20 @@ function toPublicAdmin(record: ServerAdminRecord): PublicAdminRecord {
   return safe;
 }
 
-function signSessionToken(adminId: string, username: string, role: string): string {
+function signSessionToken(
+  adminId: string,
+  username: string,
+  role: string,
+  ttlMs: number = SESSION_TTL_MS,
+  tokenType: 'session' | 'trusted' = 'session'
+): string {
   const payload = {
     sub: adminId,
     usr: username,
     role,
+    typ: tokenType,
     iat: Date.now(),
-    exp: Date.now() + SESSION_TTL_MS,
+    exp: Date.now() + ttlMs,
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const signature = crypto
@@ -260,8 +111,9 @@ function signSessionToken(adminId: string, username: string, role: string): stri
 }
 
 function verifySessionToken(
-  token: string
-): { sub: string; usr: string; role: string; exp: number } | null {
+  token: string,
+  expectedType: 'session' | 'trusted' = 'session'
+): { sub: string; usr: string; role: string; typ: string; exp: number } | null {
   if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -280,11 +132,74 @@ function verifySessionToken(
     if (!parsed || typeof parsed.sub !== 'string' || typeof parsed.exp !== 'number') {
       return null;
     }
+    if (parsed.typ !== expectedType) return null;
     if (Date.now() > parsed.exp) return null;
     return parsed;
   } catch {
     return null;
   }
+}
+
+function parseCookies(cookieHeader?: string): Record<string, string> {
+  const cookies: Record<string, string> = {};
+  if (!cookieHeader || typeof cookieHeader !== 'string') return cookies;
+  for (const part of cookieHeader.split(';')) {
+    const eqIndex = part.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = part.slice(0, eqIndex).trim();
+    const rawVal = part.slice(eqIndex + 1).trim();
+    try {
+      cookies[key] = decodeURIComponent(rawVal);
+    } catch {
+      cookies[key] = rawVal;
+    }
+  }
+  return cookies;
+}
+
+function setTrustedDeviceCookie(res: express.Response, admin: PublicAdminRecord): void {
+  const token = signSessionToken(
+    admin.id,
+    admin.username,
+    admin.role,
+    TRUSTED_DEVICE_TTL_MS,
+    'trusted'
+  );
+  const maxAgeSec = Math.floor(TRUSTED_DEVICE_TTL_MS / 1000);
+  res.setHeader(
+    'Set-Cookie',
+    `${TRUSTED_DEVICE_COOKIE}=${encodeURIComponent(token)}; Path=/api/admin; Max-Age=${maxAgeSec}; HttpOnly; Secure; SameSite=None; Partitioned`
+  );
+}
+
+function clearTrustedDeviceCookie(res: express.Response): void {
+  res.setHeader(
+    'Set-Cookie',
+    `${TRUSTED_DEVICE_COOKIE}=; Path=/api/admin; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`
+  );
+}
+
+function isSameOriginAdminMutation(req: express.Request): boolean {
+  const xRequestedWith = req.headers['x-requested-with'];
+  if (xRequestedWith !== 'XMLHttpRequest') return false;
+
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && origin.trim()) {
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      const forwardedHost = req.headers['x-forwarded-host'];
+      const hostHeader =
+        typeof forwardedHost === 'string' && forwardedHost.trim()
+          ? forwardedHost.split(',')[0].trim().toLowerCase()
+          : (req.headers.host || '').toLowerCase();
+      if (!hostHeader || originHost !== hostHeader) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 function extractBearerToken(req: express.Request): string | null {
@@ -295,12 +210,7 @@ function extractBearerToken(req: express.Request): string | null {
   return token || null;
 }
 
-function resolveAuthenticatedAdmin(req: express.Request): PublicAdminRecord | null {
-  const token = extractBearerToken(req);
-  if (!token) return null;
-  const claims = verifySessionToken(token);
-  if (!claims) return null;
-
+function resolveAdminFromClaims(claims: { sub: string; usr: string }): PublicAdminRecord | null {
   const envCreds = getEnvAdminCredentials();
   if (envCreds && claims.sub === 'adm-env-root' && claims.usr === envCreds.username) {
     return {
@@ -316,27 +226,26 @@ function resolveAuthenticatedAdmin(req: express.Request): PublicAdminRecord | nu
     };
   }
 
-  if (claims.sub === 'adm-google-owner') {
-    const cachedGoogle = activeGoogleAdmins.get(claims.usr.toLowerCase());
-    if (cachedGoogle) return cachedGoogle;
-    if (getAuthorizedGoogleEmails().includes(claims.usr.toLowerCase())) {
-      return {
-        id: 'adm-google-owner',
-        name: 'System Invest Super Admin',
-        username: claims.usr.split('@')[0] || 'owner',
-        email: claims.usr,
-        role: 'Super Admin',
-        status: 'active',
-        phone: '',
-        createdAt: new Date().toISOString().split('T')[0],
-        lastActive: 'Active Now',
-      };
-    }
-  }
-
   const matched = adminStore.find((m) => m.id === claims.sub);
   if (!matched || matched.status !== 'active') return null;
   return toPublicAdmin(matched);
+}
+
+function resolveAuthenticatedAdmin(req: express.Request): PublicAdminRecord | null {
+  const token = extractBearerToken(req);
+  if (!token) return null;
+  const claims = verifySessionToken(token, 'session');
+  if (!claims) return null;
+  return resolveAdminFromClaims(claims);
+}
+
+function resolveTrustedDeviceAdmin(req: express.Request): PublicAdminRecord | null {
+  const cookies = parseCookies(req.headers.cookie);
+  const rawToken = cookies[TRUSTED_DEVICE_COOKIE];
+  if (!rawToken) return null;
+  const claims = verifySessionToken(rawToken, 'trusted');
+  if (!claims) return null;
+  return resolveAdminFromClaims(claims);
 }
 
 function getClientKey(req: express.Request): string {
@@ -377,11 +286,6 @@ function clearFailedAttempts(ip: string): void {
 function buildPublicMemberList(): PublicAdminRecord[] {
   const envCreds = getEnvAdminCredentials();
   const members = adminStore.map(toPublicAdmin);
-  for (const gAdmin of activeGoogleAdmins.values()) {
-    if (!members.some((m) => m.email.toLowerCase() === gAdmin.email.toLowerCase())) {
-      members.unshift(gAdmin);
-    }
-  }
   if (envCreds) {
     members.unshift({
       id: 'adm-env-root',
@@ -422,90 +326,60 @@ async function startServer() {
   // Check admin configuration & session status
   app.get('/api/admin/status', (req, res) => {
     const envCreds = getEnvAdminCredentials();
-    const googleEmails = getAuthorizedGoogleEmails();
-    const needsSetup = !envCreds && adminStore.length === 0 && googleEmails.length === 0;
+    const needsSetup = !envCreds && adminStore.length === 0;
     const currentAdmin = resolveAuthenticatedAdmin(req);
+    const trustedAdmin = resolveTrustedDeviceAdmin(req);
 
     res.json({
       authenticated: Boolean(currentAdmin),
       needsSetup,
       envConfigured: Boolean(envCreds),
-      googleAuthEnabled: googleEmails.length > 0,
+      trustedDevice: trustedAdmin
+        ? { name: trustedAdmin.name, role: trustedAdmin.role }
+        : null,
       admin: currentAdmin,
     });
   });
 
-  // 1-Click Server-Verified Google Admin Sign-In
-  app.post('/api/admin/google-login', async (req, res) => {
+  // 1-Click Trusted Device Sign-In (requires verified HttpOnly signed cookie + same-origin check)
+  app.post('/api/admin/trusted-login', (req, res) => {
+    if (!isSameOriginAdminMutation(req)) {
+      return res.status(403).json({ error: 'Invalid request origin.' });
+    }
+
     const clientKey = getClientKey(req);
     const limitState = checkRateLimit(clientKey);
     if (!limitState.allowed) {
       return res.status(429).json({
-        error: `Too many failed login attempts. Try again in ${limitState.retryAfterSec} seconds.`,
+        error: `Too many login attempts. Try again in ${limitState.retryAfterSec} seconds.`,
       });
     }
 
-    const idToken = typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
-    if (!idToken) {
-      return res.status(400).json({ error: 'Google sign-in token is required.' });
-    }
-
-    try {
-      const verified = await verifyFirebaseIdToken(idToken);
-      if (!verified) {
-        recordFailedAttempt(clientKey);
-        return res.status(401).json({ error: 'Invalid or expired Google sign-in token.' });
-      }
-
-      const emailLower = verified.email.toLowerCase();
-      const isAllowedOwner = getAuthorizedGoogleEmails().includes(emailLower);
-
-      if (isAllowedOwner) {
-        clearFailedAttempts(clientKey);
-        const ownerRecord: PublicAdminRecord = {
-          id: 'adm-google-owner',
-          name: verified.name || 'System Invest Super Admin',
-          username: emailLower.split('@')[0] || 'owner',
-          email: emailLower,
-          role: 'Super Admin',
-          status: 'active',
-          phone: '',
-          createdAt: new Date().toISOString().split('T')[0],
-          lastActive: 'Active Now',
-        };
-        activeGoogleAdmins.set(emailLower, ownerRecord);
-        const token = signSessionToken(ownerRecord.id, emailLower, ownerRecord.role);
-        return res.json({
-          token,
-          admin: ownerRecord,
-          members: buildPublicMemberList(),
-        });
-      }
-
-      const matchedStaff = adminStore.find((m) => m.email.toLowerCase() === emailLower);
-      if (matchedStaff) {
-        if (matchedStaff.status === 'suspended') {
-          return res.status(403).json({ error: 'This admin account has been suspended.' });
-        }
-        clearFailedAttempts(clientKey);
-        matchedStaff.lastActive = 'Active Now';
-        const token = signSessionToken(matchedStaff.id, matchedStaff.username, matchedStaff.role);
-        return res.json({
-          token,
-          admin: toPublicAdmin(matchedStaff),
-          members: buildPublicMemberList(),
-        });
-      }
-
+    const trustedAdmin = resolveTrustedDeviceAdmin(req);
+    if (!trustedAdmin) {
+      clearTrustedDeviceCookie(res);
       recordFailedAttempt(clientKey);
-      return res.status(403).json({
-        error: 'This Google account is not authorized to access the admin panel.',
-      });
-    } catch {
-      return res.status(502).json({
-        error: 'Unable to verify Google authentication token right now. Please try again.',
+      return res.status(401).json({
+        error: 'Trusted browser session expired or missing. Please sign in with credentials.',
       });
     }
+
+    clearFailedAttempts(clientKey);
+    setTrustedDeviceCookie(res, trustedAdmin);
+    const token = signSessionToken(trustedAdmin.id, trustedAdmin.username, trustedAdmin.role);
+    return res.json({
+      token,
+      admin: trustedAdmin,
+      members: buildPublicMemberList(),
+    });
+  });
+
+  app.post('/api/admin/forget-device', (req, res) => {
+    if (!isSameOriginAdminMutation(req)) {
+      return res.status(403).json({ error: 'Invalid request origin.' });
+    }
+    clearTrustedDeviceCookie(res);
+    return res.json({ success: true });
   });
 
   // One-time First-Run Super Admin Setup (locked once claimed or when env credentials exist)
@@ -521,6 +395,7 @@ async function startServer() {
     const rawUsername = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+    const rememberDevice = req.body?.rememberDevice !== false;
 
     if (!name || name.length > 80) {
       return res.status(400).json({ error: 'Please enter a valid full name.' });
@@ -553,11 +428,15 @@ async function startServer() {
     };
 
     adminStore.push(rootAdmin);
+    const publicAdmin = toPublicAdmin(rootAdmin);
+    if (rememberDevice) {
+      setTrustedDeviceCookie(res, publicAdmin);
+    }
     const token = signSessionToken(rootAdmin.id, rootAdmin.username, rootAdmin.role);
 
     return res.status(201).json({
       token,
-      admin: toPublicAdmin(rootAdmin),
+      admin: publicAdmin,
       members: buildPublicMemberList(),
     });
   });
@@ -575,6 +454,7 @@ async function startServer() {
     const credential =
       typeof req.body?.credential === 'string' ? req.body.credential.trim() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+    const rememberDevice = req.body?.rememberDevice !== false;
 
     if (!credential || !password) {
       return res.status(400).json({ error: 'Username/email and password are required.' });
@@ -600,6 +480,9 @@ async function startServer() {
         createdAt: new Date().toISOString().split('T')[0],
         lastActive: 'Active Now',
       };
+      if (rememberDevice) {
+        setTrustedDeviceCookie(res, envAdmin);
+      }
       const token = signSessionToken(envAdmin.id, envAdmin.username, envAdmin.role);
       return res.json({ token, admin: envAdmin, members: buildPublicMemberList() });
     }
@@ -618,10 +501,14 @@ async function startServer() {
       }
       clearFailedAttempts(clientKey);
       matched.lastActive = 'Active Now';
+      const publicAdmin = toPublicAdmin(matched);
+      if (rememberDevice) {
+        setTrustedDeviceCookie(res, publicAdmin);
+      }
       const token = signSessionToken(matched.id, matched.username, matched.role);
       return res.json({
         token,
-        admin: toPublicAdmin(matched),
+        admin: publicAdmin,
         members: buildPublicMemberList(),
       });
     }
@@ -717,11 +604,7 @@ async function startServer() {
     }
 
     const targetId = String(req.params.id || '');
-    if (
-      targetId === 'adm-env-root' ||
-      targetId === 'adm-google-owner' ||
-      targetId === admin.id
-    ) {
+    if (targetId === 'adm-env-root' || targetId === admin.id) {
       return res.status(400).json({ error: 'Cannot suspend the active root administrator.' });
     }
 

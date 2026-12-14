@@ -87,8 +87,10 @@ export function AdminView() {
     isAdminAuthenticated,
     adminNeedsSetup,
     isAdminAuthLoading,
+    trustedAdminDevice,
     adminLogin,
-    adminLoginWithGoogle,
+    adminLoginWithTrustedDevice,
+    adminForgetTrustedDevice,
     adminSetupFirstRun,
     deposits,
     withdrawals,
@@ -154,7 +156,8 @@ export function AdminView() {
   const [adminPassword, setAdminPassword] = useState('');
   const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [adminLoginSubmitting, setAdminLoginSubmitting] = useState(false);
-  const [googleLoginSubmitting, setGoogleLoginSubmitting] = useState(false);
+  const [trustedLoginSubmitting, setTrustedLoginSubmitting] = useState(false);
+  const [rememberDevice, setRememberDevice] = useState(true);
 
   const [setupName, setSetupName] = useState('');
   const [setupUsername, setSetupUsername] = useState('');
@@ -439,78 +442,74 @@ export function AdminView() {
                   {siteName} Admin Login
                 </h2>
                 <p className="text-[13px] sm:text-sm text-[#334155] mt-1 leading-relaxed">
-                  Verify your administrator identity in 1 click with Google or sign in with staff credentials.
+                  {trustedAdminDevice
+                    ? 'This browser is verified as a trusted device. Enter the console in 1 click or sign in below.'
+                    : 'Sign in with your administrator credentials. Enable "Remember this browser" for 1-click access next time.'}
                 </p>
 
-                {/* 1-Click Verified Google Admin Sign-In */}
-                <div className="mt-5">
-                  <button
-                    id="btn-admin-google-signin"
-                    type="button"
-                    disabled={googleLoginSubmitting || adminLoginSubmitting}
-                    onClick={async () => {
-                      setGoogleLoginSubmitting(true);
-                      try {
-                        await adminLoginWithGoogle();
-                      } finally {
-                        setGoogleLoginSubmitting(false);
-                      }
-                    }}
-                    className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white hover:bg-[#FBF9F4] border-2 border-[#0A4D4E]/25 hover:border-[#0A4D4E] text-[#0F172A] font-jakarta font-bold text-sm shadow-[0_6px_18px_rgba(10,77,78,0.08)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
-                  >
-                    {googleLoginSubmitting ? (
-                      <RefreshCw className="w-4 h-4 text-[#0A4D4E] animate-spin shrink-0" />
-                    ) : (
-                      <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                        <path
-                          fill="#4285F4"
-                          d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89z"
-                        />
-                        <path
-                          fill="#34A853"
-                          d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3.02c-1.07.72-2.45 1.16-4.06 1.16-3.12 0-5.77-2.11-6.72-4.96H1.27v3.12A12 12 0 0 0 12 24z"
-                        />
-                        <path
-                          fill="#FBBC05"
-                          d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.6H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.4l4.01-3.12z"
-                        />
-                        <path
-                          fill="#EA4335"
-                          d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.6l4.01 3.12C6.23 6.87 8.88 4.76 12 4.76z"
-                        />
-                      </svg>
-                    )}
-                    <span>
-                      {googleLoginSubmitting
-                        ? 'Verifying Google Admin...'
-                        : '1-Click Sign In with Google'}
-                    </span>
-                  </button>
-                  <p className="text-[11px] text-[#475569] mt-1.5">
-                    Protected by cryptographic Google ID verification for authorized admins only.
-                  </p>
-                </div>
+                {/* 1-Click Trusted Device Sign-In (only active when browser holds a server-signed HttpOnly cookie) */}
+                {trustedAdminDevice && (
+                  <div className="mt-5 p-4 rounded-2xl bg-[#EAF4F3]/75 border border-[#C8E1DF] space-y-2.5">
+                    <button
+                      id="btn-admin-trusted-signin"
+                      type="button"
+                      disabled={trustedLoginSubmitting || adminLoginSubmitting}
+                      onClick={async () => {
+                        setTrustedLoginSubmitting(true);
+                        try {
+                          await adminLoginWithTrustedDevice();
+                        } finally {
+                          setTrustedLoginSubmitting(false);
+                        }
+                      }}
+                      className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-jakarta font-bold text-sm shadow-[0_8px_20px_rgba(10,77,78,0.28)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      {trustedLoginSubmitting ? (
+                        <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                      ) : (
+                        <ShieldCheck className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>
+                        {trustedLoginSubmitting
+                          ? 'Opening Admin Console...'
+                          : `1-Click Sign In as ${trustedAdminDevice.name}`}
+                      </span>
+                    </button>
+                    <div className="flex items-center justify-between text-[11px] text-[#334155] px-1">
+                      <span className="font-medium">{trustedAdminDevice.role} &bull; Trusted Browser</span>
+                      <button
+                        type="button"
+                        onClick={() => void adminForgetTrustedDevice()}
+                        className="text-rose-700 hover:text-rose-800 font-bold cursor-pointer"
+                      >
+                        Forget this browser
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-                <div className="relative my-5 flex items-center">
-                  <div className="flex-grow border-t border-[#E6E0D4]" />
-                  <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                    or with credentials
-                  </span>
-                  <div className="flex-grow border-t border-[#E6E0D4]" />
-                </div>
+                {trustedAdminDevice && (
+                  <div className="relative my-5 flex items-center">
+                    <div className="flex-grow border-t border-[#E6E0D4]" />
+                    <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                      or sign in with credentials
+                    </span>
+                    <div className="flex-grow border-t border-[#E6E0D4]" />
+                  </div>
+                )}
 
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
                     setAdminLoginSubmitting(true);
                     try {
-                      await adminLogin(adminUsername, adminPassword);
+                      await adminLogin(adminUsername, adminPassword, rememberDevice);
                       setAdminPassword('');
                     } finally {
                       setAdminLoginSubmitting(false);
                     }
                   }}
-                  className="text-left space-y-4"
+                  className={`${trustedAdminDevice ? '' : 'mt-6 '}text-left space-y-4`}
                 >
                   <div>
                     <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">
@@ -559,6 +558,16 @@ export function AdminView() {
                       </button>
                     </div>
                   </div>
+
+                  <label className="flex items-center gap-2.5 text-xs font-medium text-[#334155] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={rememberDevice}
+                      onChange={(e) => setRememberDevice(e.target.checked)}
+                      className="w-4 h-4 rounded border-[#D5CDBE] text-[#0A4D4E] focus:ring-[#0A4D4E]"
+                    />
+                    <span>Remember this browser for 1-click sign-in (30 days)</span>
+                  </label>
 
                   <button
                     id="btn-admin-submit"

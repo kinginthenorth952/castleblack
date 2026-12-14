@@ -49,9 +49,7 @@ import {
   where,
   limit
 } from 'firebase/firestore';
-import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import {
-  auth,
   db,
   handleFirestoreError,
   OperationType,
@@ -156,6 +154,7 @@ interface AppContextType {
   isAdminAuthenticated: boolean;
   adminNeedsSetup: boolean;
   isAdminAuthLoading: boolean;
+  trustedAdminDevice: { name: string; role: string } | null;
   currentAdminUser: AdminMember | null;
   isDbConnected: boolean;
   isQuotaExceeded: boolean;
@@ -182,9 +181,10 @@ interface AppContextType {
   linkUserReferral: (uplinerUsername: string) => Promise<boolean>;
 
   // Admin Actions
-  adminLogin: (usernameOrKey: string, password?: string) => Promise<boolean>;
-  adminLoginWithGoogle: () => Promise<boolean>;
-  adminSetupFirstRun: (data: { name: string; username: string; email: string; password: string }) => Promise<boolean>;
+  adminLogin: (usernameOrKey: string, password?: string, rememberDevice?: boolean) => Promise<boolean>;
+  adminLoginWithTrustedDevice: () => Promise<boolean>;
+  adminForgetTrustedDevice: () => Promise<void>;
+  adminSetupFirstRun: (data: { name: string; username: string; email: string; password: string; rememberDevice?: boolean }) => Promise<boolean>;
   adminLogout: () => void;
   adminLoginAsUser: (userId: string) => boolean;
   adminSetUserReferral: (userId: string, newReferralBy: string) => Promise<boolean>;
@@ -366,6 +366,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
   const [adminNeedsSetup, setAdminNeedsSetup] = useState<boolean>(false);
   const [isAdminAuthLoading, setIsAdminAuthLoading] = useState<boolean>(true);
+  const [trustedAdminDevice, setTrustedAdminDevice] = useState<{ name: string; role: string } | null>(null);
   const [currentAdminUser, setCurrentAdminUser] = useState<AdminMember | null>(null);
   const adminTokenRef = useRef<string | null>(null);
   const isAdminAuthRef = useRef<boolean>(false);
@@ -431,11 +432,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem(`${LOCAL_STORAGE_KEY}_admin_members`);
 
     let active = true;
-    fetch('/api/admin/status')
+    fetch('/api/admin/status', { credentials: 'same-origin' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data) return;
         setAdminNeedsSetup(Boolean(data.needsSetup));
+        setTrustedAdminDevice(data.trustedDevice || null);
       })
       .catch(() => {})
       .finally(() => {
@@ -1780,10 +1782,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     username: string;
     email: string;
     password: string;
+    rememberDevice?: boolean;
   }): Promise<boolean> => {
     try {
       const res = await fetch('/api/admin/setup', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
@@ -1797,6 +1801,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAdminToken(json.token);
       setIsAdminAuthenticated(true);
       setAdminNeedsSetup(false);
+      if (data.rememberDevice !== false) {
+        setTrustedAdminDevice({ name: json.admin.name, role: json.admin.role });
+      }
       setCurrentAdminUser(sanitizeMemberForClient(json.admin));
       if (Array.isArray(json.members)) {
         setAdminMembers(json.members.map(sanitizeMemberForClient));
@@ -1810,7 +1817,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Server-Verified Admin Authentication (No hardcoded client credentials)
-  const adminLogin = async (credentialOrUser: string, password?: string): Promise<boolean> => {
+  const adminLogin = async (
+    credentialOrUser: string,
+    password?: string,
+    rememberDevice: boolean = true
+  ): Promise<boolean> => {
     const credential = credentialOrUser.trim();
     const pwd = password ? password.trim() : '';
 
@@ -1822,8 +1833,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential, password: pwd }),
+        body: JSON.stringify({ credential, password: pwd, rememberDevice }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.token || !json.admin) {
@@ -1835,6 +1847,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAdminToken(json.token);
       setIsAdminAuthenticated(true);
       setAdminNeedsSetup(false);
+      if (rememberDevice) {
+        setTrustedAdminDevice({ name: json.admin.name, role: json.admin.role });
+      }
       setCurrentAdminUser(sanitizeMemberForClient(json.admin));
       if (Array.isArray(json.members)) {
         setAdminMembers(json.members.map(sanitizeMemberForClient));
@@ -1847,24 +1862,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // 1-Click Server-Verified Google Admin Sign-In
-  const adminLoginWithGoogle = async (): Promise<boolean> => {
+  // 1-Click Trusted Device Sign-In (verifies server-signed HttpOnly cookie)
+  const adminLoginWithTrustedDevice = async (): Promise<boolean> => {
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      const result = await signInWithPopup(auth, provider);
-      const idToken = await result.user.getIdToken(true);
-
-      const res = await fetch('/api/admin/google-login', {
+      const res = await fetch('/api/admin/trusted-login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({}),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.token || !json.admin) {
-        await signOut(auth).catch(() => {});
+        setTrustedAdminDevice(null);
         showToast(
-          json.error || 'This Google account is not authorized for administrator access.',
+          json.error || 'Trusted browser session expired. Please sign in with credentials.',
           'error'
         );
         return false;
@@ -1875,27 +1889,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAdminToken(json.token);
       setIsAdminAuthenticated(true);
       setAdminNeedsSetup(false);
+      setTrustedAdminDevice({ name: json.admin.name, role: json.admin.role });
       setCurrentAdminUser(sanitizeMemberForClient(json.admin));
       if (Array.isArray(json.members)) {
         setAdminMembers(json.members.map(sanitizeMemberForClient));
       }
       showToast(`Signed in as ${json.admin.name}.`, 'success');
       return true;
-    } catch (err: unknown) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code || '')
-          : '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        showToast('Google sign-in popup was closed before completing.', 'info');
-      } else if (code === 'auth/popup-blocked') {
-        showToast('Popup blocked by browser. Allow popups for this site and try again.', 'error');
-      } else if (code === 'auth/unauthorized-domain') {
-        showToast('This domain is not authorized for Google Sign-In in Firebase.', 'error');
-      } else {
-        showToast('Unable to complete Google sign-in. Please try again.', 'error');
-      }
+    } catch {
+      showToast('Unable to verify trusted browser session.', 'error');
       return false;
+    }
+  };
+
+  const adminForgetTrustedDevice = async (): Promise<void> => {
+    try {
+      await fetch('/api/admin/forget-device', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({}),
+      });
+    } catch {
+      // Ignore network errors
+    } finally {
+      setTrustedAdminDevice(null);
+      showToast('Trusted browser removed. Credentials will be required next time.', 'info');
     }
   };
 
@@ -1907,7 +1929,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsAdminAuthenticated(false);
     setCurrentAdminUser(null);
     setAdminMembers([]);
-    signOut(auth).catch(() => {});
     if (token) {
       fetch('/api/admin/logout', {
         method: 'POST',
@@ -3221,6 +3242,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isAdminAuthenticated,
         adminNeedsSetup,
         isAdminAuthLoading,
+        trustedAdminDevice,
         currentAdminUser,
         isDbConnected,
         isQuotaExceeded,
@@ -3242,7 +3264,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userLogout,
         linkUserReferral,
         adminLogin,
-        adminLoginWithGoogle,
+        adminLoginWithTrustedDevice,
+        adminForgetTrustedDevice,
         adminSetupFirstRun,
         adminLogout,
         adminLoginAsUser,
