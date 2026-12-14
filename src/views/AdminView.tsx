@@ -86,7 +86,10 @@ export function AdminView() {
   const {
     isAdminAuthenticated,
     adminNeedsSetup,
+    adminEnvConfigured,
     isAdminAuthLoading,
+    adminAuthError,
+    clearAdminAuthError,
     trustedAdminDevice,
     adminLogin,
     adminLoginWithGoogle,
@@ -168,6 +171,27 @@ export function AdminView() {
   const [setupConfirmPassword, setSetupConfirmPassword] = useState('');
   const [showSetupPassword, setShowSetupPassword] = useState(false);
   const [setupSubmitting, setSetupSubmitting] = useState(false);
+  const [setupMultiMode, setSetupMultiMode] = useState(false);
+  const [setupTriplet, setSetupTriplet] = useState<
+    Array<{
+      name: string;
+      username: string;
+      email: string;
+      role: 'Super Admin' | 'Finance Lead' | 'Operations Lead';
+      password: string;
+    }>
+  >([
+    { name: 'Primary Super Admin', username: 'admin_super', email: 'kinginthenorth952@gmail.com', role: 'Super Admin', password: '' },
+    { name: 'Finance Lead', username: 'admin_finance', email: 'finance@systeminvest.com', role: 'Finance Lead', password: '' },
+    { name: 'Operations Lead', username: 'admin_ops', email: 'ops@systeminvest.com', role: 'Operations Lead', password: '' },
+  ]);
+
+  const generateClientPassword = (length = 14) => {
+    const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+    const bytes = new Uint8Array(length);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => charset[b % charset.length]).join('');
+  };
 
   // Tables Search & Filters
   const [searchUser, setSearchUser] = useState('');
@@ -299,6 +323,31 @@ export function AdminView() {
               <span>Administrative Portal</span>
             </span>
 
+            {adminAuthError && !isAdminAuthLoading && (
+              <div
+                role="alert"
+                className="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-left text-xs text-rose-900 flex items-start gap-2.5"
+              >
+                <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div className="flex-1 space-y-1">
+                  <p className="font-bold text-rose-800">{adminAuthError}</p>
+                  {adminEnvConfigured && (
+                    <p className="text-[11px] text-rose-700 leading-relaxed">
+                      Tip: Sign in above with Google (<span className="font-mono font-bold">kinginthenorth952@gmail.com</span>), or update/clear <span className="font-mono font-bold">ADMIN_USERNAME</span> &amp; <span className="font-mono font-bold">ADMIN_PASSWORD</span> in Settings &rarr; Secrets.
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={clearAdminAuthError}
+                  className="text-rose-500 hover:text-rose-700 p-0.5 cursor-pointer"
+                  aria-label="Dismiss error"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
             {isAdminAuthLoading ? (
               <div className="py-10 space-y-3">
                 <RefreshCw className="w-7 h-7 text-[#EA580C] animate-spin mx-auto" />
@@ -309,134 +358,295 @@ export function AdminView() {
             ) : adminNeedsSetup ? (
               <>
                 <h2 className="font-jakarta text-2xl font-extrabold text-[#111827] tracking-tight leading-tight">
-                  Configure Super Admin
+                  Configure Admin Access
                 </h2>
                 <p className="text-[13px] sm:text-sm text-[#374151] mt-1 leading-relaxed">
-                  No administrator account exists yet. Create your primary Super Admin credentials to secure this console.
+                  No administrator account exists yet. Create your primary Super Admin or provision 3 admin accounts with unique passwords.
                 </p>
 
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (setupPassword.trim().length < 8) {
-                      showToast('Password must be at least 8 characters long.', 'error');
-                      return;
-                    }
-                    if (setupPassword.trim() !== setupConfirmPassword.trim()) {
-                      showToast('Passwords do not match. Please re-enter.', 'error');
-                      return;
-                    }
-                    setSetupSubmitting(true);
-                    try {
-                      const ok = await adminSetupFirstRun({
-                        name: setupName.trim(),
-                        username: setupUsername.trim(),
-                        email: setupEmail.trim(),
-                        password: setupPassword.trim(),
-                      });
-                      if (ok) {
-                        setSetupPassword('');
-                        setSetupConfirmPassword('');
+                <div className="mt-4 grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#FFF3E6] border border-[#F7D9B9]">
+                  <button
+                    type="button"
+                    onClick={() => setSetupMultiMode(false)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      !setupMultiMode
+                        ? 'bg-white text-[#C2410C] shadow-xs'
+                        : 'text-[#57534E] hover:text-[#111827]'
+                    }`}
+                  >
+                    Single Super Admin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSetupMultiMode(true)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      setupMultiMode
+                        ? 'bg-white text-[#C2410C] shadow-xs'
+                        : 'text-[#57534E] hover:text-[#111827]'
+                    }`}
+                  >
+                    3 Admin Accounts
+                  </button>
+                </div>
+
+                {setupMultiMode ? (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const trimmed = setupTriplet.map((a) => ({
+                        name: a.name.trim(),
+                        username: a.username.trim().toLowerCase().replace(/^@/, ''),
+                        email: a.email.trim().toLowerCase(),
+                        role: a.role,
+                        password: a.password.trim(),
+                      }));
+                      if (trimmed.some((a) => !a.name || !a.username || !a.email || a.password.length < 8)) {
+                        showToast('Fill all 3 accounts with passwords of at least 8 characters.', 'error');
+                        return;
                       }
-                    } finally {
-                      setSetupSubmitting(false);
-                    }
-                  }}
-                  className="mt-6 text-left space-y-3.5"
-                >
-                  <div>
-                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Operations Director"
-                      value={setupName}
-                      onChange={(e) => setSetupName(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
-                    />
-                  </div>
+                      if (new Set(trimmed.map((a) => a.password)).size !== 3) {
+                        showToast('Each of the 3 admin accounts must have a unique password.', 'error');
+                        return;
+                      }
+                      setSetupSubmitting(true);
+                      try {
+                        const ok = await adminSetupFirstRun({
+                          accounts: trimmed,
+                          rememberDevice,
+                        });
+                        if (ok) {
+                          setSetupTriplet((prev) => prev.map((item) => ({ ...item, password: '' })));
+                        }
+                      } finally {
+                        setSetupSubmitting(false);
+                      }
+                    }}
+                    className="mt-4 text-left space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#C2410C]">3 Role-Based Accounts</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSetupTriplet((prev) =>
+                            prev.map((acc) => ({ ...acc, password: generateClientPassword(14) }))
+                          )
+                        }
+                        className="text-xs font-bold text-[#15803D] hover:underline cursor-pointer"
+                      >
+                        Generate 3 Unique Passwords
+                      </button>
+                    </div>
 
-                  <div>
-                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
-                      Admin Username
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      minLength={3}
-                      placeholder="e.g. sys_director"
-                      value={setupUsername}
-                      onChange={(e) => setSetupUsername(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm font-mono text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
-                    />
-                  </div>
+                    {setupTriplet.map((acc, idx) => (
+                      <div key={acc.role} className="p-3 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C2410C]">
+                            #{idx + 1} &bull; {acc.role}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSetupTriplet((prev) =>
+                                prev.map((row, rIdx) =>
+                                  rIdx === idx ? { ...row, password: generateClientPassword(14) } : row
+                                )
+                              )
+                            }
+                            className="text-[11px] font-bold text-[#EA580C] hover:underline cursor-pointer"
+                          >
+                            Generate
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            required
+                            placeholder="Username"
+                            value={acc.username}
+                            onChange={(e) =>
+                              setSetupTriplet((prev) =>
+                                prev.map((row, rIdx) => (rIdx === idx ? { ...row, username: e.target.value } : row))
+                              )
+                            }
+                            className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#E3CCA9] text-xs font-mono text-[#111827]"
+                          />
+                          <input
+                            type="email"
+                            required
+                            placeholder="Email"
+                            value={acc.email}
+                            onChange={(e) =>
+                              setSetupTriplet((prev) =>
+                                prev.map((row, rIdx) => (rIdx === idx ? { ...row, email: e.target.value } : row))
+                              )
+                            }
+                            className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#E3CCA9] text-xs text-[#111827]"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          minLength={8}
+                          placeholder="Unique password (min 8 chars)"
+                          value={acc.password}
+                          onChange={(e) =>
+                            setSetupTriplet((prev) =>
+                              prev.map((row, rIdx) => (rIdx === idx ? { ...row, password: e.target.value } : row))
+                            )
+                          }
+                          className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#E3CCA9] text-xs font-mono text-[#111827]"
+                        />
+                      </div>
+                    ))}
 
-                  <div>
-                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
-                      Admin Email
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="admin@yourdomain.com"
-                      value={setupEmail}
-                      onChange={(e) => setSetupEmail(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
-                    />
-                  </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const summary = setupTriplet
+                          .map((a) => `${a.role}: @${a.username} / ${a.password || '(unset)'}`)
+                          .join('\n');
+                        void copyAdminText(summary, '3 Admin Credentials');
+                      }}
+                      className="w-full py-2 rounded-xl bg-[#FFF3E6] border border-[#E3CCA9] text-xs font-bold text-[#C2410C] flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy 3 Credentials Before Creating</span>
+                    </button>
 
-                  <div>
-                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
-                      Password (min 8 characters)
-                    </label>
-                    <div className="relative">
-                      <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#EA580C]" />
+                    <button
+                      type="submit"
+                      disabled={setupSubmitting}
+                      className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white font-jakarta font-bold text-sm shadow-[0_8px_24px_rgba(234,88,12,0.32)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>{setupSubmitting ? 'Provisioning 3 Accounts...' : 'Create 3 Admins & Sign In'}</span>
+                    </button>
+                  </form>
+                ) : (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (setupPassword.trim().length < 8) {
+                        showToast('Password must be at least 8 characters long.', 'error');
+                        return;
+                      }
+                      if (setupPassword.trim() !== setupConfirmPassword.trim()) {
+                        showToast('Passwords do not match. Please re-enter.', 'error');
+                        return;
+                      }
+                      setSetupSubmitting(true);
+                      try {
+                        const ok = await adminSetupFirstRun({
+                          name: setupName.trim(),
+                          username: setupUsername.trim(),
+                          email: setupEmail.trim(),
+                          password: setupPassword.trim(),
+                        });
+                        if (ok) {
+                          setSetupPassword('');
+                          setSetupConfirmPassword('');
+                        }
+                      } finally {
+                        setSetupSubmitting(false);
+                      }
+                    }}
+                    className="mt-6 text-left space-y-3.5"
+                  >
+                    <div>
+                      <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
+                        Full Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Operations Director"
+                        value={setupName}
+                        onChange={(e) => setSetupName(e.target.value)}
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
+                        Admin Username
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        minLength={3}
+                        placeholder="e.g. sys_director"
+                        value={setupUsername}
+                        onChange={(e) => setSetupUsername(e.target.value)}
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm font-mono text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
+                        Admin Email
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="admin@yourdomain.com"
+                        value={setupEmail}
+                        onChange={(e) => setSetupEmail(e.target.value)}
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
+                        Password (min 8 characters)
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#EA580C]" />
+                        <input
+                          type={showSetupPassword ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          placeholder="Create a strong password"
+                          value={setupPassword}
+                          onChange={(e) => setSetupPassword(e.target.value)}
+                          className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowSetupPassword(!showSetupPassword)}
+                          className="absolute right-3 top-3 text-[#57534E] hover:text-[#111827] p-0.5 cursor-pointer"
+                          aria-label="Toggle setup password visibility"
+                        >
+                          {showSetupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
+                        Confirm Password
+                      </label>
                       <input
                         type={showSetupPassword ? 'text' : 'password'}
                         required
                         minLength={8}
-                        placeholder="Create a strong password"
-                        value={setupPassword}
-                        onChange={(e) => setSetupPassword(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
+                        placeholder="Re-enter password"
+                        value={setupConfirmPassword}
+                        onChange={(e) => setSetupConfirmPassword(e.target.value)}
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowSetupPassword(!showSetupPassword)}
-                        className="absolute right-3 top-3 text-[#57534E] hover:text-[#111827] p-0.5 cursor-pointer"
-                        aria-label="Toggle setup password visibility"
-                      >
-                        {showSetupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="text-[13px] font-bold text-[#C2410C] block mb-1.5">
-                      Confirm Password
-                    </label>
-                    <input
-                      type={showSetupPassword ? 'text' : 'password'}
-                      required
-                      minLength={8}
-                      placeholder="Re-enter password"
-                      value={setupConfirmPassword}
-                      onChange={(e) => setSetupConfirmPassword(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-sm text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={setupSubmitting}
-                    className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white font-jakarta font-bold text-sm shadow-[0_8px_24px_rgba(234,88,12,0.32)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>{setupSubmitting ? 'Configuring Console...' : 'Create Super Admin & Sign In'}</span>
-                  </button>
-                </form>
+                    <button
+                      type="submit"
+                      disabled={setupSubmitting}
+                      className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-105 text-white font-jakarta font-bold text-sm shadow-[0_8px_24px_rgba(234,88,12,0.32)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>{setupSubmitting ? 'Configuring Console...' : 'Create Super Admin & Sign In'}</span>
+                    </button>
+                  </form>
+                )}
               </>
             ) : (
               <>

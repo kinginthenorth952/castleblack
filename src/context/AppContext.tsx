@@ -160,7 +160,10 @@ interface AppContextType {
   setSelectedPlanForDeposit: (plan: InvestmentPlan | null) => void;
   isAdminAuthenticated: boolean;
   adminNeedsSetup: boolean;
+  adminEnvConfigured: boolean;
   isAdminAuthLoading: boolean;
+  adminAuthError: string | null;
+  clearAdminAuthError: () => void;
   trustedAdminDevice: { name: string; role: string } | null;
   currentAdminUser: AdminMember | null;
   isDbConnected: boolean;
@@ -193,7 +196,21 @@ interface AppContextType {
   connectAdminDatabaseWithGoogle: () => Promise<boolean>;
   adminLoginWithTrustedDevice: () => Promise<boolean>;
   adminForgetTrustedDevice: () => Promise<void>;
-  adminSetupFirstRun: (data: { name: string; username: string; email: string; password: string; rememberDevice?: boolean }) => Promise<boolean>;
+  adminSetupFirstRun: (
+    data:
+      | { name: string; username: string; email: string; password: string; rememberDevice?: boolean }
+      | {
+          accounts: Array<{
+            name: string;
+            username: string;
+            email: string;
+            password: string;
+            role: AdminMember['role'];
+            phone?: string;
+          }>;
+          rememberDevice?: boolean;
+        }
+  ) => Promise<boolean>;
   adminLogout: () => void;
   adminLoginAsUser: (userId: string) => boolean;
   adminSetUserReferral: (userId: string, newReferralBy: string) => Promise<boolean>;
@@ -227,6 +244,16 @@ interface AppContextType {
   blockedDevices: BlockedDevice[];
 
   adminAddMember: (member: Omit<AdminMember, 'id'>) => Promise<boolean>;
+  adminAddMemberBatch: (
+    accounts: Array<{
+      name: string;
+      username: string;
+      email: string;
+      password: string;
+      role: AdminMember['role'];
+      phone?: string;
+    }>
+  ) => Promise<boolean>;
   adminRemoveMember: (id: string) => Promise<boolean>;
   adminToggleMemberStatus: (id: string) => Promise<boolean>;
   adminUpdateMemberPassword: (id: string, newPassword: string) => Promise<boolean>;
@@ -376,12 +403,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
   const [adminNeedsSetup, setAdminNeedsSetup] = useState<boolean>(false);
+  const [adminEnvConfigured, setAdminEnvConfigured] = useState<boolean>(false);
   const [isAdminAuthLoading, setIsAdminAuthLoading] = useState<boolean>(true);
+  const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
   const [trustedAdminDevice, setTrustedAdminDevice] = useState<{ name: string; role: string } | null>(null);
   const [currentAdminUser, setCurrentAdminUser] = useState<AdminMember | null>(null);
   const adminTokenRef = useRef<string | null>(null);
   const isAdminAuthRef = useRef<boolean>(false);
   const userPasswordCacheRef = useRef<Map<string, string>>(new Map());
+  const clearAdminAuthError = useCallback(() => setAdminAuthError(null), []);
 
   useEffect(() => {
     adminTokenRef.current = adminToken;
@@ -440,9 +470,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   >('signin_required');
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (fbUser) => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser || !fbUser.emailVerified) {
         setAdminDbSyncStatus((prev) => (prev === 'rules_required' ? prev : 'signin_required'));
+        return;
+      }
+
+      // Silently restore admin session after page refresh if user is signed in with verified owner Google account
+      if (
+        !isAdminAuthRef.current &&
+        sessionStorage.getItem('admin_manual_logout') !== '1' &&
+        (fbUser.email || '').trim().toLowerCase() === 'kinginthenorth952@gmail.com'
+      ) {
+        try {
+          const idToken = await fbUser.getIdToken();
+          const res = await fetch('/api/admin/firebase-login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken, rememberDevice: true }),
+          });
+          const json = await res.json().catch(() => ({}));
+          if (res.ok && json.token && json.admin) {
+            adminTokenRef.current = json.token;
+            isAdminAuthRef.current = true;
+            setAdminToken(json.token);
+            setIsAdminAuthenticated(true);
+            setAdminNeedsSetup(false);
+            setAdminAuthError(null);
+            setTrustedAdminDevice({ name: json.admin.name, role: json.admin.role });
+            setCurrentAdminUser(sanitizeMemberForClient(json.admin));
+            if (Array.isArray(json.members)) {
+              setAdminMembers(json.members.map(sanitizeMemberForClient));
+            }
+          }
+        } catch {
+          // Ignore silent restore errors; login gate stays usable
+        }
       }
     });
     return () => unsub();
@@ -460,6 +524,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .then((data) => {
         if (!active || !data) return;
         setAdminNeedsSetup(Boolean(data.needsSetup));
+        setAdminEnvConfigured(Boolean(data.envConfigured));
         setTrustedAdminDevice(data.trustedDevice || null);
       })
       .catch(() => {})
@@ -1941,13 +2006,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Server-Verified First-Time Super Admin Bootstrap
-  const adminSetupFirstRun = async (data: {
-    name: string;
-    username: string;
-    email: string;
-    password: string;
-    rememberDevice?: boolean;
-  }): Promise<boolean> => {
+  const adminSetupFirstRun = async (
+    data:
+      | { name: string; username: string; email: string; password: string; rememberDevice?: boolean }
+      | {
+          accounts: Array<{
+            name: string;
+            username: string;
+            email: string;
+            password: string;
+            role: AdminMember['role'];
+            phone?: string;
+          }>;
+          rememberDevice?: boolean;
+        }
+  ): Promise<boolean> => {
+    setAdminAuthError(null);
     try {
       const res = await fetch('/api/admin/setup', {
         method: 'POST',
@@ -1957,9 +2031,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.token || !json.admin) {
-        showToast(json.error || 'Failed to complete administrator setup.', 'error');
+        const msg = json.error || 'Failed to complete administrator setup.';
+        setAdminAuthError(msg);
+        showToast(msg, 'error');
         return false;
       }
+      sessionStorage.removeItem('admin_manual_logout');
       adminTokenRef.current = json.token;
       isAdminAuthRef.current = true;
       setAdminToken(json.token);
@@ -1975,7 +2052,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Super Admin @${json.admin.username} configured and signed in.`, 'success');
       return true;
     } catch {
-      showToast('Unable to reach authentication server.', 'error');
+      const msg = 'Unable to reach authentication server.';
+      setAdminAuthError(msg);
+      showToast(msg, 'error');
       return false;
     }
   };
@@ -1988,9 +2067,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ): Promise<boolean> => {
     const credential = credentialOrUser.trim();
     const pwd = password ? password.trim() : '';
+    setAdminAuthError(null);
 
     if (!credential || !pwd) {
-      showToast('Please enter admin username and password.', 'error');
+      const msg = 'Please enter admin username and password.';
+      setAdminAuthError(msg);
+      showToast(msg, 'error');
       return false;
     }
 
@@ -2003,14 +2085,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.token || !json.admin) {
-        showToast(json.error || 'Invalid admin username or password. Access denied.', 'error');
+        const msg = json.error || 'Invalid admin username or password. Access denied.';
+        setAdminAuthError(msg);
+        showToast(msg, 'error');
         return false;
       }
+      sessionStorage.removeItem('admin_manual_logout');
       adminTokenRef.current = json.token;
       isAdminAuthRef.current = true;
       setAdminToken(json.token);
       setIsAdminAuthenticated(true);
       setAdminNeedsSetup(false);
+      setAdminAuthError(null);
       if (rememberDevice) {
         setTrustedAdminDevice({ name: json.admin.name, role: json.admin.role });
       }
@@ -2021,18 +2107,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Welcome back, ${json.admin.name}.`, 'success');
       return true;
     } catch {
-      showToast('Unable to verify credentials with authentication server.', 'error');
+      const msg = 'Unable to verify credentials with authentication server.';
+      setAdminAuthError(msg);
+      showToast(msg, 'error');
       return false;
     }
   };
 
   // Verified Firebase Google Admin Sign-In
   const adminLoginWithGoogle = async (rememberDevice: boolean = true): Promise<boolean> => {
+    setAdminAuthError(null);
+    sessionStorage.removeItem('admin_manual_logout');
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const fbUser = result.user;
       if (!fbUser || !fbUser.email) {
-        showToast('Google account email is required to verify admin access.', 'error');
+        const msg = 'Google account email is required to verify admin access.';
+        setAdminAuthError(msg);
+        showToast(msg, 'error');
         return false;
       }
 
@@ -2046,10 +2138,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.token || !json.admin) {
         await firebaseSignOut(auth).catch(() => {});
-        showToast(
-          json.error || 'This Google account is not authorized as an administrator.',
-          'error'
-        );
+        const msg = json.error || 'This Google account is not authorized as an administrator.';
+        setAdminAuthError(msg);
+        showToast(msg, 'error');
         return false;
       }
 
@@ -2058,6 +2149,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAdminToken(json.token);
       setIsAdminAuthenticated(true);
       setAdminNeedsSetup(false);
+      setAdminAuthError(null);
       if (rememberDevice) {
         setTrustedAdminDevice({ name: json.admin.name, role: json.admin.role });
       }
@@ -2072,11 +2164,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (err: any) {
       const code = err?.code || '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        showToast('Google sign-in window was closed before completing.', 'info');
+        const msg = 'Google sign-in popup was closed before completing.';
+        setAdminAuthError(msg);
+        showToast(msg, 'info');
       } else if (code === 'auth/popup-blocked') {
-        showToast('Sign-in popup was blocked by your browser. Please allow popups and retry.', 'error');
+        const msg = 'Popups are blocked in this browser/iframe. Allow popups for this site or sign in with admin username & password.';
+        setAdminAuthError(msg);
+        showToast(msg, 'error');
+      } else if (code === 'auth/unauthorized-domain') {
+        const msg = `This preview domain (${window.location.hostname}) must be added under Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+        setAdminAuthError(msg);
+        showToast(msg, 'error');
       } else {
-        showToast(err?.message || 'Unable to verify Google administrator account.', 'error');
+        const msg = err?.message || 'Unable to verify Google administrator account.';
+        setAdminAuthError(msg);
+        showToast(msg, 'error');
       }
       return false;
     }
@@ -2108,6 +2210,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // 1-Click Trusted Device Sign-In (verifies server-signed HttpOnly cookie)
   const adminLoginWithTrustedDevice = async (): Promise<boolean> => {
+    setAdminAuthError(null);
+    sessionStorage.removeItem('admin_manual_logout');
     try {
       const res = await fetch('/api/admin/trusted-login', {
         method: 'POST',
@@ -2121,10 +2225,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.token || !json.admin) {
         setTrustedAdminDevice(null);
-        showToast(
-          json.error || 'Trusted browser session expired. Please sign in with credentials or Google.',
-          'error'
-        );
+        const msg =
+          json.error || 'Trusted browser session expired. Please sign in with credentials or Google.';
+        setAdminAuthError(msg);
+        showToast(msg, 'error');
         return false;
       }
 
@@ -2133,6 +2237,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAdminToken(json.token);
       setIsAdminAuthenticated(true);
       setAdminNeedsSetup(false);
+      setAdminAuthError(null);
       setTrustedAdminDevice({ name: json.admin.name, role: json.admin.role });
       setCurrentAdminUser(sanitizeMemberForClient(json.admin));
       if (Array.isArray(json.members)) {
@@ -2141,7 +2246,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Signed in as ${json.admin.name}.`, 'success');
       return true;
     } catch {
-      showToast('Unable to verify trusted browser session.', 'error');
+      const msg = 'Unable to verify trusted browser session.';
+      setAdminAuthError(msg);
+      showToast(msg, 'error');
       return false;
     }
   };
@@ -2166,6 +2273,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminLogout = () => {
+    sessionStorage.setItem('admin_manual_logout', '1');
     const token = adminTokenRef.current;
     adminTokenRef.current = null;
     isAdminAuthRef.current = false;
@@ -2871,12 +2979,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(
         dbSaved
           ? `Admin account @${json.member?.username || member.username} created and saved to Firestore database.`
-          : `Staff member ${member.name} registered for active session.`,
+          : `Admin account @${json.member?.username || member.username} created with hashed credentials.`,
         'success'
       );
       return true;
     } catch {
       showToast('Server error creating admin account.', 'error');
+      return false;
+    }
+  };
+
+  const adminAddMemberBatch = async (
+    accounts: Array<{
+      name: string;
+      username: string;
+      email: string;
+      password: string;
+      role: AdminMember['role'];
+      phone?: string;
+    }>
+  ): Promise<boolean> => {
+    if (!ensureAdminSession()) return false;
+    try {
+      const res = await fetch('/api/admin/members/batch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminTokenRef.current}`,
+        },
+        body: JSON.stringify({ accounts }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Failed to create admin accounts.', 'error');
+        return false;
+      }
+      if (Array.isArray(json.members)) {
+        setAdminMembers(json.members.map(sanitizeMemberForClient));
+      }
+      let savedCount = 0;
+      if (Array.isArray(json.created)) {
+        for (const acc of json.created) {
+          const ok = await persistAdminMemberToFirestore(sanitizeMemberForClient(acc));
+          if (ok) savedCount += 1;
+        }
+      }
+      showToast(
+        savedCount > 0
+          ? `${accounts.length} admin accounts created and synced with Firestore!`
+          : `${accounts.length} admin accounts created with unique hashed passwords!`,
+        'success'
+      );
+      return true;
+    } catch {
+      showToast('Server error creating multiple admin accounts.', 'error');
       return false;
     }
   };
@@ -3531,7 +3687,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSelectedPlanForDeposit,
         isAdminAuthenticated,
         adminNeedsSetup,
+        adminEnvConfigured,
         isAdminAuthLoading,
+        adminAuthError,
+        clearAdminAuthError,
         trustedAdminDevice,
         currentAdminUser,
         isDbConnected,
@@ -3589,6 +3748,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         weakPasswords,
         blockedDevices,
         adminAddMember,
+        adminAddMemberBatch,
         adminRemoveMember,
         adminToggleMemberStatus,
         adminUpdateMemberPassword,

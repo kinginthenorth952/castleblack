@@ -73,9 +73,61 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const TRUSTED_DEVICE_COOKIE = 'admin_trusted_device';
 const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-// In-memory admin store (never persisted as plaintext files on disk)
+// Persistent server-side admin store (salted scrypt hashes only — zero plaintext passwords)
+const ADMIN_DATA_DIR = path.join(process.cwd(), '.data');
+const ADMIN_STORE_FILE = path.join(ADMIN_DATA_DIR, 'admin-accounts.json');
 const adminStore: ServerAdminRecord[] = [];
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function loadAdminStoreFromDisk(): void {
+  try {
+    if (!fs.existsSync(ADMIN_STORE_FILE)) return;
+    const raw = fs.readFileSync(ADMIN_STORE_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return;
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      if (
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.username === 'string' &&
+        typeof item.email === 'string' &&
+        ALLOWED_ROLES.has(item.role)
+      ) {
+        adminStore.push({
+          id: item.id,
+          name: item.name,
+          username: item.username,
+          email: item.email.toLowerCase(),
+          role: item.role,
+          status: item.status === 'suspended' ? 'suspended' : 'active',
+          phone: typeof item.phone === 'string' ? item.phone : '',
+          createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString().split('T')[0],
+          lastActive: typeof item.lastActive === 'string' ? item.lastActive : 'Saved',
+          passwordSalt: typeof item.passwordSalt === 'string' ? item.passwordSalt : '',
+          passwordHash: typeof item.passwordHash === 'string' ? item.passwordHash : '',
+        });
+      }
+    }
+  } catch {
+    // Start with empty store if unreadable
+  }
+}
+
+function saveAdminStoreToDisk(): void {
+  try {
+    if (!fs.existsSync(ADMIN_DATA_DIR)) {
+      fs.mkdirSync(ADMIN_DATA_DIR, { recursive: true, mode: 0o700 });
+    }
+    const tmpFile = `${ADMIN_STORE_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(adminStore, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpFile, ADMIN_STORE_FILE);
+  } catch {
+    // Non-fatal in read-only runtimes
+  }
+}
+
+loadAdminStoreFromDisk();
 
 function hashServerPassword(password: string, existingSalt?: string): { salt: string; hash: string } {
   const salt = existingSalt || crypto.randomBytes(16).toString('hex');
@@ -553,7 +605,7 @@ async function startServer() {
     return res.json({ success: true });
   });
 
-  // One-time First-Run Super Admin Setup (locked once claimed or when env credentials exist)
+  // One-time First-Run Super Admin Bootstrap (locked once claimed or when env credentials exist)
   app.post('/api/admin/setup', (req, res) => {
     const envCreds = getEnvAdminCredentials();
     if (envCreds || adminStore.length > 0) {
@@ -562,11 +614,96 @@ async function startServer() {
       });
     }
 
+    const rememberDevice = req.body?.rememberDevice !== false;
+    const rawAccounts = Array.isArray(req.body?.accounts) ? req.body.accounts : null;
+
+    if (rawAccounts) {
+      if (rawAccounts.length === 0 || rawAccounts.length > 5) {
+        return res.status(400).json({ error: 'Provide between 1 and 5 initial administrator accounts.' });
+      }
+      const seenUsernames = new Set<string>();
+      const seenEmails = new Set<string>();
+      const seenPasswords = new Set<string>();
+      const prepared: ServerAdminRecord[] = [];
+      let hasSuperAdmin = false;
+
+      for (let i = 0; i < rawAccounts.length; i++) {
+        const entry = rawAccounts[i] || {};
+        const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+        const username =
+          typeof entry.username === 'string'
+            ? entry.username.trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '')
+            : '';
+        const email = typeof entry.email === 'string' ? entry.email.trim().toLowerCase() : '';
+        const password = typeof entry.password === 'string' ? entry.password.trim() : '';
+        const role = (ALLOWED_ROLES.has(entry.role) ? entry.role : i === 0 ? 'Super Admin' : 'Operations Lead') as ServerAdminRecord['role'];
+
+        if (!name || name.length > 80) {
+          return res.status(400).json({ error: `Account #${i + 1}: Valid full name is required.` });
+        }
+        if (!/^[a-z0-9_.-]{3,32}$/.test(username)) {
+          return res.status(400).json({ error: `Account #${i + 1}: Username must be 3-32 valid characters.` });
+        }
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 128) {
+          return res.status(400).json({ error: `Account #${i + 1}: Valid email is required.` });
+        }
+        if (password.length < 8 || password.length > 128) {
+          return res.status(400).json({ error: `Account #${i + 1}: Password must be 8-128 characters.` });
+        }
+        if (seenUsernames.has(username) || seenEmails.has(email)) {
+          return res.status(400).json({ error: 'Each admin account must have a unique username and email.' });
+        }
+        if (seenPasswords.has(password)) {
+          return res.status(400).json({ error: 'Each admin account must have a unique password.' });
+        }
+
+        seenUsernames.add(username);
+        seenEmails.add(email);
+        seenPasswords.add(password);
+        if (role === 'Super Admin') hasSuperAdmin = true;
+
+        const { salt, hash } = hashServerPassword(password);
+        prepared.push({
+          id: `adm-${Date.now()}-${i + 1}`,
+          name,
+          username,
+          email,
+          role,
+          status: 'active',
+          phone: typeof entry.phone === 'string' ? entry.phone.trim().slice(0, 32) : '',
+          createdAt: new Date().toISOString().split('T')[0],
+          lastActive: i === 0 ? 'Active Now' : 'Provisioned',
+          passwordSalt: salt,
+          passwordHash: hash,
+        });
+      }
+
+      if (!hasSuperAdmin) {
+        return res.status(400).json({ error: 'At least one account must hold the Super Admin role.' });
+      }
+
+      adminStore.push(...prepared);
+      saveAdminStoreToDisk();
+      const primary = prepared.find((a) => a.role === 'Super Admin') || prepared[0];
+      const publicAdmin = toPublicAdmin(primary);
+      if (rememberDevice) {
+        setTrustedDeviceCookie(res, publicAdmin);
+      }
+      const token = signSessionToken(primary.id, primary.username, primary.role);
+      return res.status(201).json({
+        token,
+        admin: publicAdmin,
+        members: buildPublicMemberList(),
+      });
+    }
+
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
-    const rawUsername = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+    const rawUsername =
+      typeof req.body?.username === 'string'
+        ? req.body.username.trim().toLowerCase().replace(/^@/, '')
+        : '';
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
-    const rememberDevice = req.body?.rememberDevice !== false;
 
     if (!name || name.length > 80) {
       return res.status(400).json({ error: 'Please enter a valid full name.' });
@@ -599,6 +736,7 @@ async function startServer() {
     };
 
     adminStore.push(rootAdmin);
+    saveAdminStoreToDisk();
     const publicAdmin = toPublicAdmin(rootAdmin);
     if (rememberDevice) {
       setTrustedDeviceCookie(res, publicAdmin);
@@ -634,10 +772,11 @@ async function startServer() {
 
     // 1. Environment-configured root credentials always take precedence when set
     const envCreds = getEnvAdminCredentials();
+    const normalizedEnvUser = envCreds ? envCreds.username.replace(/^@/, '').toLowerCase() : '';
     if (
       envCreds &&
-      (constantTimeCompare(credential.toLowerCase(), envCreds.username.toLowerCase()) ||
-        constantTimeCompare(credential.toLowerCase(), `${envCreds.username.toLowerCase()}@systeminvest.com`)) &&
+      (constantTimeCompare(credential.toLowerCase(), normalizedEnvUser) ||
+        constantTimeCompare(credential.toLowerCase(), `${normalizedEnvUser}@systeminvest.com`)) &&
       constantTimeCompare(password, envCreds.password)
     ) {
       clearFailedAttempts(clientKey);
@@ -734,6 +873,7 @@ async function startServer() {
         adminRecord.role = 'Super Admin';
         adminRecord.lastActive = 'Active Now';
       }
+      saveAdminStoreToDisk();
     } else {
       const firestoreAdmin = await fetchFirestoreAdminEmailRecord(identity.email, idToken);
       if (firestoreAdmin) {
@@ -760,6 +900,7 @@ async function startServer() {
           adminRecord.status = firestoreAdmin.status;
           adminRecord.lastActive = 'Active Now';
         }
+        saveAdminStoreToDisk();
       } else if (!adminRecord) {
         recordFailedAttempt(clientKey);
         return res.status(403).json({
@@ -769,6 +910,7 @@ async function startServer() {
         return res.status(403).json({ error: 'This admin account has been suspended.' });
       } else {
         adminRecord.lastActive = 'Active Now';
+        saveAdminStoreToDisk();
       }
     }
 
@@ -856,8 +998,101 @@ async function startServer() {
     };
 
     adminStore.unshift(created);
+    saveAdminStoreToDisk();
     return res.status(201).json({
       member: toPublicAdmin(created),
+      members: buildPublicMemberList(),
+    });
+  });
+
+  // Batch create multiple admin accounts with unique passwords each (Super Admin only)
+  app.post('/api/admin/members/batch', (req, res) => {
+    const admin = resolveAuthenticatedAdmin(req);
+    if (!admin) {
+      return res.status(401).json({ error: 'Admin authentication required.' });
+    }
+    if (admin.role !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Super Admin can batch-create admin accounts.' });
+    }
+
+    const rawAccounts = Array.isArray(req.body?.accounts) ? req.body.accounts : [];
+    if (rawAccounts.length === 0 || rawAccounts.length > 10) {
+      return res.status(400).json({ error: 'Provide between 1 and 10 admin accounts.' });
+    }
+
+    const batchUsernames = new Set<string>();
+    const batchEmails = new Set<string>();
+    const batchPasswords = new Set<string>();
+    const prepared: ServerAdminRecord[] = [];
+    const baseTime = Date.now();
+
+    for (let i = 0; i < rawAccounts.length; i++) {
+      const entry = rawAccounts[i] || {};
+      const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+      const username =
+        typeof entry.username === 'string'
+          ? entry.username.trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '')
+          : '';
+      const email = typeof entry.email === 'string' ? entry.email.trim().toLowerCase() : '';
+      const password = typeof entry.password === 'string' ? entry.password.trim() : '';
+      const role = entry.role as ServerAdminRecord['role'];
+      const phone = typeof entry.phone === 'string' ? entry.phone.trim().slice(0, 32) : '';
+
+      if (!name || name.length > 80) {
+        return res.status(400).json({ error: `Account #${i + 1}: Full name is required.` });
+      }
+      if (!/^[a-z0-9_.-]{3,32}$/.test(username)) {
+        return res.status(400).json({ error: `Account #${i + 1}: Username must be 3-32 valid characters.` });
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 128) {
+        return res.status(400).json({ error: `Account #${i + 1}: Valid email is required.` });
+      }
+      if (password.length < 8 || password.length > 128) {
+        return res.status(400).json({ error: `Account #${i + 1}: Unique password (8-128 chars) is required.` });
+      }
+      if (!ALLOWED_ROLES.has(role)) {
+        return res.status(400).json({ error: `Account #${i + 1}: Invalid admin role specified.` });
+      }
+      if (batchUsernames.has(username) || batchEmails.has(email)) {
+        return res.status(400).json({ error: 'Each account in the batch must have a unique username and email.' });
+      }
+      if (batchPasswords.has(password)) {
+        return res.status(400).json({ error: 'Every admin account must have its own unique password.' });
+      }
+
+      const duplicate = adminStore.some(
+        (m) => m.username.toLowerCase() === username || m.email.toLowerCase() === email
+      );
+      if (duplicate) {
+        return res.status(409).json({
+          error: `An admin account with username "@${username}" or email "${email}" already exists.`,
+        });
+      }
+
+      batchUsernames.add(username);
+      batchEmails.add(email);
+      batchPasswords.add(password);
+
+      const creds = hashServerPassword(password);
+      prepared.push({
+        id: `adm-${baseTime}-${i + 1}`,
+        name,
+        username,
+        email,
+        role,
+        status: 'active',
+        phone,
+        createdAt: new Date().toISOString().split('T')[0],
+        lastActive: 'Provisioned',
+        passwordSalt: creds.salt,
+        passwordHash: creds.hash,
+      });
+    }
+
+    adminStore.unshift(...prepared);
+    saveAdminStoreToDisk();
+    return res.status(201).json({
+      created: prepared.map(toPublicAdmin),
       members: buildPublicMemberList(),
     });
   });
@@ -923,6 +1158,7 @@ async function startServer() {
       }
     }
 
+    saveAdminStoreToDisk();
     return res.json({ members: buildPublicMemberList() });
   });
 
@@ -954,6 +1190,7 @@ async function startServer() {
     const { salt, hash } = hashServerPassword(password);
     target.passwordSalt = salt;
     target.passwordHash = hash;
+    saveAdminStoreToDisk();
     return res.json({ success: true });
   });
 
@@ -980,6 +1217,7 @@ async function startServer() {
     }
 
     target.status = target.status === 'active' ? 'suspended' : 'active';
+    saveAdminStoreToDisk();
     return res.json({ members: buildPublicMemberList() });
   });
 
@@ -1006,6 +1244,7 @@ async function startServer() {
     }
 
     adminStore.splice(index, 1);
+    saveAdminStoreToDisk();
     return res.json({ members: buildPublicMemberList() });
   });
 

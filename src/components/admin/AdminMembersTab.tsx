@@ -16,9 +16,29 @@ import {
   Database,
   CheckCircle2,
   RefreshCw,
+  ShieldPlus,
+  Copy,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AdminMember } from '../../types';
+
+interface BatchAccountDraft {
+  name: string;
+  username: string;
+  email: string;
+  role: AdminMember['role'];
+  password: string;
+  phone: string;
+}
+
+function generateUniqueAdminPassword(length = 14): string {
+  const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  const bytes = new Uint8Array(length);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => charset[b % charset.length]).join('');
+}
 
 export const AdminMembersTab: React.FC = () => {
   const {
@@ -27,6 +47,7 @@ export const AdminMembersTab: React.FC = () => {
     currentAdminUser,
     connectAdminDatabaseWithGoogle,
     adminAddMember,
+    adminAddMemberBatch,
     adminRemoveMember,
     adminToggleMemberStatus,
     adminUpdateMemberPassword,
@@ -35,6 +56,35 @@ export const AdminMembersTab: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showBatchModal, setShowBatchModal] = useState(false);
+  const [batchSubmitting, setBatchSubmitting] = useState(false);
+  const [showBatchPasswords, setShowBatchPasswords] = useState(true);
+  const [batchDrafts, setBatchDrafts] = useState<BatchAccountDraft[]>([
+    {
+      name: 'Super Admin',
+      username: 'admin_super',
+      email: 'kinginthenorth952@gmail.com',
+      role: 'Super Admin',
+      password: '',
+      phone: '',
+    },
+    {
+      name: 'Finance Lead',
+      username: 'admin_finance',
+      email: 'finance@systeminvest.com',
+      role: 'Finance Lead',
+      password: '',
+      phone: '',
+    },
+    {
+      name: 'Operations Lead',
+      username: 'admin_ops',
+      email: 'operations@systeminvest.com',
+      role: 'Operations Lead',
+      password: '',
+      phone: '',
+    },
+  ]);
   const [submitting, setSubmitting] = useState(false);
   const [linkingDb, setLinkingDb] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminMember | null>(null);
@@ -145,6 +195,46 @@ export const AdminMembersTab: React.FC = () => {
               className="w-full sm:w-60 min-h-[42px] pl-10 pr-3 py-2 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13px] text-[#111827] placeholder:text-[#78716C] focus:outline-none focus:border-[#EA580C]"
             />
           </div>
+
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setBatchDrafts([
+                  {
+                    name: 'Super Admin',
+                    username: 'admin_super',
+                    email: 'kinginthenorth952@gmail.com',
+                    role: 'Super Admin',
+                    password: generateUniqueAdminPassword(14),
+                    phone: '',
+                  },
+                  {
+                    name: 'Finance Lead',
+                    username: 'admin_finance',
+                    email: 'finance@systeminvest.com',
+                    role: 'Finance Lead',
+                    password: generateUniqueAdminPassword(14),
+                    phone: '',
+                  },
+                  {
+                    name: 'Operations Lead',
+                    username: 'admin_ops',
+                    email: 'operations@systeminvest.com',
+                    role: 'Operations Lead',
+                    password: generateUniqueAdminPassword(14),
+                    phone: '',
+                  },
+                ]);
+                setShowBatchPasswords(true);
+                setShowBatchModal(true);
+              }}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#EA580C] to-[#C2410C] hover:brightness-105 text-white font-bold text-[13px] flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <ShieldPlus className="w-4 h-4" />
+              <span>Provision 3 Admins</span>
+            </button>
+          )}
 
           {isSuperAdmin && (
             <button
@@ -580,6 +670,221 @@ export const AdminMembersTab: React.FC = () => {
                   className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-[13px] shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? 'Creating...' : 'Create Admin Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Provision 3 Admin Accounts Modal */}
+      {showBatchModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#110B07]/50 backdrop-blur-xs animate-fadeIn">
+          <div className="w-full max-w-2xl rounded-2xl bg-white border border-[#EFE2D1] p-6 text-[#111827] shadow-[0_20px_50px_rgba(234,88,12,0.18)] relative max-h-[92vh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => setShowBatchModal(false)}
+              className="absolute top-4 right-4 p-2 rounded-xl bg-[#FFF9F2] border border-[#EFE2D1] text-[#374151] hover:text-[#C2410C] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <h3 className="font-jakarta text-lg font-bold text-[#111827] mb-1">
+              Provision 3 Admin Accounts (Unique Passwords)
+            </h3>
+            <p className="text-[13px] text-[#57534E] mb-4">
+              Create 3 separate administrator accounts with their own unique password each. Passwords are hashed on the server — copy them before saving.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setBatchDrafts((prev) =>
+                    prev.map((d) => ({ ...d, password: generateUniqueAdminPassword(14) }))
+                  )
+                }
+                className="px-3 py-1.5 rounded-lg bg-[#FFF3E6] border border-[#F7D9B9] text-xs font-bold text-[#C2410C] cursor-pointer"
+              >
+                Regenerate All 3 Unique Passwords
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBatchPasswords((p) => !p)}
+                  className="px-3 py-1.5 rounded-lg bg-[#FFF9F2] border border-[#E3CCA9] text-xs font-bold text-[#374151] flex items-center gap-1 cursor-pointer"
+                >
+                  {showBatchPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{showBatchPasswords ? 'Hide' : 'Show'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const summary = batchDrafts
+                      .map((d, i) => `Admin ${i + 1} (${d.role}): Username=${d.username} | Password=${d.password}`)
+                      .join('\n');
+                    try {
+                      await navigator.clipboard.writeText(summary);
+                      showToast('All 3 admin credentials copied to clipboard!', 'success');
+                    } catch {
+                      showToast('Clipboard copy blocked — please note the passwords manually.', 'info');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-bold text-[#15803D] flex items-center gap-1 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Credentials</span>
+                </button>
+              </div>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const cleaned = batchDrafts.map((d) => ({
+                  ...d,
+                  name: d.name.trim(),
+                  username: d.username.trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, ''),
+                  email: d.email.trim().toLowerCase(),
+                  password: d.password.trim(),
+                }));
+                if (cleaned.some((d) => !d.name || !d.username || !d.email || d.password.length < 8)) {
+                  showToast('Each account needs a name, username, email, and 8+ character password.', 'error');
+                  return;
+                }
+                if (new Set(cleaned.map((d) => d.username)).size !== 3 || new Set(cleaned.map((d) => d.email)).size !== 3) {
+                  showToast('Each of the 3 accounts must have a unique username and email.', 'error');
+                  return;
+                }
+                if (new Set(cleaned.map((d) => d.password)).size !== 3) {
+                  showToast('Each of the 3 accounts must have a different unique password.', 'error');
+                  return;
+                }
+                setBatchSubmitting(true);
+                try {
+                  const ok = await adminAddMemberBatch(cleaned);
+                  if (ok) {
+                    setShowBatchModal(false);
+                  }
+                } finally {
+                  setBatchSubmitting(false);
+                }
+              }}
+              className="space-y-3"
+            >
+              {batchDrafts.map((draft, idx) => (
+                <div key={idx} className="p-3.5 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-jakarta font-bold text-[#C2410C]">
+                      Admin Account #{idx + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBatchDrafts((prev) =>
+                          prev.map((row, rIdx) =>
+                            rIdx === idx ? { ...row, password: generateUniqueAdminPassword(14) } : row
+                          )
+                        )
+                      }
+                      className="text-xs font-bold text-[#15803D] hover:underline cursor-pointer"
+                    >
+                      Generate Unique Password
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Full Name"
+                      value={draft.name}
+                      onChange={(e) =>
+                        setBatchDrafts((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
+                        )
+                      }
+                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#E3CCA9] text-xs text-[#111827]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Username"
+                      value={draft.username}
+                      onChange={(e) =>
+                        setBatchDrafts((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, username: e.target.value } : r))
+                        )
+                      }
+                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#E3CCA9] text-xs font-mono text-[#111827]"
+                    />
+                    <select
+                      value={draft.role}
+                      onChange={(e) =>
+                        setBatchDrafts((prev) =>
+                          prev.map((r, i) =>
+                            i === idx ? { ...r, role: e.target.value as AdminMember['role'] } : r
+                          )
+                        )
+                      }
+                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#E3CCA9] text-xs text-[#111827]"
+                    >
+                      <option value="Super Admin">Super Admin</option>
+                      <option value="Finance Lead">Finance Lead</option>
+                      <option value="Finance Officer">Finance Officer</option>
+                      <option value="Operations Lead">Operations Lead</option>
+                      <option value="Audit Manager">Audit Manager</option>
+                      <option value="Compliance Auditor">Compliance Auditor</option>
+                      <option value="Support Lead">Support Lead</option>
+                      <option value="Customer Support">Customer Support</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="email"
+                      required
+                      placeholder="Work / Google Email"
+                      value={draft.email}
+                      onChange={(e) =>
+                        setBatchDrafts((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, email: e.target.value } : r))
+                        )
+                      }
+                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#E3CCA9] text-xs text-[#111827]"
+                    />
+                    <input
+                      type={showBatchPasswords ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      placeholder="Unique Password (min 8 chars)"
+                      value={draft.password}
+                      onChange={(e) =>
+                        setBatchDrafts((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, password: e.target.value } : r))
+                        )
+                      }
+                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#E3CCA9] text-xs font-mono text-[#111827]"
+                    />
+                  </div>
+                </div>
+              ))}
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBatchModal(false)}
+                  disabled={batchSubmitting}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FFF9F2] border border-[#E3CCA9] text-[13px] font-bold text-[#374151] cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={batchSubmitting}
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#EA580C] to-[#C2410C] text-white font-bold text-[13px] shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {batchSubmitting ? 'Creating 3 Accounts...' : 'Create All 3 Admin Accounts'}
                 </button>
               </div>
             </form>
