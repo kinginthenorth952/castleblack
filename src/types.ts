@@ -16,8 +16,6 @@ export interface User {
   teamCount: number;
   teamInvestment: number;
   teamCommission: number;
-  totalInvested?: number;
-  withdrawLocked?: boolean;
   status: 'active' | 'blocked';
   createdAt: string;
 }
@@ -74,7 +72,6 @@ export interface WithdrawRecord {
   amount: number;
   accountNumber: string;
   accountName: string;
-  screenshotUrl?: string;
   status: 'pending' | 'approved' | 'rejected';
   rejectionReason?: string;
   createdAt: string;
@@ -106,15 +103,7 @@ export interface SystemSettings {
   showNoticeBanner: boolean;
   enableDeposits: boolean;
   enableWithdrawals: boolean;
-  autoProfitEnabled?: boolean;
-  lastAutoProfitRun?: string;
-  depositMethodLogoUrl?: string;
-  withdrawMethodLogoUrl?: string;
-  easypaisaLogoUrl?: string;
-  jazzcashLogoUrl?: string;
-  bankLogoUrl?: string;
-  withdrawFeePercent?: number;
-  noticeMarquee?: string;
+  enableTasks: boolean;
   easypaisaAccount: string;
   easypaisaTitle: string;
   jazzcashAccount: string;
@@ -124,7 +113,6 @@ export interface SystemSettings {
   bankTitle: string;
   qrCodeUrl: string;
   adminWhatsApp: string;
-  helplineNumber?: string;
   whatsappGroup: string;
   whatsappChannel: string;
   telegramSupport: string;
@@ -140,22 +128,11 @@ export interface SystemSettings {
 export interface AdminMember {
   id: string;
   name: string;
-  username?: string;
   email: string;
-  password?: string;
-  role:
-    | 'Super Admin'
-    | 'Finance Lead'
-    | 'Finance Officer'
-    | 'Operations Lead'
-    | 'Audit Manager'
-    | 'Compliance Auditor'
-    | 'Customer Support'
-    | 'Support Lead';
+  role: 'Super Admin' | 'Finance Lead' | 'Audit Manager' | 'Customer Support';
   status: 'active' | 'suspended';
   lastActive: string;
   phone: string;
-  createdAt?: string;
 }
 
 export interface CurrencyAccount {
@@ -194,24 +171,11 @@ export interface TaskReward {
 export interface PlatformExpense {
   id: string;
   title: string;
-  category:
-    | 'Server Hosting'
-    | 'SMS & OTP Service'
-    | 'Marketing & Ads'
-    | 'Staff Payroll'
-    | 'Office / Legal'
-    | 'Miscellaneous'
-    | 'Server & Cloud'
-    | 'Marketing & Promo'
-    | 'SMS / OTP Gateway'
-    | 'WhatsApp API'
-    | 'Operations';
+  category: 'Server & Cloud' | 'Marketing & Promo' | 'SMS / OTP Gateway' | 'Staff Payroll' | 'WhatsApp API' | 'Operations';
   amount: number;
-  paidTo?: string;
   date: string;
-  notes?: string;
-  receiptRef?: string;
-  receiptId?: string;
+  notes: string;
+  receiptId: string;
 }
 
 export interface WithdrawSlab {
@@ -240,13 +204,13 @@ export interface BlockedDevice {
   id: string;
   ipAddress: string;
   deviceFingerprint: string;
-  browser?: string;
+  browser: string;
   userAgent?: string;
   associatedAccount?: string;
   associatedUsername?: string;
   reason: string;
   blockedAt: string;
-  status?: 'blocked' | 'whitelisted';
+  status: 'blocked' | 'whitelisted';
 }
 
 export interface WeeklySalaryTier {
@@ -261,20 +225,14 @@ export interface WeeklySalaryTier {
 
 export interface SalaryClaim {
   id: string;
-  userId?: string;
-  username?: string;
   leaderUsername: string;
   tierName: string;
-  salaryTier?: string;
   activeMembers: number;
   teamDeposit: number;
   salaryAmount: number;
-  amount?: number;
   walletAddress?: string;
   claimDate: string;
   status: 'pending' | 'approved' | 'rejected';
-  processedDate?: string;
-  notes?: string;
 }
 
 export interface SpinnerGameConfig {

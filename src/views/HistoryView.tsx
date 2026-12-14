@@ -1,30 +1,23 @@
 import { useState } from 'react';
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  CheckCircle,
-  Clock,
-  Copy,
-  Eye,
-  Search,
-  X,
-  XCircle,
+import { 
+  ArrowDownLeft, 
+  ArrowUpRight, 
+  CheckCircle, 
+  Clock, 
+  Coins, 
+  Copy, 
+  FileText, 
+  History, 
+  Search, 
+  XCircle 
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
-import { isSafeImageUrl } from '../utils/imageUpload';
 
-export function HistoryView({
-  defaultTab = 'DEPOSITS',
-}: {
-  defaultTab?: 'DEPOSITS' | 'WITHDRAWALS' | 'TRANSACTIONS';
-}) {
+export function HistoryView({ defaultTab = 'DEPOSITS' }: { defaultTab?: 'DEPOSITS' | 'WITHDRAWALS' | 'TRANSACTIONS' }) {
   const { deposits, withdrawals, transactions, currentUser, showToast, settings } = useApp();
-  const [activeTab, setActiveTab] = useState<'DEPOSITS' | 'WITHDRAWALS' | 'TRANSACTIONS'>(
-    defaultTab
-  );
+  const [activeTab, setActiveTab] = useState<'DEPOSITS' | 'WITHDRAWALS' | 'TRANSACTIONS'>(defaultTab);
   const [searchQuery, setSearchQuery] = useState('');
-  const [previewImg, setPreviewImg] = useState<string | null>(null);
 
   const userDeposits = deposits.filter((d) => d.userId === currentUser?.id);
   const userWithdrawals = withdrawals.filter((w) => w.userId === currentUser?.id);
@@ -35,132 +28,112 @@ export function HistoryView({
     showToast('ID copied to clipboard!', 'success');
   };
 
-  const renderStatusLabel = (status: 'pending' | 'approved' | 'rejected' | 'completed') => {
+  const renderStatusBadge = (status: 'pending' | 'approved' | 'rejected' | 'completed') => {
     switch (status) {
       case 'approved':
       case 'completed':
         return (
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] dark:text-emerald-400">
-            <CheckCircle className="w-3.5 h-3.5" /> Approved
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FCF8F2] text-[#15803D] border border-[#EADCC9]">
+            <CheckCircle className="w-3 h-3 text-[#15803D]" /> Approved
           </span>
         );
       case 'rejected':
         return (
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#B91C1C] dark:text-red-400">
-            <XCircle className="w-3.5 h-3.5" /> Rejected
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+            <XCircle className="w-3 h-3 text-red-600" /> Rejected
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#D97706] dark:text-amber-400">
-            <Clock className="w-3.5 h-3.5" /> Pending
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FCF8F2] text-[#D09009] border border-[#EADCC9]">
+            <Clock className="w-3 h-3 text-[#D09009]" /> Pending
           </span>
         );
     }
   };
 
   return (
-    <div className="w-full min-h-screen bg-transparent pb-28 text-[#111827] dark:text-[#FAF7F2] flex flex-col items-center">
-      <Header
-        title={settings?.siteName || 'System Invest'}
-        subtitle="History & Logs"
-        showBack
-      />
+    <div className="w-full min-h-screen bg-[#FDFBF7] pb-24 text-[#3C3024] flex flex-col items-center">
+      <Header title={settings?.siteName || 'Prime Invest'} subtitle="History & Logs" showBack />
 
-      <main className="w-full max-w-2xl px-3 sm:px-4 space-y-4 mt-4 sm:mt-6">
+      <main className="w-full max-w-2xl px-4 space-y-4 mt-2">
         {/* Tab Navigation */}
         <div className="grid grid-cols-3 gap-2">
-          {(['DEPOSITS', 'WITHDRAWALS', 'TRANSACTIONS'] as const).map((tab) => {
-            const tabColor =
-              tab === 'DEPOSITS'
-                ? 'from-[#16A34A] to-[#15803D]'
-                : tab === 'WITHDRAWALS'
-                  ? 'from-[#F97316] to-[#C2410C]'
-                  : 'from-[#9A3412] via-[#C2410C] to-[#EA580C]';
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className={`min-h-[44px] py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
-                  activeTab === tab
-                    ? `bg-gradient-to-r ${tabColor} text-white shadow-[0_4px_14px_rgba(234,88,12,0.25)]`
-                    : 'bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] text-[#374151] dark:text-[#D6CFC7] hover:text-[#111827] dark:hover:text-white'
-                }`}
-              >
-                {tab === 'DEPOSITS'
-                  ? `Deposits (${userDeposits.length})`
-                  : tab === 'WITHDRAWALS'
-                    ? `Withdraws (${userWithdrawals.length})`
-                    : `All Logs (${userTransactions.length})`}
-              </button>
-            );
-          })}
+          {(['DEPOSITS', 'WITHDRAWALS', 'TRANSACTIONS'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`py-2.5 rounded-xl text-xs font-bold transition ${
+                activeTab === tab
+                  ? 'bg-gradient-to-r from-[#F5BE27] to-[#D09009] text-white shadow-xs'
+                  : 'bg-white border border-[#EADCC9] text-[#8C7A6B] hover:border-[#D09009]/50 hover:text-[#3C3024]'
+              }`}
+            >
+              {tab === 'DEPOSITS' ? `Deposits (${userDeposits.length})` : tab === 'WITHDRAWALS' ? `Withdraws (${userWithdrawals.length})` : `All Logs (${userTransactions.length})`}
+            </button>
+          ))}
         </div>
 
         {/* Search Bar */}
         <div className="relative">
-          <Search className="absolute left-3.5 top-3.5 w-4 h-4 text-[#EA580C] dark:text-[#FB923C]" />
+          <Search className="absolute left-3.5 top-3 w-4 h-4 text-[#8C7A6B]" />
           <input
             type="text"
             placeholder="Search by transaction ID or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 rounded-xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] text-xs text-[#111827] dark:text-[#FAF7F2] placeholder:text-[#78716C] dark:placeholder:text-stone-500 focus:outline-none focus:border-[#EA580C] dark:focus:border-[#FB923C] shadow-xs dark:shadow-none"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-[#EADCC9] text-xs text-[#3C3024] placeholder:text-[#8C7A6B] focus:outline-none focus:border-[#D09009]"
           />
         </div>
 
         {/* Content list */}
         {activeTab === 'DEPOSITS' && (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {userDeposits.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] text-center text-[#57534E] dark:text-[#D6CFC7] text-xs shadow-[0_8px_24px_rgba(234,88,12,0.06)] dark:shadow-none">
+              <div className="p-8 rounded-2xl bg-white border border-[#EADCC9] text-center text-[#8C7A6B] text-xs">
                 No deposit records found.
               </div>
             ) : (
               userDeposits
-                .filter((d) =>
-                  (d.transactionId || '').toLowerCase().includes(searchQuery.toLowerCase())
-                )
+                .filter((d) => (d.transactionId || '').toLowerCase().includes(searchQuery.toLowerCase()))
                 .map((dep) => (
                   <div
                     key={dep.id}
-                    className="p-4 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] shadow-[0_8px_24px_rgba(234,88,12,0.06)] dark:shadow-none flex flex-col space-y-2.5"
+                    className="p-4 rounded-2xl bg-white border border-[#EADCC9] shadow-sm flex flex-col space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-[#15803D] text-white flex items-center justify-center shrink-0">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] text-[#D09009] flex items-center justify-center">
                           <ArrowDownLeft className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="text-xs font-bold text-[#111827] dark:text-[#FAF7F2] block">
+                          <span className="text-xs font-bold text-[#3C3024] block">
                             Manual Deposit ({dep.gateway})
                           </span>
-                          <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] tabular-nums">
+                          <span className="text-[10px] text-[#8C7A6B]">
                             {new Date(dep.createdAt).toLocaleString()}
                           </span>
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-sm font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400 block">
-                          +Rs {dep.amount.toLocaleString()}
+                        <span className="text-sm font-bold text-[#15803D] block">
+                          +Rs{dep.amount.toLocaleString()}
                         </span>
-                        {renderStatusLabel(dep.status)}
+                        {renderStatusBadge(dep.status)}
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between text-xs text-[#374151] dark:text-[#D6CFC7] font-mono">
+                    <div className="pt-2 border-t border-[#EADCC9] flex items-center justify-between text-[11px] text-[#8C7A6B] font-mono">
                       <span>TID: {dep.transactionId}</span>
                       <button
-                        type="button"
                         onClick={() => handleCopy(dep.transactionId)}
-                        className="text-[#C2410C] dark:text-[#FB923C] hover:underline flex items-center gap-1 font-sans text-xs font-bold cursor-pointer"
+                        className="text-[#D09009] hover:underline flex items-center gap-1 font-sans text-xs font-bold"
                       >
-                        <Copy className="w-3.5 h-3.5" /> Copy
+                        <Copy className="w-3 h-3" /> Copy
                       </button>
                     </div>
                     {dep.rejectionReason && (
-                      <div className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/45 p-2.5 rounded-xl border border-red-200 dark:border-red-800/50">
+                      <div className="text-[10px] text-red-700 bg-red-50 p-2 rounded-lg border border-red-200">
                         Reason: {dep.rejectionReason}
                       </div>
                     )}
@@ -171,59 +144,44 @@ export function HistoryView({
         )}
 
         {activeTab === 'WITHDRAWALS' && (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {userWithdrawals.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] text-center text-[#57534E] dark:text-[#D6CFC7] text-xs shadow-[0_8px_24px_rgba(234,88,12,0.06)] dark:shadow-none">
+              <div className="p-8 rounded-2xl bg-white border border-[#EADCC9] text-center text-[#8C7A6B] text-xs">
                 No withdrawal records found.
               </div>
             ) : (
               userWithdrawals
-                .filter(
-                  (w) =>
-                    (w.accountNumber || '').includes(searchQuery) ||
-                    (w.accountName || '').toLowerCase().includes(searchQuery.toLowerCase())
-                )
+                .filter((w) => (w.accountNumber || '').includes(searchQuery) || (w.accountName || '').toLowerCase().includes(searchQuery.toLowerCase()))
                 .map((wd) => (
                   <div
                     key={wd.id}
-                    className="p-4 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] shadow-[0_8px_24px_rgba(234,88,12,0.06)] dark:shadow-none flex flex-col space-y-2.5"
+                    className="p-4 rounded-2xl bg-white border border-[#EADCC9] shadow-sm flex flex-col space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-[#EA580C] text-white flex items-center justify-center shrink-0">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center">
                           <ArrowUpRight className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="text-xs font-bold text-[#111827] dark:text-[#FAF7F2] block">
+                          <span className="text-xs font-bold text-[#3C3024] block">
                             Withdraw ({wd.gateway})
                           </span>
-                          <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] tabular-nums">
+                          <span className="text-[10px] text-[#8C7A6B]">
                             {new Date(wd.createdAt).toLocaleString()}
                           </span>
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-sm font-bold font-mono tabular-nums text-[#D97706] dark:text-amber-400 block">
-                          -Rs {wd.amount.toLocaleString()}
+                        <span className="text-sm font-bold text-red-600 block">
+                          -Rs{wd.amount.toLocaleString()}
                         </span>
-                        {renderStatusLabel(wd.status)}
+                        {renderStatusBadge(wd.status)}
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between text-xs text-[#111827] dark:text-[#FAF7F2] gap-2 flex-wrap">
+                    <div className="pt-2 border-t border-[#EADCC9] flex items-center justify-between text-[11px] text-[#3C3024]">
                       <span>Recipient: {wd.accountName}</span>
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-[#374151] dark:text-[#D6CFC7]">{wd.accountNumber}</span>
-                        {isSafeImageUrl(wd.screenshotUrl) && (
-                          <button
-                            type="button"
-                            onClick={() => setPreviewImg(wd.screenshotUrl || null)}
-                            className="px-2.5 py-1 rounded-lg bg-[#FFF3E6] dark:bg-[#241610] text-[#C2410C] dark:text-[#FB923C] hover:bg-[#FFE4C7] dark:hover:bg-[#2D1B13] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" /> Screenshot
-                          </button>
-                        )}
-                      </div>
+                      <span className="font-mono text-[#8C7A6B]">{wd.accountNumber}</span>
                     </div>
                   </div>
                 ))
@@ -234,14 +192,12 @@ export function HistoryView({
         {activeTab === 'TRANSACTIONS' && (
           <div className="space-y-2.5">
             {userTransactions.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] text-center text-[#57534E] dark:text-[#D6CFC7] text-xs shadow-[0_8px_24px_rgba(234,88,12,0.06)] dark:shadow-none">
+              <div className="p-8 rounded-2xl bg-white border border-[#EADCC9] text-center text-[#8C7A6B] text-xs">
                 No transaction logs yet.
               </div>
             ) : (
               userTransactions
-                .filter((t) =>
-                  (t.description || '').toLowerCase().includes(searchQuery.toLowerCase())
-                )
+                .filter((t) => (t.description || '').toLowerCase().includes(searchQuery.toLowerCase()))
                 .map((tx) => {
                   const isCredit =
                     tx.type === 'deposit' ||
@@ -252,23 +208,24 @@ export function HistoryView({
                   return (
                     <div
                       key={tx.id}
-                      className="p-3.5 rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] flex items-center justify-between shadow-[0_8px_24px_rgba(234,88,12,0.05)] dark:shadow-none"
+                      className="p-3.5 rounded-xl bg-white border border-[#EADCC9] flex items-center justify-between shadow-xs"
                     >
                       <div>
-                        <p className="text-xs font-bold text-[#111827] dark:text-[#FAF7F2]">{tx.description}</p>
-                        <span className="text-xs text-[#57534E] dark:text-[#D6CFC7] block mt-0.5 tabular-nums">
+                        <p className="text-xs font-bold text-[#3C3024]">{tx.description}</p>
+                        <span className="text-[10px] text-[#8C7A6B] block mt-0.5">
                           {new Date(tx.createdAt).toLocaleString()}
                         </span>
                       </div>
                       <div className="text-right">
                         <span
-                          className={`text-xs font-bold font-mono tabular-nums block ${
-                            isCredit ? 'text-[#15803D] dark:text-emerald-400' : 'text-[#111827] dark:text-[#FAF7F2]'
+                          className={`text-xs font-bold block ${
+                            isCredit ? 'text-[#15803D]' : 'text-[#3C3024]'
                           }`}
                         >
-                          {isCredit ? '+' : '-'}Rs {tx.amount.toLocaleString()}
+                          {isCredit ? '+' : '-'}
+                          Rs{tx.amount.toLocaleString()}
                         </span>
-                        {renderStatusLabel(tx.status)}
+                        {renderStatusBadge(tx.status)}
                       </div>
                     </div>
                   );
@@ -277,31 +234,6 @@ export function HistoryView({
           </div>
         )}
       </main>
-
-      {previewImg && isSafeImageUrl(previewImg) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111827]/60 dark:bg-black/75 backdrop-blur-sm">
-          <div className="relative max-w-md w-full bg-white dark:bg-[#140F0D] rounded-2xl p-5 border border-[#EFE2D1] dark:border-[#2D2019] shadow-[0_20px_50px_rgba(234,88,12,0.2)] dark:shadow-2xl">
-            <button
-              type="button"
-              onClick={() => setPreviewImg(null)}
-              className="absolute top-3.5 right-3.5 p-1.5 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] text-[#374151] dark:text-[#D6CFC7] hover:bg-[#FFF3E6] dark:hover:bg-[#241610] cursor-pointer"
-              aria-label="Close preview"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <h3 className="font-jakarta text-sm font-bold text-[#111827] dark:text-[#FAF7F2] mb-3">
-              Withdrawal Screenshot
-            </h3>
-            <div className="rounded-xl overflow-hidden bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] max-h-[70vh] flex items-center justify-center">
-              <img
-                src={previewImg}
-                alt="Withdrawal attachment"
-                className="w-full object-contain max-h-[70vh]"
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

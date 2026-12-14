@@ -1,449 +1,487 @@
-import { useState } from 'react';
-import {
-  LogIn,
-  UserPlus,
-  Info,
-  ShieldCheck,
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Lock, 
+  UserPlus, 
+  LogIn, 
+  Sun, 
+  Moon, 
+  Settings, 
+  ShieldCheck, 
+  TrendingUp, 
+  Activity, 
+  Star, 
+  Sparkles, 
+  BarChart3, 
+  Globe, 
+  CheckCircle2, 
+  Layers, 
+  Clock, 
   Zap,
-  Headphones,
-  X,
-  Clock,
-  MessageCircle,
-  Send,
-  FileText,
-  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  Info,
+  Sliders
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PrimeInvestLogo } from '../components/PrimeInvestLogo';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { resolveWhatsAppUrl } from '../utils/whatsapp';
+
+type MarketPair = {
+  symbol: string;
+  name: string;
+  category: 'Forex' | 'Crypto';
+  tvSymbol: string;
+  price: string;
+  change: string;
+  isPositive: boolean;
+};
+
+const MARKET_PAIRS: MarketPair[] = [
+  { symbol: 'EUR/USD', name: 'Euro / US Dollar', category: 'Forex', tvSymbol: 'FX:EURUSD', price: '1.0842', change: '+0.18%', isPositive: true },
+  { symbol: 'GBP/USD', name: 'British Pound / USD', category: 'Forex', tvSymbol: 'FX:GBPUSD', price: '1.2915', change: '+0.24%', isPositive: true },
+  { symbol: 'USD/JPY', name: 'US Dollar / Yen', category: 'Forex', tvSymbol: 'FX:USDJPY', price: '154.20', change: '-0.12%', isPositive: false },
+  { symbol: 'BTC/USDT', name: 'Bitcoin / Tether', category: 'Crypto', tvSymbol: 'BINANCE:BTCUSDT', price: '68,450', change: '+2.85%', isPositive: true },
+  { symbol: 'ETH/USDT', name: 'Ethereum / Tether', category: 'Crypto', tvSymbol: 'BINANCE:ETHUSDT', price: '3,480', change: '+1.94%', isPositive: true },
+  { symbol: 'BNB/USDT', name: 'BNB / Tether', category: 'Crypto', tvSymbol: 'BINANCE:BNBUSDT', price: '584.2', change: '+0.75%', isPositive: true },
+];
 
 export function LandingPageView() {
-  const { setCurrentView, settings, plans } = useApp();
-  const [showInfoModal, setShowInfoModal] = useState(false);
-  const [showPlansModal, setShowPlansModal] = useState(false);
+  const { settings, plans, setCurrentView, theme: globalTheme, toggleTheme } = useApp();
+  const isLightMode = true;
+  
+  // Active Market Pair
+  const [selectedPair, setSelectedPair] = useState<MarketPair>(MARKET_PAIRS[0]);
+  const [selectedInterval, setSelectedInterval] = useState<'1m' | '5m' | '30m' | '1h' | '1D'>('30m');
+  const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
 
-  const siteName = settings?.siteName || 'System Invest';
-
-  const whatsappGroupUrl =
-    resolveWhatsAppUrl(settings?.whatsappGroup) || 'https://chat.whatsapp.com';
-  const whatsappAdminUrl =
-    resolveWhatsAppUrl(settings?.adminWhatsApp) || 'https://wa.me';
-  const whatsappChannelUrl =
-    resolveWhatsAppUrl(settings?.whatsappChannel) || 'https://whatsapp.com/channel';
-
-  const handleOpenLink = (url: string) => {
-    if (typeof window !== 'undefined') {
-      window.open(url, '_blank', 'noopener,noreferrer');
+  // TradingView Interval Code Mapper
+  const getTvInterval = (interval: string) => {
+    switch (interval) {
+      case '1m': return '1';
+      case '5m': return '5';
+      case '30m': return '30';
+      case '1h': return '60';
+      case '1D': return 'D';
+      default: return '30';
     }
   };
 
+  // Dynamic Theme Colors (Eye-Friendly Warm Cream/Parchment palette - Soft, low-glare, non-stark)
+  const theme = {
+    bgPage: 'bg-[#FDFBF7]',
+    appFrame: 'bg-[#FCF8F2] border-[#EADCC9] shadow-2xl text-[#3C3024]',
+    headerBg: 'bg-[#FCF8F2]/90 border-[#EADCC9] shadow-xs',
+    cardBg: 'bg-[#FCF8F2] border-[#EADCC9]',
+    subCardBg: 'bg-[#F6EFE6] border-[#EADCC9]',
+    textMuted: 'text-[#8C7A6B]',
+    textHeading: 'text-[#3C3024]',
+    accentGold: '#D09009',
+    accentBorder: 'border-[#D09009]/30',
+    buttonOutline: 'bg-white border-[#EADCC9] text-[#3C3024] hover:bg-[#F6EFE6]',
+  };
+
   return (
-    <div className="min-h-screen bg-transparent text-[#111827] dark:text-[#FAF7F2] flex flex-col justify-between font-sans antialiased selection:bg-[#EA580C] selection:text-white transition-colors duration-300">
-      {/* Glowing Molten Orange Header */}
-      <header className="sticky top-0 z-30 w-full bg-gradient-to-r from-[#9A3412] via-[#C2410C] to-[#F97316] dark:from-[#7C2D12] dark:via-[#9A3412] dark:to-[#EA580C] text-white border-b border-orange-300/25 shadow-[0_8px_28px_rgba(234,88,12,0.28)] transition-all duration-300">
-        <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => setCurrentView('landing')}
-            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer"
+    <div className={`min-h-screen ${theme.bgPage} flex flex-col items-center justify-start py-0 sm:py-6 px-0 sm:px-4 selection:bg-[#D6B36A] selection:text-[#0B0D10] transition-colors duration-300`}>
+      
+      {/* Centered Mobile App Frame (Matches Screenshot Layout) */}
+      <div className={`w-full max-w-[440px] ${theme.appFrame} sm:rounded-[32px] border sm:border-[#1E2633] overflow-hidden flex flex-col min-h-screen sm:min-h-0 sm:my-auto transition-all`}>
+        
+        {/* Top App Header Bar */}
+        <header className={`sticky top-0 z-40 px-4 py-3.5 flex items-center justify-between border-b ${theme.headerBg} backdrop-blur-md`}>
+          
+          {/* Brand Logo & Name */}
+          <div 
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="flex items-center gap-2.5 cursor-pointer group"
           >
             <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
-            <span className="font-jakarta text-lg font-bold tracking-tight text-white whitespace-nowrap">
-              {siteName}
-            </span>
-          </button>
+            <div className="flex items-center gap-1.5">
+              <span className={`text-sm font-extrabold tracking-tight ${theme.textHeading} group-hover:text-[#D6B36A] transition-colors`}>
+                {settings?.siteName || 'Prime Invest'}
+              </span>
+              <span className="px-1.5 py-0.2 rounded text-[8px] font-black bg-[#D6B36A]/15 text-[#D6B36A] border border-[#D6B36A]/40 uppercase">
+                VIP
+              </span>
+            </div>
+          </div>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-orange-50">
-            <a
-              href="#overview"
-              className="hover:text-[#FEF08A] transition-colors duration-200 whitespace-nowrap shrink-0"
-            >
-              Overview
-            </a>
+          {/* Action Header Controls: Settings Icon */}
+          <div className="flex items-center gap-2">
+            {/* Settings & Info Button */}
             <button
-              type="button"
-              onClick={() => setShowPlansModal(true)}
-              className="hover:text-[#FEF08A] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setShowSettingsModal(true)}
+              title="Platform Settings & Info"
+              className={`p-2 rounded-xl border transition-all ${theme.buttonOutline}`}
             >
-              Investment Plans
-            </button>
-            <a
-              href="#support"
-              className="hover:text-[#FEF08A] transition-colors duration-200 whitespace-nowrap shrink-0"
-            >
-              Support
-            </a>
-            <button
-              type="button"
-              onClick={() => setShowInfoModal(true)}
-              className="hover:text-[#FEF08A] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              About
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <ThemeToggle variant="header" id="landing-header-theme-toggle" />
-            <button
-              type="button"
-              onClick={() => setCurrentView('login')}
-              className="min-h-[42px] px-4 sm:px-5 py-2 rounded-xl bg-white hover:bg-[#FFF7ED] text-[#9A3412] text-xs sm:text-sm font-bold transition-all active:scale-95 whitespace-nowrap shrink-0 cursor-pointer shadow-[0_4px_14px_rgba(0,0,0,0.16)]"
-            >
-              Sign In
+              <Settings className="w-4 h-4 text-[#8A96A6] hover:text-[#D6B36A]" />
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Content Area */}
-      <main className="w-full max-w-5xl mx-auto px-3 sm:px-6 space-y-8 sm:space-y-12 py-6 sm:py-12">
-        {/* Hero Card */}
-        <section id="overview">
-          <div className="relative overflow-hidden w-full bg-white dark:bg-[#140F0D] rounded-3xl p-6 sm:p-12 border border-[#EFE2D1] dark:border-[#2D2019] shadow-[0_16px_44px_rgba(234,88,12,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.55)] text-center transition-colors duration-300">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[28rem] h-48 rounded-full bg-gradient-to-b from-[#F97316]/15 to-transparent blur-3xl"
-            />
-            <div className="relative z-10 flex justify-center mb-4">
-              <PrimeInvestLogo size="lg" customLogoUrl={settings?.logoUrl} />
+        {/* Scrollable Content Container */}
+        <div className="p-4 space-y-4 flex-1">
+          
+          {/* ========================================================= */}
+          {/* CARD 1: WELCOME HERO CARD (Matches Screenshot)           */}
+          {/* ========================================================= */}
+          <div className={`rounded-2xl p-5 border ${theme.cardBg} relative overflow-hidden shadow-lg space-y-4 text-center`}>
+            
+            {/* Top Glow Accent */}
+            <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-[#D6B36A]/10 blur-2xl rounded-full pointer-events-none"></div>
+
+            {/* Smart Investment Platform Badge */}
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D6B36A]/10 border border-[#D6B36A]/30 text-[10px] font-bold text-[#D6B36A] tracking-wider uppercase mx-auto">
+              <Sparkles className="w-3 h-3 text-[#D6B36A]" />
+              <span>SMART INVESTMENT PLATFORM</span>
             </div>
 
-            <p className="relative z-10 text-xs font-bold uppercase tracking-[0.14em] text-[#C2410C] dark:text-[#FB923C] mb-2">
-              {settings?.siteSubtitle || 'Online Investment Platform'}
+            {/* Hero Title */}
+            <div className="space-y-0.5">
+              <h1 className={`text-xl font-bold ${isLightMode ? 'text-[#334155]' : 'text-[#CBD5E1]'}`}>
+                Welcome to
+              </h1>
+              <h2 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-[#D6B36A] via-[#E5C783] to-[#D6B36A] bg-clip-text text-transparent">
+                {settings?.siteName || 'Prime Invest'}
+              </h2>
+            </div>
+
+            {/* Subtitle Description */}
+            <p className={`text-xs ${theme.textMuted} leading-relaxed max-w-[340px] mx-auto`}>
+              {settings?.heroSubheadline || 
+                'Explore active investment plans, follow live market charts, and manage your account from a secure mobile-friendly dashboard.'}
             </p>
 
-            <h1 className="relative z-10 font-jakarta text-2xl sm:text-4xl lg:text-[42px] font-bold text-[#111827] dark:text-[#FAF7F2] tracking-tight leading-[1.15] max-w-2xl mx-auto text-balance">
-              {settings?.heroHeadline || 'Build Your Financial Future With Confidence'}
-            </h1>
+            {/* Center Illuminated Shield Emblem */}
+            <div className="py-2 flex justify-center items-center">
+              <div className="relative">
+                {/* Outer Ring Pulse */}
+                <div className="absolute inset-0 rounded-full bg-[#D6B36A]/20 blur-md animate-pulse"></div>
+                
+                {/* Center Badge Frame */}
+                <div className={`relative w-20 h-20 rounded-full p-[2px] bg-gradient-to-tr from-[#D6B36A] via-[#E5C783] to-[#A88745] shadow-xl flex items-center justify-center`}>
+                  <div className={`w-full h-full rounded-full ${isLightMode ? 'bg-[#FFFFFF]' : 'bg-[#0F141C]'} flex items-center justify-center`}>
+                    <PrimeInvestLogo size="lg" customLogoUrl={settings?.logoUrl} />
+                  </div>
+                </div>
+              </div>
+            </div>
 
-            <p className="relative z-10 text-sm sm:text-base text-[#374151] dark:text-[#D6CFC7] max-w-xl mx-auto mt-3 leading-relaxed">
-              {settings?.heroSubheadline ||
-                'System Invest gives you a simple, modern and professional way to explore investment opportunities, access your account and stay connected with support.'}
-            </p>
-
-            <div className="relative z-10 grid grid-cols-2 gap-3 max-w-md mx-auto mt-7 w-full">
+            {/* Action Buttons: Login & Register */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
               <button
-                type="button"
                 onClick={() => setCurrentView('login')}
-                className="min-h-[48px] py-3 px-4 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] hover:brightness-110 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_8px_24px_rgba(234,88,12,0.34)]"
+                className={`py-2.5 px-4 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                  isLightMode
+                    ? 'bg-[#1E293B] text-[#FFFFFF] hover:bg-[#0F172A] border-transparent shadow-sm'
+                    : 'bg-[#151B24] border-[#2A3444] text-[#F4F1EA] hover:border-[#D6B36A]'
+                }`}
               >
-                <LogIn className="w-4 h-4" />
+                <LogIn className="w-3.5 h-3.5 text-[#D6B36A]" />
                 <span>Login</span>
               </button>
 
               <button
-                type="button"
                 onClick={() => setCurrentView('register')}
-                className="min-h-[48px] py-3 px-4 rounded-xl bg-gradient-to-r from-[#FB923C] via-[#F97316] to-[#EA580C] hover:brightness-110 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_8px_24px_rgba(249,115,22,0.32)]"
+                className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D6B36A] via-[#E5C783] to-[#D6B36A] hover:brightness-105 active:scale-[0.98] text-xs font-bold text-[#0B0D10] shadow-md shadow-[#D6B36A]/20 transition-all flex items-center justify-center gap-1.5"
               >
-                <UserPlus className="w-4 h-4" />
-                <span>Registration</span>
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Register</span>
               </button>
             </div>
           </div>
-        </section>
 
-        {/* Quick Connect & Plans Access */}
-        <section id="support">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4 px-1">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#C2410C] dark:text-[#FB923C]">
-                Direct Channels
-              </p>
-              <h2 className="font-jakarta text-lg sm:text-2xl font-bold text-[#111827] dark:text-[#FAF7F2] tracking-tight mt-0.5">
-                Community &amp; Plan Access
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowInfoModal(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C2410C] dark:text-[#FB923C] hover:underline self-start sm:self-auto cursor-pointer"
-            >
-              <Info className="w-3.5 h-3.5" />
-              <span>Platform Information</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <button
-              type="button"
-              onClick={() => handleOpenLink(whatsappGroupUrl)}
-              className="min-h-[114px] bg-gradient-to-br from-[#EA580C] via-[#C2410C] to-[#9A3412] rounded-2xl p-4 sm:p-5 border border-orange-300/30 shadow-[0_10px_26px_rgba(234,88,12,0.28)] flex flex-col items-start justify-between gap-3 transition-transform active:scale-95 cursor-pointer text-left text-white"
-            >
-              <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-[#FEF08A]" />
-              </div>
+          {/* ========================================================= */}
+          {/* CARD 2: LIVE TRADING MARKET WITH CHART (Matches Screenshot) */}
+          {/* ========================================================= */}
+          <div className={`rounded-2xl p-4 border ${theme.cardBg} space-y-3.5 shadow-lg`}>
+            
+            {/* Header: Title + Live Market Pulsing Badge */}
+            <div className="flex items-center justify-between">
               <div>
-                <span className="block text-sm font-bold">WhatsApp Group</span>
-                <span className="block text-xs text-orange-100/95 mt-0.5">Member community</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleOpenLink(whatsappAdminUrl)}
-              className="min-h-[114px] bg-gradient-to-br from-[#16A34A] to-[#15803D] rounded-2xl p-4 sm:p-5 border border-[#15803D]/30 shadow-[0_8px_22px_rgba(21,128,61,0.22)] flex flex-col items-start justify-between gap-3 transition-transform active:scale-95 cursor-pointer text-left text-white"
-            >
-              <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-                <Headphones className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="block text-sm font-bold">WhatsApp Admin</span>
-                <span className="block text-xs text-emerald-50 mt-0.5">Direct desk support</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleOpenLink(whatsappChannelUrl)}
-              className="min-h-[114px] bg-gradient-to-br from-[#292524] via-[#1C1917] to-[#0C0A09] rounded-2xl p-4 sm:p-5 border border-orange-400/25 shadow-[0_8px_22px_rgba(12,10,9,0.28)] flex flex-col items-start justify-between gap-3 transition-transform active:scale-95 cursor-pointer text-left text-white"
-            >
-              <div className="w-10 h-10 rounded-xl bg-orange-500/20 text-[#FB923C] flex items-center justify-center">
-                <Send className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="block text-sm font-bold">WhatsApp Channel</span>
-                <span className="block text-xs text-stone-300 mt-0.5">Official updates</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowPlansModal(true)}
-              className="min-h-[114px] bg-gradient-to-br from-[#FB923C] via-[#F97316] to-[#D97706] rounded-2xl p-4 sm:p-5 border border-orange-200/40 shadow-[0_10px_26px_rgba(249,115,22,0.3)] flex flex-col items-start justify-between gap-3 transition-transform active:scale-95 cursor-pointer text-left text-white"
-            >
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-                <FileText className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="block text-sm font-bold">View Plans</span>
-                <span className="block text-xs text-orange-50 mt-0.5">Explore active tiers</span>
-              </div>
-            </button>
-          </div>
-        </section>
-
-        {/* Why Choose Us */}
-        <section>
-          <div className="bg-white dark:bg-[#140F0D] rounded-3xl p-6 sm:p-10 border border-[#EFE2D1] dark:border-[#2D2019] shadow-[0_14px_38px_rgba(234,88,12,0.08)] dark:shadow-none transition-colors duration-300">
-            <div className="max-w-xl mb-6">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#C2410C] dark:text-[#FB923C]">
-                Platform Standards
-              </p>
-              <h2 className="font-jakarta text-xl sm:text-3xl font-bold text-[#111827] dark:text-[#FAF7F2] tracking-tight mt-1">
-                Why Choose Us
-              </h2>
-              <p className="text-sm text-[#374151] dark:text-[#D6CFC7] mt-1.5 leading-relaxed">
-                Simple access, clear plan presentation and automated daily payouts.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] rounded-2xl p-5 transition-colors duration-300">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono font-bold text-[#C2410C] dark:text-[#FB923C]">01</span>
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#EA580C] to-[#C2410C] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(234,88,12,0.28)]">
-                    <ShieldCheck className="w-5 h-5" />
-                  </div>
-                </div>
-                <h3 className="font-jakarta text-base font-bold text-[#111827] dark:text-[#FAF7F2]">Secure Access</h3>
-                <p className="text-xs sm:text-sm text-[#374151] dark:text-[#D6CFC7] leading-relaxed mt-1">
-                  Simple account login and structured payment flow designed for clarity.
+                <h3 className={`text-sm font-bold ${theme.textHeading} flex items-center gap-1.5`}>
+                  <span>Live Trading Market</span>
+                </h3>
+                <p className={`text-[10px] ${theme.textMuted}`}>
+                  Interactive candlestick charts
                 </p>
               </div>
 
-              <div className="bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] rounded-2xl p-5 transition-colors duration-300">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono font-bold text-[#15803D] dark:text-emerald-400">02</span>
-                  <div className="w-9 h-9 rounded-xl bg-[#15803D] text-white flex items-center justify-center shadow-xs">
-                    <Zap className="w-5 h-5" />
-                  </div>
-                </div>
-                <h3 className="font-jakarta text-base font-bold text-[#111827] dark:text-[#FAF7F2]">Fast Process</h3>
-                <p className="text-xs sm:text-sm text-[#374151] dark:text-[#D6CFC7] leading-relaxed mt-1">
-                  Quick navigation between plans, automated daily payouts, and payment methods.
-                </p>
-              </div>
-
-              <div className="bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] rounded-2xl p-5 transition-colors duration-300">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono font-bold text-[#EA580C] dark:text-[#FB923C]">03</span>
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#EA580C] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(249,115,22,0.28)]">
-                    <Headphones className="w-5 h-5" />
-                  </div>
-                </div>
-                <h3 className="font-jakarta text-base font-bold text-[#111827] dark:text-[#FAF7F2]">Live Support</h3>
-                <p className="text-xs sm:text-sm text-[#374151] dark:text-[#D6CFC7] leading-relaxed mt-1">
-                  Contact and support options are always easy to find whenever you need assistance.
-                </p>
+              {/* Status Chip */}
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#63B889]/15 border border-[#63B889]/40 text-[10px] font-bold text-[#63B889]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#63B889] animate-ping"></span>
+                <span>LIVE MARKET</span>
               </div>
             </div>
-          </div>
-        </section>
-      </main>
 
-      {/* Footer */}
-      <footer className="w-full border-t border-[#EFE2D1] dark:border-[#2D2019] bg-white/85 dark:bg-[#100B09]/90 backdrop-blur-xs transition-colors duration-300">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#374151] dark:text-[#A89F96]">
-          <p className="font-medium">© {new Date().getFullYear()} {siteName}. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <button
-              type="button"
-              onClick={() => setShowPlansModal(true)}
-              className="hover:text-[#C2410C] dark:hover:text-[#FB923C] font-bold transition-colors cursor-pointer"
-            >
-              Plans
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowInfoModal(true)}
-              className="hover:text-[#C2410C] dark:hover:text-[#FB923C] font-bold transition-colors cursor-pointer"
-            >
-              Platform Overview
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentView('login')}
-              className="hover:text-[#C2410C] dark:hover:text-[#FB923C] font-bold transition-colors cursor-pointer"
-            >
-              Member Login
-            </button>
-          </div>
-        </div>
-      </footer>
-
-      {/* View Plans Modal */}
-      {showPlansModal && (
-        <div className="fixed inset-0 z-50 bg-[#111827]/50 dark:bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white dark:bg-[#140F0D] rounded-2xl border border-[#EFE2D1] dark:border-[#2D2019] shadow-[0_20px_54px_rgba(234,88,12,0.22)] dark:shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="p-5 bg-gradient-to-r from-[#9A3412] via-[#C2410C] to-[#F97316] text-white flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
-                <div>
-                  <h3 className="font-jakarta text-base sm:text-lg font-bold text-white">
-                    Investment Schemes &amp; Certificates
-                  </h3>
-                  <p className="text-xs text-orange-100">
-                    Select a plan to start earning verified daily returns.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPlansModal(false)}
-                className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 text-white hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-4 sm:p-6 overflow-y-auto space-y-3 bg-[#FFF9F2] dark:bg-[#0B0807]">
-              {plans.map((plan) => (
-                <div
-                  key={plan.id}
-                  className="bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs dark:shadow-none"
-                >
-                  <div>
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#111827] dark:text-[#FAF7F2]">
-                      <span>{plan.name}</span>
-                      <span className="text-[#C2410C] dark:text-[#FB923C]" aria-hidden="true">·</span>
-                      <span className="text-xs font-bold text-[#EA580C] dark:text-[#FB923C]">{plan.durationDays} Days</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-[#374151] dark:text-[#D6CFC7] tabular-nums">
-                      <div>
-                        Investment: <strong className="text-[#111827] dark:text-[#FAF7F2] font-mono">Rs {plan.price.toLocaleString()}</strong>
-                      </div>
-                      <div>
-                        Daily Profit: <strong className="text-[#C2410C] dark:text-[#FB923C] font-mono">Rs {plan.dailyEarning.toLocaleString()}</strong>
-                      </div>
-                      <div>
-                        Total Return: <strong className="text-[#15803D] dark:text-emerald-400 font-mono">Rs {plan.totalEarning.toLocaleString()}</strong>
-                      </div>
-                    </div>
-                  </div>
-
+            {/* Currency Pair Tabs (3x2 Grid) */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {MARKET_PAIRS.map((pair) => {
+                const isSelected = selectedPair.symbol === pair.symbol;
+                return (
                   <button
-                    type="button"
-                    onClick={() => {
-                      setShowPlansModal(false);
-                      setCurrentView('register');
-                    }}
-                    className="min-h-[42px] py-2 px-4 rounded-xl bg-gradient-to-r from-[#EA580C] to-[#C2410C] text-white text-xs font-bold transition-transform active:scale-95 self-end sm:self-center whitespace-nowrap cursor-pointer shadow-[0_4px_14px_rgba(234,88,12,0.26)]"
+                    key={pair.symbol}
+                    onClick={() => setSelectedPair(pair)}
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-mono font-semibold transition-all border flex items-center justify-center gap-1 ${
+                      isSelected
+                        ? 'bg-[#D6B36A] text-[#0B0D10] border-[#D6B36A] shadow-sm font-bold'
+                        : isLightMode
+                          ? 'bg-[#F1F5F9] border-[#E2E8F0] text-[#475569] hover:text-[#0F172A]'
+                          : 'bg-[#141A23] border-[#222B3A] text-[#8A96A6] hover:text-[#F4F1EA]'
+                    }`}
                   >
-                    Subscribe Now
+                    <span>{pair.symbol}</span>
                   </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div className="p-4 px-5 border-t border-[#EFE2D1] dark:border-[#2D2019] bg-white dark:bg-[#140F0D] flex items-center justify-between gap-2">
-              <span className="text-xs text-[#374151] dark:text-[#D6CFC7]">
-                Need help choosing? Reach out on WhatsApp.
-              </span>
+            {/* Candlestick Interactive Chart Container */}
+            <div className={`rounded-xl border overflow-hidden ${isLightMode ? 'bg-[#FFFFFF] border-[#E2E8F0]' : 'bg-[#080B0F] border-[#1C232E]'}`}>
+              
+              {/* Chart Header Bar with Timeframe Selectors */}
+              <div className={`px-3 py-2 border-b flex items-center justify-between text-[11px] font-mono ${isLightMode ? 'bg-[#F8FAFC] border-[#E2E8F0]' : 'bg-[#0D1219] border-[#1C232E]'}`}>
+                <div className="flex items-center gap-2">
+                  <span className={`font-bold ${theme.textHeading}`}>{selectedPair.symbol}</span>
+                  <span className={`text-[10px] font-bold ${selectedPair.isPositive ? 'text-[#63B889]' : 'text-rose-500'}`}>
+                    {selectedPair.change}
+                  </span>
+                </div>
+
+                {/* Timeframe Chips */}
+                <div className="flex items-center gap-1">
+                  {(['1m', '5m', '30m', '1h', '1D'] as const).map((intv) => (
+                    <button
+                      key={intv}
+                      onClick={() => setSelectedInterval(intv)}
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all ${
+                        selectedInterval === intv
+                          ? 'bg-[#D6B36A] text-[#0B0D10]'
+                          : isLightMode
+                            ? 'text-[#64748B] hover:text-[#0F172A]'
+                            : 'text-[#8A96A6] hover:text-[#F4F1EA]'
+                      }`}
+                    >
+                      {intv}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* TradingView Realtime Chart Embed */}
+              <div className="relative w-full h-[240px] bg-black">
+                <iframe
+                  title={`TradingView Chart ${selectedPair.symbol}`}
+                  src={`https://s.tradingview.com/widgetembed/?frameElementId=tradingview_chart&symbol=${encodeURIComponent(selectedPair.tvSymbol)}&interval=${getTvInterval(selectedInterval)}&hidetoptoolbar=1&symboledit=0&saveimage=0&toolbarbg=${isLightMode ? 'f8fafc' : '080b0f'}&studies=[]&theme=${isLightMode ? 'light' : 'dark'}&style=1&timezone=Asia%2FKarachi&studies_overrides={}&overrides={}&enabled_features=[]&disabled_features=[]&locale=en&utm_source=prime-invest.xyz`}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                />
+              </div>
+
+              {/* Chart Disclaimer Note */}
+              <div className={`p-2 border-t text-[9px] ${theme.textMuted} leading-tight text-center ${isLightMode ? 'bg-[#F8FAFC] border-[#E2E8F0]' : 'bg-[#0D1219] border-[#1C232E]'}`}>
+                Market chart is provided by TradingView and requires an internet connection. Market information is for reference only.
+              </div>
+            </div>
+
+            {/* Quick Market Tickers under Chart */}
+            <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+              <div className={`p-2 rounded-lg border flex items-center justify-between ${theme.subCardBg}`}>
+                <span className={theme.textMuted}>BTC/USDT</span>
+                <span className="font-bold text-[#63B889]">LIVE</span>
+              </div>
+              <div className={`p-2 rounded-lg border flex items-center justify-between ${theme.subCardBg}`}>
+                <span className={theme.textMuted}>ETH/USDT</span>
+                <span className="font-bold text-[#63B889]">LIVE</span>
+              </div>
+              <div className={`p-2 rounded-lg border flex items-center justify-between ${theme.subCardBg}`}>
+                <span className={theme.textMuted}>EUR/USD</span>
+                <span className="font-bold text-[#D6B36A]">FOREX</span>
+              </div>
+              <div className={`p-2 rounded-lg border flex items-center justify-between ${theme.subCardBg}`}>
+                <span className={theme.textMuted}>GBP/USD</span>
+                <span className="font-bold text-[#D6B36A]">FOREX</span>
+              </div>
+            </div>
+          </div>
+
+          {/* ========================================================= */}
+          {/* CARD 3: TRUSTED REVIEWS SECTION (Matches Screenshot)       */}
+          {/* ========================================================= */}
+          <div className={`rounded-2xl p-4 border ${theme.cardBg} space-y-3.5 shadow-lg`}>
+            
+            {/* Header */}
+            <div>
+              <h3 className={`text-sm font-bold ${theme.textHeading}`}>
+                Trusted Reviews
+              </h3>
+              <p className={`text-[10px] ${theme.textMuted}`}>
+                What members appreciate about the platform
+              </p>
+            </div>
+
+            {/* Review Cards (Stacked 3 items) */}
+            <div className="space-y-2.5">
+              
+              {/* Review 1: AK */}
+              <div className={`p-3 rounded-xl border ${theme.subCardBg} space-y-1.5 transition-all hover:border-[#D6B36A]/40`}>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-full bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center text-[11px] font-extrabold">
+                    AK
+                  </div>
+                  <div>
+                    <h4 className={`text-xs font-bold ${theme.textHeading}`}>Simple Experience</h4>
+                    <div className="flex items-center gap-0.5 text-[#D6B36A]">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className="w-2.5 h-2.5 fill-current" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <p className={`text-[11px] ${theme.textMuted} leading-relaxed pl-9`}>
+                  The mobile layout is clear and the plan details are easy to understand.
+                </p>
+              </div>
+
+              {/* Review 2: SM */}
+              <div className={`p-3 rounded-xl border ${theme.subCardBg} space-y-1.5 transition-all hover:border-[#D6B36A]/40`}>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-full bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-[11px] font-extrabold">
+                    SM
+                  </div>
+                  <div>
+                    <h4 className={`text-xs font-bold ${theme.textHeading}`}>Quick Navigation</h4>
+                    <div className="flex items-center gap-0.5 text-[#D6B36A]">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className="w-2.5 h-2.5 fill-current" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <p className={`text-[11px] ${theme.textMuted} leading-relaxed pl-9`}>
+                  Login, registration and investment plans are accessible without unnecessary steps.
+                </p>
+              </div>
+
+              {/* Review 3: HR */}
+              <div className={`p-3 rounded-xl border ${theme.subCardBg} space-y-1.5 transition-all hover:border-[#D6B36A]/40`}>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-full bg-violet-600/20 text-violet-400 border border-violet-500/30 flex items-center justify-center text-[11px] font-extrabold">
+                    HR
+                  </div>
+                  <div>
+                    <h4 className={`text-xs font-bold ${theme.textHeading}`}>Professional Design</h4>
+                    <div className="flex items-center gap-0.5 text-[#D6B36A]">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className="w-2.5 h-2.5 fill-current" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <p className={`text-[11px] ${theme.textMuted} leading-relaxed pl-9`}>
+                  The live chart and account links work smoothly on a mobile screen.
+                </p>
+              </div>
+
+            </div>
+
+            {/* Bottom 3-Metric Stats Footer Grid */}
+            <div className={`grid grid-cols-3 gap-2 pt-2 text-center border-t ${isLightMode ? 'border-[#E2E8F0]' : 'border-[#1E2633]'}`}>
+              <div className={`p-2.5 rounded-xl border ${theme.subCardBg}`}>
+                <div className="text-sm font-extrabold font-mono text-[#D6B36A]">
+                  {plans.length || '12'}
+                </div>
+                <div className={`text-[9px] ${theme.textMuted} uppercase font-semibold mt-0.5`}>
+                  Active Plans
+                </div>
+              </div>
+
+              <div className={`p-2.5 rounded-xl border ${theme.subCardBg}`}>
+                <div className="flex justify-center text-[#63B889]">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div className={`text-[9px] ${theme.textMuted} uppercase font-semibold mt-0.5`}>
+                  Insulated Service
+                </div>
+              </div>
+
+              <div className={`p-2.5 rounded-xl border ${theme.subCardBg}`}>
+                <div className="text-sm font-extrabold font-mono text-[#D6B36A]">
+                  24/7
+                </div>
+                <div className={`text-[9px] ${theme.textMuted} uppercase font-semibold mt-0.5`}>
+                  Online Access
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        {/* Footer */}
+        <footer className={`px-4 py-4 text-center border-t text-[10px] ${theme.textMuted} ${isLightMode ? 'bg-[#F8FAFC] border-[#E2E8F0]' : 'bg-[#080B0F] border-[#1C232E]'}`}>
+          <p>© {new Date().getFullYear()} {settings?.siteName || 'Prime Invest'}. All rights reserved.</p>
+        </footer>
+
+      </div>
+
+      {/* Settings Modal (Light / Dark Theme & Quick Links) */}
+      {showSettingsModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className={`w-full max-w-sm rounded-2xl p-5 border ${theme.appFrame} space-y-4 shadow-2xl`}>
+            <div className="flex items-center justify-between border-b pb-3 border-[#252E3E]">
+              <div className="flex items-center gap-2">
+                <Settings className="w-4 h-4 text-[#D6B36A]" />
+                <h3 className={`text-sm font-bold ${theme.textHeading}`}>Platform Settings</h3>
+              </div>
+              <button 
+                onClick={() => setShowSettingsModal(false)}
+                className="p-1 rounded-lg text-xs font-bold text-[#8A96A6] hover:text-[#D6B36A]"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="space-y-2 text-xs font-semibold">
               <button
-                type="button"
                 onClick={() => {
-                  setShowPlansModal(false);
+                  setShowSettingsModal(false);
                   setCurrentView('login');
                 }}
-                className="text-xs font-bold text-[#C2410C] dark:text-[#FB923C] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${theme.buttonOutline}`}
               >
-                <span>Sign in</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-2">
+                  <LogIn className="w-3.5 h-3.5 text-[#D6B36A]" />
+                  <span>Member Login</span>
+                </div>
+                <ChevronRight className="w-3.5 h-3.5 text-[#8A96A6]" />
               </button>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Info Modal */}
-      {showInfoModal && (
-        <div className="fixed inset-0 z-50 bg-[#111827]/50 dark:bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#140F0D] rounded-2xl border border-[#EFE2D1] dark:border-[#2D2019] shadow-[0_20px_54px_rgba(234,88,12,0.22)] dark:shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
-                <h3 className="font-jakarta text-base font-bold text-[#111827] dark:text-[#FAF7F2]">About {siteName}</h3>
-              </div>
               <button
-                type="button"
-                onClick={() => setShowInfoModal(false)}
-                className="w-9 h-9 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] text-[#57534E] dark:text-stone-300 hover:text-[#111827] dark:hover:text-white flex items-center justify-center cursor-pointer"
+                onClick={() => {
+                  setShowSettingsModal(false);
+                  setCurrentView('register');
+                }}
+                className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${theme.buttonOutline}`}
               >
-                <X className="w-4 h-4" />
+                <div className="flex items-center gap-2">
+                  <UserPlus className="w-3.5 h-3.5 text-[#D6B36A]" />
+                  <span>Register Free Account</span>
+                </div>
+                <ChevronRight className="w-3.5 h-3.5 text-[#8A96A6]" />
               </button>
-            </div>
-
-            <p className="text-sm text-[#374151] dark:text-[#D6CFC7] leading-relaxed">
-              {siteName} provides a fast, clear platform for savings schemes, automated daily yield allocations, and swift withdrawals.
-            </p>
-
-            <div className="space-y-2.5 bg-[#FFF9F2] dark:bg-[#19120F] p-4 rounded-xl border border-[#EFE2D1] dark:border-[#2D2019] text-xs font-medium">
-              <div className="flex items-center gap-2.5 text-[#111827] dark:text-[#FAF7F2]">
-                <ShieldCheck className="w-4 h-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                <span>Encrypted &amp; Protected Transactions</span>
-              </div>
-              <div className="flex items-center gap-2.5 text-[#111827] dark:text-[#FAF7F2]">
-                <Clock className="w-4 h-4 text-[#C2410C] dark:text-[#FB923C] shrink-0" />
-                <span>Automated Daily Payouts Every 24h</span>
-              </div>
-              <div className="flex items-center gap-2.5 text-[#111827] dark:text-[#FAF7F2]">
-                <Headphones className="w-4 h-4 text-[#EA580C] dark:text-[#FB923C] shrink-0" />
-                <span>24/7 Dedicated Investor Helpline</span>
-              </div>
             </div>
 
             <button
-              type="button"
-              onClick={() => setShowInfoModal(false)}
-              className="w-full min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-[#EA580C] via-[#C2410C] to-[#9A3412] text-white font-bold text-xs transition-transform active:scale-95 cursor-pointer shadow-[0_6px_20px_rgba(234,88,12,0.3)]"
+              onClick={() => setShowSettingsModal(false)}
+              className="w-full py-2.5 rounded-xl bg-[#D6B36A] text-xs font-bold text-[#0B0D10] hover:bg-[#E5C783] transition"
             >
               Close
             </button>
           </div>
         </div>
       )}
+
     </div>
   );
 }

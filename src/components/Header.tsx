@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ArrowLeft, Bell, Clock, Menu, User as UserIcon, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PrimeInvestLogo } from './PrimeInvestLogo';
-import { ThemeToggle } from './ThemeToggle';
 
 export function Header({
   title,
@@ -19,113 +18,121 @@ export function Header({
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
 
-  // Dashboard fallback header
+  // If on dashboard, render standard dashboard header
   if (currentView === 'dashboard') {
     return (
-      <header className="sticky top-0 z-40 w-full bg-gradient-to-r from-[#9A3412] via-[#C2410C] to-[#F97316] text-white border-b border-orange-300/25 shadow-[0_8px_28px_rgba(234,88,12,0.28)] transition-all duration-300">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <button
-            type="button"
+      <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-[#FDFBF7]/90 border-b border-[#EADCC9] shadow-xs transition-colors duration-200">
+        <div className="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+          {/* Logo & Brand */}
+          <div 
             onClick={() => setCurrentView('dashboard')}
-            className="flex items-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="flex items-center gap-2.5 cursor-pointer group"
           >
             <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
-            <span className="font-jakarta font-bold text-base sm:text-lg tracking-tight text-white">
-              {settings?.siteName || 'System Invest'}
-            </span>
-          </button>
+            <div>
+              <span className="font-extrabold text-base tracking-tight text-[#3C3024] group-hover:text-[#D09009] transition">
+                {settings?.siteName || 'Prime Invest'}
+              </span>
+              <span className="block text-[10px] text-[#8C7A6B] uppercase tracking-widest font-mono font-bold -mt-0.5">
+                {settings?.siteSubtitle || 'Wealth & Growth Partner'}
+              </span>
+            </div>
+          </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <ThemeToggle variant="header" id="header-theme-toggle" />
-
+          {/* Right Controls: Notification Bell + Menu */}
+          <div className="flex items-center gap-1.5">
+            {/* Notification Bell */}
             <button
-              type="button"
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative w-11 h-11 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors duration-200 cursor-pointer"
+              className="relative p-2 rounded-xl border border-[#EADCC9] bg-white/80 text-[#8C7A6B] hover:text-[#3C3024] hover:bg-[#FCF8F2] shadow-xs transition"
               aria-label="Notifications"
             >
-              <Bell className="w-5 h-5 text-[#FEF08A]" />
+              <Bell className="w-4 h-4 text-[#D09009]" />
+              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#D09009]"></span>
             </button>
 
+            {/* Menu Toggle */}
             <button
-              type="button"
               onClick={() => setShowMenu(!showMenu)}
-              className="w-11 h-11 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors duration-200 cursor-pointer"
+              className="p-2 rounded-xl border border-[#EADCC9] bg-white/80 text-[#8C7A6B] hover:text-[#3C3024] hover:bg-[#FCF8F2] shadow-xs transition"
               aria-label="Navigation Menu"
             >
-              {showMenu ? <X className="w-5 h-5 text-white" /> : <Menu className="w-5 h-5 text-white" />}
+              {showMenu ? <X className="w-4 h-4 text-[#3C3024]" /> : <Menu className="w-4 h-4 text-[#3C3024]" />}
             </button>
           </div>
         </div>
 
+        {/* Notifications Dropdown */}
         {showNotifications && (
-          <div className="absolute right-3 top-16 w-80 max-w-[calc(100vw-1.5rem)] p-4 rounded-2xl border border-[#EFE2D1] dark:border-[#2D2019] bg-white dark:bg-[#140F0D] shadow-[0_16px_40px_rgba(234,88,12,0.18)] dark:shadow-[0_18px_44px_rgba(0,0,0,0.6)] z-50 text-xs text-[#111827] dark:text-stone-100">
-            <div className="flex items-center justify-between pb-2.5 border-b border-[#F6ECDF] dark:border-[#2D2019] mb-2.5">
-              <span className="font-jakarta font-bold flex items-center gap-1.5 text-[#111827] dark:text-stone-100">
-                <Bell className="w-3.5 h-3.5 text-[#EA580C] dark:text-[#FB923C]" /> Notifications
+          <div className="absolute right-4 top-14 w-80 max-w-[calc(100vw-2rem)] p-4 rounded-2xl border border-[#EADCC9] bg-white/95 backdrop-blur-2xl shadow-xl shadow-[#3C3024]/10 z-50 text-xs text-[#3C3024]">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#EADCC9] mb-2.5">
+              <span className="font-bold flex items-center gap-1.5 text-[#3C3024]">
+                <Bell className="w-3.5 h-3.5 text-[#D09009]" /> Notifications & Alerts
               </span>
-              <button
-                type="button"
+              <button 
                 onClick={() => setShowNotifications(false)}
-                className="p-1 text-[#57534E] dark:text-stone-400 hover:text-[#111827] dark:hover:text-white transition cursor-pointer"
+                className="text-[#8C7A6B] hover:text-[#3C3024] transition"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
             <div className="space-y-2 max-h-60 overflow-y-auto">
-              <div className="p-3 rounded-xl border border-orange-200 dark:border-orange-800/50 bg-[#FFF7ED] dark:bg-orange-950/35">
-                <p className="font-semibold text-[#C2410C] dark:text-[#FB923C]">Official Notice</p>
-                <p className="mt-1 leading-relaxed text-xs text-[#374151] dark:text-stone-300">{settings.noticeBanner}</p>
+              <div className="p-3 rounded-xl border border-[#EADCC9] bg-[#FCF8F2]">
+                <p className="font-bold text-[#D09009]">Official Notice</p>
+                <p className="mt-1 leading-relaxed text-xs text-[#3C3024]">{settings.noticeBanner}</p>
+                <span className="text-[10px] mt-1.5 block text-[#8C7A6B]">Live Update</span>
               </div>
-              <div className="p-3 rounded-xl border border-[#BDE7D1] dark:border-emerald-800/50 bg-[#ECFDF5] dark:bg-emerald-950/35">
-                <p className="font-semibold text-[#15803D] dark:text-emerald-300">Payment Gateway Active</p>
-                <p className="mt-1 leading-relaxed text-xs text-[#374151] dark:text-stone-300">
-                  Easypaisa deposits to {settings.easypaisaTitle} ({settings.easypaisaAccount}) are active.
+              <div className="p-3 rounded-xl border border-[#EADCC9] bg-[#FCF8F2]">
+                <p className="font-bold text-[#15803D]">Payment Gateway Active</p>
+                <p className="mt-1 leading-relaxed text-xs text-[#3C3024]">
+                  Easypaisa deposits to {settings.easypaisaTitle} ({settings.easypaisaAccount}) are processed automatically.
                 </p>
               </div>
             </div>
           </div>
         )}
 
+        {/* Hamburger Quick Menu */}
         {showMenu && (
-          <div className="absolute right-3 top-16 w-64 p-3 rounded-2xl border border-[#EFE2D1] dark:border-[#2D2019] bg-white dark:bg-[#140F0D] shadow-[0_16px_40px_rgba(234,88,12,0.18)] dark:shadow-[0_18px_44px_rgba(0,0,0,0.6)] z-50 text-[#111827] dark:text-stone-100">
-            <div className="px-3 py-2 border-b border-[#F6ECDF] dark:border-[#2D2019] mb-1">
-              <p className="text-xs font-bold text-[#111827] dark:text-stone-100">{currentUser?.username || 'Guest'}</p>
-              <p className="text-xs text-[#57534E] dark:text-stone-400">{currentUser?.mobile || currentUser?.email || 'Not logged in'}</p>
+          <div className="absolute right-4 top-14 w-64 p-3 rounded-2xl border border-[#EADCC9] bg-white/95 backdrop-blur-2xl shadow-xl shadow-[#3C3024]/10 z-50 text-[#3C3024]">
+            <div className="px-3 py-2 border-b border-[#EADCC9] mb-1">
+              <p className="text-xs font-bold text-[#3C3024]">{currentUser?.username || 'Guest'}</p>
+              <p className="text-[11px] text-[#8C7A6B]">{currentUser?.email || 'Not logged in'}</p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <button
-                type="button"
                 onClick={() => { setCurrentView('plans'); setShowMenu(false); }}
-                className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition text-[#111827] dark:text-stone-100 hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511] hover:text-[#C2410C] dark:hover:text-[#FB923C] cursor-pointer"
+                className="w-full text-left px-3 py-2 rounded-xl text-xs transition text-[#8C7A6B] hover:bg-[#FCF8F2] hover:text-[#3C3024]"
               >
                 Investment Plans
               </button>
               <button
-                type="button"
                 onClick={() => { setCurrentView('invest-logs'); setShowMenu(false); }}
-                className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition text-[#111827] dark:text-stone-100 hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511] hover:text-[#C2410C] dark:hover:text-[#FB923C] cursor-pointer"
+                className="w-full text-left px-3 py-2 rounded-xl text-xs transition text-[#8C7A6B] hover:bg-[#FCF8F2] hover:text-[#3C3024]"
               >
-                My Plans
+                My Plans & Tasks
               </button>
               <button
-                type="button"
+                onClick={() => { setCurrentView('tasks'); setShowMenu(false); }}
+                className="w-full text-left px-3 py-2 rounded-xl text-xs transition text-[#8C7A6B] hover:bg-[#FCF8F2] hover:text-[#3C3024]"
+              >
+                Daily ROI Tasks
+              </button>
+              <button
                 onClick={() => { setCurrentView('referrals'); setShowMenu(false); }}
-                className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition text-[#111827] dark:text-stone-100 hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511] hover:text-[#C2410C] dark:hover:text-[#FB923C] cursor-pointer"
+                className="w-full text-left px-3 py-2 rounded-xl text-xs transition text-[#8C7A6B] hover:bg-[#FCF8F2] hover:text-[#3C3024]"
               >
                 Referral Network
               </button>
               <button
-                type="button"
                 onClick={() => { setCurrentView('deposit-history'); setShowMenu(false); }}
-                className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition text-[#111827] dark:text-stone-100 hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511] hover:text-[#C2410C] dark:hover:text-[#FB923C] cursor-pointer"
+                className="w-full text-left px-3 py-2 rounded-xl text-xs transition text-[#8C7A6B] hover:bg-[#FCF8F2] hover:text-[#3C3024]"
               >
                 Deposit History
               </button>
               <button
-                type="button"
                 onClick={() => { setCurrentView('withdraw-history'); setShowMenu(false); }}
-                className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition text-[#111827] dark:text-stone-100 hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511] hover:text-[#C2410C] dark:hover:text-[#FB923C] cursor-pointer"
+                className="w-full text-left px-3 py-2 rounded-xl text-xs transition text-[#8C7A6B] hover:bg-[#FCF8F2] hover:text-[#3C3024]"
               >
                 Withdraw History
               </button>
@@ -138,63 +145,60 @@ export function Header({
 
   // Inner Views Header
   return (
-    <header className="sticky top-0 z-40 w-full bg-gradient-to-r from-[#9A3412] via-[#C2410C] to-[#F97316] text-white border-b border-orange-300/25 shadow-[0_8px_28px_rgba(234,88,12,0.28)] transition-all duration-300">
-      <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-[#FDFBF7]/90 border-b border-[#EADCC9] shadow-xs transition-colors duration-200">
+      <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+        {/* Back Button */}
         {showBack ? (
           <button
-            type="button"
             onClick={() => setCurrentView('dashboard')}
-            className="w-11 h-11 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors duration-200 cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-xl border border-[#EADCC9] bg-white/90 text-[#3C3024] hover:bg-[#FCF8F2] flex items-center justify-center transition shadow-xs"
             aria-label="Go Back"
           >
-            <ArrowLeft className="w-5 h-5 text-white" />
+            <ArrowLeft className="w-4 h-4 text-[#3C3024]" />
           </button>
         ) : (
-          <div className="w-11 shrink-0" />
+          <div className="w-10" />
         )}
 
-        <div className="flex items-center gap-2.5 min-w-0">
+        {/* Center Pill Badge */}
+        <div className="flex items-center gap-2.5 px-4 py-1.5 rounded-xl border border-[#EADCC9] bg-white/90 backdrop-blur-md shadow-xs">
           <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
-          <div className="text-left min-w-0">
-            <h1 className="font-jakarta text-sm sm:text-base font-bold leading-tight text-white truncate">
-              {title || settings?.siteName || 'System Invest'}
+          <div className="text-left">
+            <h1 className="text-xs sm:text-sm font-bold leading-tight text-[#3C3024]">
+              {title || settings?.siteName || 'Prime Invest'}
             </h1>
             {subtitle && (
-              <p className="text-xs font-medium leading-none text-orange-100/95 mt-1 truncate">
+              <p className="text-[10px] font-semibold leading-none text-[#8C7A6B]">
                 {subtitle}
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <ThemeToggle variant="header" id="inner-header-theme-toggle" />
-
+        {/* Right Action: Action button */}
+        <div className="flex items-center gap-1.5">
           {rightAction === 'history' && (
             <button
-              type="button"
               onClick={() => setCurrentView('deposit-history')}
-              className="w-11 h-11 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors duration-200 cursor-pointer"
+              className="w-10 h-10 rounded-xl border border-[#EADCC9] bg-white/90 text-[#8C7A6B] hover:text-[#3C3024] hover:bg-[#FCF8F2] flex items-center justify-center transition shadow-xs"
               title="Payment History"
             >
-              <Clock className="w-5 h-5 text-[#FEF08A]" />
+              <Clock className="w-4 h-4 text-[#D09009]" />
             </button>
           )}
           {rightAction === 'profile' && (
             <button
-              type="button"
               onClick={() => setCurrentView('profile')}
-              className="w-11 h-11 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors duration-200 cursor-pointer"
+              className="w-10 h-10 rounded-xl border border-[#EADCC9] bg-white/90 text-[#8C7A6B] hover:text-[#3C3024] hover:bg-[#FCF8F2] flex items-center justify-center transition shadow-xs"
               title="My Profile"
             >
-              <UserIcon className="w-5 h-5 text-white" />
+              <UserIcon className="w-4 h-4 text-[#D09009]" />
             </button>
           )}
           {rightAction === 'add' && (
             <button
-              type="button"
               onClick={() => setCurrentView('plans')}
-              className="w-11 h-11 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#EA580C] border border-white/30 flex items-center justify-center text-white transition-transform active:scale-95 font-bold text-xl cursor-pointer shadow-sm"
+              className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#F5BE27] to-[#D09009] hover:from-[#F7C63D] hover:to-[#B87D05] flex items-center justify-center text-white shadow-md shadow-[#D09009]/20 hover:scale-105 transition font-bold text-lg"
               title="Buy Plan"
             >
               +

@@ -1,26 +1,24 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import {
-  initializeFirestore,
-  doc,
-  getDocFromServer,
+import { getAuth } from 'firebase/auth';
+import { 
+  getFirestore, 
+  doc, 
+  setDoc, 
+  getDoc, 
+  getDocs, 
+  collection, 
+  updateDoc, 
+  deleteDoc, 
+  onSnapshot 
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-// Initialize Firestore with robust long polling to ensure reliable connection in web iframes and proxies
-export const db = initializeFirestore(
-  app,
-  {
-    experimentalForceLongPolling: true,
-  },
-  firebaseConfig.firestoreDatabaseId
-);
+// Initialize Firestore with database ID from configuration
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export enum OperationType {
   CREATE = 'create',
@@ -48,45 +46,7 @@ export interface FirestoreErrorInfo {
   };
 }
 
-let quotaExceededFlag = false;
-
-export function isQuotaExceededError(error: unknown): boolean {
-  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
-  return (
-    msg.includes('quota') ||
-    msg.includes('resource-exhausted') ||
-    msg.includes('free daily')
-  );
-}
-
-export function isFirestoreQuotaExceeded(): boolean {
-  return quotaExceededFlag;
-}
-
-// Startup connection check using getDocFromServer
-async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (isQuotaExceededError(error)) {
-      quotaExceededFlag = true;
-      console.warn(
-        'Firestore free-tier daily quota reached; running with cached local data until daily reset.'
-      );
-      return;
-    }
-    if (error instanceof Error && error.message.toLowerCase().includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-void testConnection();
-
-export function handleFirestoreError(
-  error: unknown,
-  operationType: OperationType,
-  path: string | null
-) {
+export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
   const errorMessage = error instanceof Error ? error.message : String(error);
   const errInfo: FirestoreErrorInfo = {
     error: errorMessage,
@@ -96,42 +56,18 @@ export function handleFirestoreError(
       emailVerified: auth.currentUser?.emailVerified || null,
       isAnonymous: auth.currentUser?.isAnonymous || null,
       tenantId: auth.currentUser?.tenantId || null,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
+      providerInfo: auth.currentUser?.providerData?.map((provider) => ({
+        providerId: provider.providerId,
+        email: provider.email,
+      })) || [],
     },
     operationType,
     path,
   };
-
-  if (isQuotaExceededError(error)) {
-    quotaExceededFlag = true;
-    console.warn(
-      `Firestore quota limit reached during ${operationType} on ${path || 'database'}; using cached data.`
-    );
-    return errInfo;
-  }
-
-  // Gracefully handle temporary backend connection or offline notices
-  if (
-    errorMessage.toLowerCase().includes('unavailable') ||
-    errorMessage.toLowerCase().includes('offline') ||
-    errorMessage.toLowerCase().includes('could not reach')
-  ) {
-    console.warn(
-      `Firestore operating with local cache for ${path || 'operation'} (${operationType}): ${errorMessage}`
-    );
-    return errInfo;
-  }
-
   console.error('Firestore Error: ', JSON.stringify(errInfo));
-  if (
-    errorMessage.toLowerCase().includes('permission') ||
-    errorMessage.toLowerCase().includes('insufficient')
-  ) {
+  if (errorMessage.toLowerCase().includes('permission') || errorMessage.toLowerCase().includes('insufficient')) {
     throw new Error(JSON.stringify(errInfo));
   }
   return errInfo;
 }
+

@@ -14,15 +14,24 @@ import {
 } from '../types';
 
 
-// Admin member accounts are verified and managed server-side (never seeded with hardcoded client passwords)
-export const INITIAL_ADMIN_MEMBERS: AdminMember[] = [];
+export const INITIAL_ADMIN_MEMBERS: AdminMember[] = [
+  {
+    id: 'adm-1',
+    name: 'Muhammad Adnan (Head Admin)',
+    email: 'adnansanghri41@gmail.com',
+    role: 'Super Admin',
+    status: 'active',
+    lastActive: 'Active Now',
+    phone: '+92 349 3169701'
+  }
+];
 
 export const INITIAL_CURRENCY_ACCOUNTS: CurrencyAccount[] = [
   {
     id: 'acc-1',
     gatewayType: 'Easypaisa',
     bankName: 'Telenor Microfinance Bank (Easypaisa)',
-    accountTitle: 'MUMTAZ MAI / SYSTEM INVEST',
+    accountTitle: 'MUMTAZ MAI / SARMAYA OFFICIAL',
     accountNumber: '03493169701',
     instructions: 'Send exact PKR deposit amount via Easypaisa App. Upload screenshot proof with visible TRX ID.',
     dailyLimit: 2500000,
@@ -33,7 +42,7 @@ export const INITIAL_CURRENCY_ACCOUNTS: CurrencyAccount[] = [
     id: 'acc-2',
     gatewayType: 'JazzCash',
     bankName: 'Mobilink Microfinance Bank (JazzCash)',
-    accountTitle: 'SYSTEM INVEST OFFICIAL',
+    accountTitle: 'SARMAYA TRADING REVENUE',
     accountNumber: '0300 1234567',
     instructions: 'Direct transfer to JazzCash merchant/mobile wallet. Ensure TID receipt is attached.',
     dailyLimit: 2500000,
@@ -44,7 +53,7 @@ export const INITIAL_CURRENCY_ACCOUNTS: CurrencyAccount[] = [
     id: 'acc-3',
     gatewayType: 'Bank Transfer',
     bankName: 'Meezan Islamic Bank Limited',
-    accountTitle: 'SYSTEM INVEST FINANCIALS',
+    accountTitle: 'SARMAYA X PROFIT FINANCIAL SOLUTIONS',
     accountNumber: '02890104829102',
     iban: 'PK45MEZN0002890104829102',
     instructions: 'Interbank Fund Transfer (IBFT). Corporate settlement account with automated reconciliation.',
@@ -56,7 +65,7 @@ export const INITIAL_CURRENCY_ACCOUNTS: CurrencyAccount[] = [
     id: 'acc-4',
     gatewayType: 'SadaPay',
     bankName: 'SadaPay Business Portal',
-    accountTitle: 'SYSTEM INVEST TREASURY',
+    accountTitle: 'SARMAYA TREASURY',
     accountNumber: '0310 9988776',
     instructions: 'Fast 0% fee deposit via SadaPay handle or account number.',
     dailyLimit: 1000000,
@@ -106,7 +115,7 @@ export const INITIAL_TASKS_REWARDS: TaskReward[] = [
     title: 'Join Official WhatsApp Broadcast Community',
     rewardAmount: 60,
     taskType: 'whatsapp',
-    linkUrl: 'https://chat.whatsapp.com/systeminvestofficial',
+    linkUrl: 'https://chat.whatsapp.com/sarmayaxprofit',
     totalCompletions: 0,
     status: 'active'
   },
@@ -115,7 +124,7 @@ export const INITIAL_TASKS_REWARDS: TaskReward[] = [
     title: 'Join Telegram Channel for Live Payment Slips',
     rewardAmount: 50,
     taskType: 'telegram',
-    linkUrl: 'https://t.me/systeminvest_official',
+    linkUrl: 'https://t.me/sarmayaxprofit_official',
     totalCompletions: 0,
     status: 'active'
   },
@@ -124,7 +133,7 @@ export const INITIAL_TASKS_REWARDS: TaskReward[] = [
     title: 'Subscribe YouTube Channel & Watch Daily Briefing',
     rewardAmount: 75,
     taskType: 'youtube',
-    linkUrl: 'https://youtube.com/@systeminvest',
+    linkUrl: 'https://youtube.com/@sarmayaxprofit',
     totalCompletions: 0,
     status: 'active'
   },

@@ -1,18 +1,16 @@
-import React from 'react';
-
 export function PrimeInvestLogo({ 
   size = 'md', 
   className = '',
   customLogoUrl
 }: { 
   size?: 'sm' | 'md' | 'lg' | 'xl'; 
-  className?: string; 
-  customLogoUrl?: string; 
+  className?: string;
+  customLogoUrl?: string;
 }) {
   const sizeMap = {
-    sm: 'w-9 h-9',
-    md: 'w-11 h-11',
-    lg: 'w-16 h-16',
+    sm: 'w-8 h-8',
+    md: 'w-10 h-10',
+    lg: 'w-14 h-14',
     xl: 'w-20 h-20',
   };
 
@@ -21,10 +19,10 @@ export function PrimeInvestLogo({
       <div className={`relative flex items-center justify-center shrink-0 ${sizeMap[size]} ${className}`}>
         <img 
           src={customLogoUrl} 
-          alt="System Invest Logo" 
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-contain rounded-full"
+          alt="Site Logo" 
+          className="w-full h-full object-contain rounded-2xl drop-shadow-md"
           onError={(e) => {
+            // fallback if custom image fails to load
             (e.currentTarget as HTMLElement).style.display = 'none';
           }}
         />
@@ -34,105 +32,54 @@ export function PrimeInvestLogo({
 
   return (
     <div className={`relative flex items-center justify-center shrink-0 ${sizeMap[size]} ${className}`}>
-      <svg viewBox="0 0 100 100" className="w-full h-full">
-        <defs>
-          <linearGradient id="spfNavyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#EA580C" />
-            <stop offset="55%" stopColor="#C2410C" />
-            <stop offset="100%" stopColor="#7C2D12" />
-          </linearGradient>
-          <linearGradient id="spfBronzeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FDBA74" />
-            <stop offset="50%" stopColor="#FB923C" />
-            <stop offset="100%" stopColor="#EA580C" />
-          </linearGradient>
-        </defs>
-
-        {/* Outer Circular Medallion */}
-        <circle cx="50" cy="50" r="47" fill="#FFFFFF" stroke="url(#spfBronzeGrad)" strokeWidth="2.5" />
-        <circle cx="50" cy="50" r="42" fill="#FFF9F2" stroke="#EFE2D1" strokeWidth="1" />
-
-        {/* Molten Orange Heraldic Shield */}
-        <path 
-          d="M50,18 L68,25.5 L68,45 C68,56.5 58.5,66 50,70 C41.5,66 32,56.5 32,45 L32,25.5 Z" 
-          fill="url(#spfNavyGrad)" 
-          stroke="url(#spfBronzeGrad)" 
-          strokeWidth="1.8" 
-        />
-
-        {/* Inner Shield Hairline */}
-        <path 
-          d="M50,22 L64,28 L64,44 C64,53.5 56.5,61.5 50,65 C43.5,61.5 36,53.5 36,44 L36,28 Z" 
-          fill="none" 
-          stroke="rgba(255,255,255,0.28)" 
-          strokeWidth="0.8" 
-        />
-
-        {/* Luminous Tangerine Growth Bars */}
-        <rect x="39" y="45" width="3.5" height="9" rx="0.8" fill="url(#spfBronzeGrad)" />
-        <rect x="45" y="39" width="3.5" height="15" rx="0.8" fill="url(#spfBronzeGrad)" />
-        <rect x="51" y="33" width="3.5" height="21" rx="0.8" fill="url(#spfBronzeGrad)" />
-        <rect x="57" y="28" width="3.5" height="26" rx="0.8" fill="url(#spfBronzeGrad)" />
-
-        {/* Subtle Growth Line */}
-        <path 
-          d="M38,46 L47,36 L53,40 L62,27" 
-          fill="none" 
-          stroke="#FFFFFF" 
-          strokeWidth="1.8" 
-          strokeLinecap="round" 
-          strokeLinejoin="round" 
-        />
-
-        {/* Brand Wordmark */}
-        <text 
-          x="50" 
-          y="80.5" 
-          textAnchor="middle" 
-          fontSize="6" 
-          fontWeight="800" 
-          fontFamily="'Outfit', sans-serif" 
-          letterSpacing="0.8" 
-          fill="#111827"
-        >
-          SYSTEM
-        </text>
-
-        <line x1="23" y1="86" x2="32" y2="86" stroke="#EA580C" strokeWidth="1" strokeLinecap="round" />
-        <text 
-          x="50" 
-          y="88.5" 
-          textAnchor="middle" 
-          fontSize="4.6" 
-          fontWeight="700" 
-          fontFamily="'Outfit', sans-serif" 
-          letterSpacing="0.9" 
-          fill="#C2410C"
-        >
-          INVEST
-        </text>
-        <line x1="68" y1="86" x2="77" y2="86" stroke="#EA580C" strokeWidth="1" strokeLinecap="round" />
-      </svg>
+      {/* Subtle metallic frame */}
+      <div className="relative w-full h-full rounded-xl p-[1px] bg-gradient-to-b from-[#D6B36A]/40 via-[#252B33] to-[#1D232A] shadow-md shadow-black/40">
+        <div className="w-full h-full rounded-[11px] bg-[#11151A] flex items-center justify-center overflow-hidden border border-[#252B33]">
+          <svg viewBox="0 0 100 100" className="w-3/5 h-3/5">
+            <defs>
+              <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#E5C783" />
+                <stop offset="50%" stopColor="#D6B36A" />
+                <stop offset="100%" stopColor="#A88745" />
+              </linearGradient>
+            </defs>
+            {/* Elegant Geometric Emblem */}
+            <polygon points="50,10 85,28 85,72 50,90 15,72 15,28" fill="none" stroke="url(#goldGrad)" strokeWidth="3" />
+            <polygon points="50,18 78,32 78,68 50,82 22,68 22,32" fill="#171C22" stroke="#252B33" strokeWidth="1" />
+            
+            {/* Geometric Growth Symbol */}
+            <path d="M32,60 L42,46 L50,54 L58,46 L68,60 Z" fill="url(#goldGrad)" opacity="0.9" />
+            <path d="M30,58 L45,43 L55,51 L70,36" fill="none" stroke="#E5C783" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            <polygon points="70,32 73,39 65,37" fill="#E5C783" />
+          </svg>
+        </div>
+      </div>
     </div>
   );
 }
 
-export const SystemInvestLogo = PrimeInvestLogo;
-export const SystemsHubPayLogo = PrimeInvestLogo;
-export const NationalSavingsLogo = PrimeInvestLogo;
+export const TradeApexLogo = PrimeInvestLogo;
+export const SarmayaXProfitLogo = PrimeInvestLogo;
 
 export function EasypaisaLogo({ className = 'w-6 h-6' }: { className?: string }) {
   return (
-    <div className={`flex items-center justify-center rounded-lg bg-[#00A859] text-white font-extrabold tracking-tight text-[11px] ${className}`}>
-      EP
+    <div className={`relative rounded-lg bg-[#10231A] border border-[#63B889]/30 p-1 flex items-center justify-center ${className}`}>
+      <svg viewBox="0 0 40 40" className="w-full h-full text-[#63B889] fill-current">
+        <circle cx="20" cy="20" r="16" fill="#10231A" stroke="#63B889" strokeWidth="1.5" />
+        <path d="M12,20 C12,15.5 15.5,12 20,12 C24.5,12 28,15.5 28,20 C28,24.5 24.5,28 20,28 C16.5,28 13.5,25.8 12.4,22.7" fill="none" stroke="#63B889" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="20" cy="20" r="3" fill="#63B889" />
+      </svg>
     </div>
   );
 }
 
 export function JazzcashLogo({ className = 'w-6 h-6' }: { className?: string }) {
   return (
-    <div className={`flex items-center justify-center rounded-lg bg-[#E4002B] text-white font-extrabold tracking-tight text-[11px] ${className}`}>
-      JC
+    <div className={`relative rounded-lg bg-[#291516] border border-[#D36B6B]/30 p-1 flex items-center justify-center ${className}`}>
+      <svg viewBox="0 0 40 40" className="w-full h-full">
+        <circle cx="20" cy="20" r="16" fill="#291516" stroke="#D36B6B" strokeWidth="1.5" />
+        <text x="20" y="25" textAnchor="middle" fill="#D36B6B" fontWeight="800" fontSize="12" fontFamily="sans-serif">JC</text>
+      </svg>
     </div>
   );
 }

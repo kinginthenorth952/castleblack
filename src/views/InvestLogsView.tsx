@@ -1,17 +1,22 @@
 import { useState } from 'react';
-import {
-  CheckCircle2,
-  LineChart,
-  ShoppingCart,
-  Wallet,
+import { 
+  CheckCircle2, 
+  Clock, 
+  LineChart, 
+  Play, 
+  Plus, 
+  ShoppingBag, 
+  ShoppingCart, 
+  Wallet 
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
 
 export function InvestLogsView() {
-  const { userPlans, currentUser, settings, setCurrentView } = useApp();
+  const { userPlans, currentUser, settings, setCurrentView, claimDailyTask } = useApp();
   const [activeTab, setActiveTab] = useState<'ALL' | 'ACTIVE' | 'COMPLETED'>('ALL');
 
+  // Filter strictly by logged-in user to guarantee fresh state for new users
   const myPlans = userPlans.filter((p) => p.userId === currentUser?.id);
 
   const filteredPlans = myPlans.filter((p) => {
@@ -25,54 +30,49 @@ export function InvestLogsView() {
   const totalEarned = myPlans.reduce((sum, p) => sum + p.earnedSoFar, 0);
 
   return (
-    <div className="w-full min-h-screen bg-transparent pb-28 text-[#111827] dark:text-[#FAF7F2] flex flex-col items-center transition-colors duration-300">
-      <Header
-        title={settings?.siteName || 'System Invest'}
-        subtitle="My Investment Plans"
-        showBack
-        rightAction="add"
-      />
+    <div className="w-full min-h-screen bg-[#FDFBF7] pb-24 text-[#3C3024] flex flex-col items-center">
+      <Header title={settings?.siteName || 'Prime Invest'} subtitle="My Plans & Tasks" showBack rightAction="add" />
 
-      <main className="w-full max-w-2xl px-3 sm:px-4 space-y-4 sm:space-y-5 mt-4 sm:mt-6">
+      <main className="w-full max-w-2xl px-4 space-y-4 mt-2">
         {/* Top Overview Card */}
-        <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-5 shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-none transition-colors duration-300">
+        <div className="rounded-2xl bg-white border border-[#EADCC9] p-5 shadow-sm">
           <div className="flex items-center gap-3.5 mb-4">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-b from-[#EA580C] to-[#9A3412] flex items-center justify-center text-white shadow-[0_4px_12px_rgba(234,88,12,0.28)] shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] flex items-center justify-center text-[#D09009] shadow-xs">
               <LineChart className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-jakarta text-base font-bold text-[#111827] dark:text-[#FAF7F2]">My Investment Plans</h2>
-              <p className="text-xs text-[#374151] dark:text-[#D6CFC7]">
-                Track earnings, durations, and automated daily payouts.
+              <h2 className="text-base font-bold text-[#3C3024]">My Plans & Tasks</h2>
+              <p className="text-xs text-[#8C7A6B]">
+                Track earnings, timers, and daily performance tasks.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-[#F6ECDF] dark:border-[#2D2019] text-center">
-            <div className="p-3 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019]">
-              <span className="text-[11px] text-[#57534E] dark:text-stone-400 uppercase font-bold block">
-                Active Plans
+          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#EADCC9] text-center">
+            <div className="p-2.5 rounded-xl bg-[#FCF8F2] border border-[#EADCC9]">
+              <span className="text-[10px] text-[#8C7A6B] uppercase font-semibold block">
+                ACTIVE PLANS
               </span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#C2410C] dark:text-[#FB923C]">
+              <span className="text-base font-bold text-[#D09009]">
                 {activePlansCount}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019]">
-              <span className="text-[11px] text-[#57534E] dark:text-stone-400 uppercase font-bold block">
-                Total Invested
+            <div className="p-2.5 rounded-xl bg-[#FCF8F2] border border-[#EADCC9]">
+              <span className="text-[10px] text-[#8C7A6B] uppercase font-semibold block">
+                TOTAL INVESTED
               </span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#111827] dark:text-[#FAF7F2]">
-                Rs {totalInvested.toLocaleString()}
+              <span className="text-base font-bold text-[#3C3024]">
+                Rs{totalInvested.toLocaleString()}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019]">
-              <span className="text-[11px] text-[#57534E] dark:text-stone-400 uppercase font-bold block">
-                Total Earned
+            <div className="p-2.5 rounded-xl bg-[#FCF8F2] border border-[#EADCC9]">
+              <span className="text-[10px] text-[#8C7A6B] uppercase font-semibold block">
+                TOTAL EARNED
               </span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400">
-                Rs {totalEarned.toLocaleString()}
+              <span className="text-base font-bold text-[#15803D]">
+                Rs{totalEarned.toLocaleString()}
               </span>
             </div>
           </div>
@@ -81,30 +81,21 @@ export function InvestLogsView() {
         {/* Tabs Filter */}
         <div className="grid grid-cols-3 gap-2">
           {(['ALL', 'ACTIVE', 'COMPLETED'] as const).map((tab) => {
-            const count =
-              tab === 'ALL'
-                ? myPlans.length
-                : tab === 'ACTIVE'
-                  ? activePlansCount
-                  : myPlans.filter((p) => p.status === 'completed').length;
-
+            const count = tab === 'ALL' 
+              ? myPlans.length 
+              : tab === 'ACTIVE' 
+                ? activePlansCount 
+                : myPlans.filter(p => p.status === 'completed').length;
+            
             const isActive = activeTab === tab;
-            const tabColor =
-              tab === 'ALL'
-                ? 'from-[#EA580C] to-[#9A3412]'
-                : tab === 'ACTIVE'
-                  ? 'from-[#16A34A] to-[#15803D]'
-                  : 'from-[#FB923C] to-[#D97706]';
-
             return (
               <button
                 key={tab}
-                type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`min-h-[42px] py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
+                className={`py-2.5 rounded-xl text-xs font-bold transition ${
                   isActive
-                    ? `bg-gradient-to-b ${tabColor} text-white shadow-[0_4px_14px_rgba(234,88,12,0.24)]`
-                    : 'bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] text-[#374151] dark:text-stone-300 hover:text-[#111827] dark:hover:text-white'
+                    ? 'bg-gradient-to-r from-[#F5BE27] to-[#D09009] text-white shadow-xs'
+                    : 'bg-white border border-[#EADCC9] text-[#8C7A6B] hover:border-[#D09009]/50 hover:text-[#3C3024]'
                 }`}
               >
                 {tab} ({count})
@@ -113,92 +104,103 @@ export function InvestLogsView() {
           })}
         </div>
 
-        <div className="flex items-center justify-between px-1">
-          <h3 className="font-jakarta text-sm font-bold text-[#111827] dark:text-[#FAF7F2]">Investment Plans</h3>
-          <span className="text-xs text-[#C2410C] dark:text-[#FB923C] font-bold tabular-nums">
+        {/* Heading with records count */}
+        <div className="flex items-center justify-between px-2 pt-1">
+          <h3 className="text-sm font-bold text-[#3C3024]">Investment Plans</h3>
+          <span className="text-[11px] text-[#D09009] font-bold">
             {filteredPlans.length} records
           </span>
         </div>
 
+        {/* Plans List or Empty State */}
         {filteredPlans.length === 0 ? (
-          <div className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-8 flex flex-col items-center justify-center text-center shadow-[0_8px_24px_rgba(234,88,12,0.08)] dark:shadow-none space-y-2">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#EA580C] text-white flex items-center justify-center mb-1 shadow-[0_4px_14px_rgba(234,88,12,0.28)]">
-              <Wallet className="w-6 h-6" />
+          <div className="rounded-2xl bg-white border border-[#EADCC9] p-10 flex flex-col items-center justify-center text-center shadow-sm space-y-2">
+            <div className="w-14 h-14 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] text-[#D09009] flex items-center justify-center mb-1">
+              <Wallet className="w-6 h-6 opacity-75" />
             </div>
-            <h4 className="font-jakarta text-sm font-bold text-[#111827] dark:text-[#FAF7F2]">No Plan Found</h4>
-            <p className="text-xs text-[#57534E] dark:text-stone-400">
-              No investment portfolios matching this category.
-            </p>
+            <h4 className="text-sm font-bold text-[#3C3024]">No Plan Found</h4>
+            <p className="text-xs text-[#8C7A6B]">No investment portfolios matching this category.</p>
 
             <button
-              type="button"
               onClick={() => setCurrentView('plans')}
-              className="min-h-[44px] mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FB923C] to-[#EA580C] text-white font-bold text-xs flex items-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-[0_6px_18px_rgba(234,88,12,0.28)]"
+              className="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F5BE27] to-[#D09009] hover:from-[#F7C63D] hover:to-[#B87D05] active:scale-95 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-[#D09009]/20 transition"
             >
               <ShoppingCart className="w-4 h-4" />
-              <span>Explore Plans</span>
+              <span>EXPLORE PLANS</span>
             </button>
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredPlans.map((plan) => (
-              <div
-                key={plan.id}
-                className="rounded-2xl bg-white dark:bg-[#140F0D] border border-[#EFE2D1] dark:border-[#2D2019] p-4 shadow-[0_8px_24px_rgba(234,88,12,0.07)] dark:shadow-none flex flex-col space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white flex items-center justify-center font-bold text-sm">
-                      {plan.planName.slice(-1)}
+            {filteredPlans.map((plan) => {
+              const todayStr = new Date().toDateString();
+              const alreadyClaimedToday = plan.lastClaimDate === todayStr;
+
+              return (
+                <div
+                  key={plan.id}
+                  className="rounded-2xl bg-white border border-[#EADCC9] p-4 shadow-sm flex flex-col space-y-3 hover:border-[#D09009]/50 transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-10 h-10 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] text-[#D09009] flex items-center justify-center font-bold text-sm">
+                        {plan.planName.slice(-1)}
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-[#3C3024]">{plan.planName}</h4>
+                        <span className="text-[10px] text-[#8C7A6B]">
+                          Price: Rs{plan.price.toLocaleString()} • Day {plan.daysPassed}/{plan.durationDays}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#111827] dark:text-[#FAF7F2]">{plan.planName}</h4>
-                      <span className="text-xs text-[#57534E] dark:text-stone-400 tabular-nums">
-                        Price: Rs {plan.price.toLocaleString()} · Day {plan.daysPassed}/{plan.durationDays}
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${
+                        plan.status === 'active'
+                          ? 'bg-[#FCF8F2] text-[#15803D] border-[#EADCC9]'
+                          : 'bg-[#FCF8F2] text-[#8C7A6B] border-[#EADCC9]'
+                      }`}
+                    >
+                      {plan.status}
+                    </span>
+                  </div>
+
+                  {/* Progress Stats */}
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl bg-[#FCF8F2] border border-[#EADCC9]">
+                      <span className="text-[10px] text-[#8C7A6B] block font-semibold">Daily Yield</span>
+                      <span className="font-bold text-[#15803D]">
+                        Rs{plan.dailyEarning.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-[#FCF8F2] border border-[#EADCC9]">
+                      <span className="text-[10px] text-[#8C7A6B] block font-semibold">Total Earned</span>
+                      <span className="font-bold text-[#D09009]">
+                        Rs{plan.earnedSoFar.toLocaleString()} / Rs{plan.totalEarningTarget.toLocaleString()}
                       </span>
                     </div>
                   </div>
-                  <span
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase ${
-                      plan.status === 'active'
-                        ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 border border-[#BDE7D1] dark:border-emerald-800/50 text-[#15803D] dark:text-emerald-400'
-                        : 'bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019] text-[#57534E] dark:text-stone-400'
-                    }`}
-                  >
-                    {plan.status}
-                  </span>
-                </div>
 
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="p-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019]">
-                    <span className="text-[11px] text-[#57534E] dark:text-stone-400 block font-medium">
-                      Daily Yield
-                    </span>
-                    <span className="font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400">
-                      Rs {plan.dailyEarning.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#FFF9F2] dark:bg-[#19120F] border border-[#EFE2D1] dark:border-[#2D2019]">
-                    <span className="text-[11px] text-[#57534E] dark:text-stone-400 block font-medium">
-                      Total Earned
-                    </span>
-                    <span className="font-bold font-mono tabular-nums text-[#C2410C] dark:text-[#FB923C]">
-                      Rs {plan.earnedSoFar.toLocaleString()} / Rs{' '}
-                      {plan.totalEarningTarget.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-
-                {plan.status === 'active' && (
-                  <div className="pt-1">
-                    <div className="w-full py-2.5 px-3 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/45 border border-[#BDE7D1] dark:border-emerald-800/50 text-[#15803D] dark:text-emerald-400 text-xs font-bold flex items-center justify-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-emerald-400" />
-                      <span>Auto-Credited Every 24h · Rs {plan.dailyEarning.toLocaleString()}/day</span>
+                  {/* Action */}
+                  {plan.status === 'active' && (
+                    <div className="pt-1">
+                      {alreadyClaimedToday ? (
+                        <div className="w-full py-2.5 rounded-xl bg-[#FCF8F2] border border-[#EADCC9] text-[#15803D] text-xs font-bold flex items-center justify-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
+                          <span>Today's Earning Claimed</span>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => claimDailyTask(plan.id)}
+                          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#F5BE27] to-[#D09009] hover:from-[#F7C63D] hover:to-[#B87D05] active:scale-[0.99] text-white font-bold text-xs shadow-md shadow-[#D09009]/20 transition flex items-center justify-center gap-2"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Verify & Claim Rs{plan.dailyEarning.toLocaleString()}</span>
+                        </button>
+                      )}
                     </div>
-                  </div>
-                )}
-              </div>
-            ))}
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </main>

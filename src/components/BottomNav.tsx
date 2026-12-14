@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Home, Layers, FileText, Plus, User } from 'lucide-react';
+import { CheckSquare, Home, Layers, PlayCircle, Plus, User, Zap } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { PrimeInvestLogo } from './PrimeInvestLogo';
 import { QuickActionSheet } from './QuickActionSheet';
 import { ProfitCalculatorModal } from './ProfitCalculatorModal';
 import { CommissionTransferModal } from './CommissionTransferModal';
 
 export function BottomNav() {
-  const { currentView, setCurrentView } = useApp();
+  const { currentView, setCurrentView, settings } = useApp();
   const [showQuickSheet, setShowQuickSheet] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
@@ -18,79 +19,92 @@ export function BottomNav() {
 
   return (
     <>
-      <div className="fixed bottom-0 inset-x-0 z-40 max-w-lg mx-auto pointer-events-none pb-2.5 px-2.5 sm:px-3">
-        <nav className="pointer-events-auto w-full h-16 rounded-2xl bg-white/95 dark:bg-[#140F0D]/95 backdrop-blur-md border border-[#EFE2D1] dark:border-[#2D2019] shadow-[0_12px_32px_rgba(234,88,12,0.16)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.6)] text-[#111827] dark:text-stone-100 flex items-center justify-around px-1.5 gap-1 transition-colors duration-300">
+      <div className="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto pointer-events-none pb-2 sm:pb-3 px-3 sm:px-4">
+        <div className="pointer-events-auto relative w-full h-16 rounded-2xl backdrop-blur-2xl bg-white/95 border border-[#EADCC9] shadow-xl shadow-[#3C3024]/10 text-[#3C3024] flex items-center justify-around px-2 transition-all duration-300">
           {/* Home */}
           <button
-            type="button"
             onClick={() => setCurrentView('dashboard')}
-            className={`flex-1 flex flex-col items-center justify-center min-h-[46px] h-12 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap ${
+            className={`flex flex-col items-center justify-center min-w-[52px] h-12 rounded-xl transition duration-200 relative ${
               currentView === 'dashboard'
-                ? 'bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white font-bold shadow-[0_4px_14px_rgba(234,88,12,0.3)]'
-                : 'text-[#374151] dark:text-stone-300 hover:text-[#C2410C] dark:hover:text-[#FB923C] hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511]'
+                ? 'text-[#D09009] font-bold bg-[#FCF8F2] shadow-xs'
+                : 'text-[#8C7A6B] hover:text-[#3C3024] hover:bg-[#FCF8F2]'
             }`}
           >
-            <Home className={`w-4 h-4 ${currentView === 'dashboard' ? 'text-[#FEF08A]' : 'text-[#C2410C] dark:text-[#FB923C]'}`} />
-            <span className="text-[11px] font-semibold mt-0.5">Home</span>
+            <Home className="w-4 h-4" />
+            <span className="text-[10px] tracking-tight mt-0.5">Home</span>
+            {currentView === 'dashboard' && (
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[#D09009]" />
+            )}
           </button>
 
           {/* Plans */}
           <button
-            type="button"
             onClick={() => setCurrentView('plans')}
-            className={`flex-1 flex flex-col items-center justify-center min-h-[46px] h-12 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap ${
+            className={`flex flex-col items-center justify-center min-w-[52px] h-12 rounded-xl transition duration-200 relative ${
               currentView === 'plans'
-                ? 'bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white font-bold shadow-[0_4px_14px_rgba(234,88,12,0.3)]'
-                : 'text-[#374151] dark:text-stone-300 hover:text-[#C2410C] dark:hover:text-[#FB923C] hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511]'
+                ? 'text-[#D09009] font-bold bg-[#FCF8F2] shadow-xs'
+                : 'text-[#8C7A6B] hover:text-[#3C3024] hover:bg-[#FCF8F2]'
             }`}
           >
-            <Layers className={`w-4 h-4 ${currentView === 'plans' ? 'text-[#FEF08A]' : 'text-[#EA580C] dark:text-[#FB923C]'}`} />
-            <span className="text-[11px] font-semibold mt-0.5">Plans</span>
+            <Layers className="w-4 h-4" />
+            <span className="text-[10px] tracking-tight mt-0.5">Plans</span>
+            {currentView === 'plans' && (
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[#D09009]" />
+            )}
           </button>
 
-          {/* Center Quick Actions */}
-          <button
-            type="button"
-            onClick={() => setShowQuickSheet(true)}
-            className="mx-1 w-12 h-12 rounded-xl bg-gradient-to-b from-[#FB923C] via-[#F97316] to-[#C2410C] hover:brightness-110 border-2 border-white dark:border-[#2D2019] text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 shadow-[0_6px_22px_rgba(249,115,22,0.42)]"
-            title="Open Quick Utilities"
-            aria-label="Open Quick Utilities"
-          >
-            <Plus className="w-5 h-5 stroke-[2.5]" />
-          </button>
+          {/* Center Action Button - Opens Mobile Quick Sheet */}
+          <div className="-mt-6">
+            <button
+              onClick={() => setShowQuickSheet(true)}
+              className="group relative p-1 rounded-2xl bg-gradient-to-b from-[#F5BE27] to-[#D09009] shadow-lg shadow-[#D09009]/30 transition transform hover:scale-105 active:scale-95 flex items-center justify-center"
+              title="Open Quick Utilities"
+            >
+              <div className="relative">
+                <PrimeInvestLogo size="md" customLogoUrl={settings?.logoUrl} />
+                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#FDFBF7] border border-[#D09009] flex items-center justify-center text-[8px] font-bold text-[#D09009]">
+                  <Plus className="w-2.5 h-2.5" />
+                </span>
+              </div>
+            </button>
+          </div>
 
-          {/* My Plans */}
+          {/* Tasks */}
           <button
-            type="button"
-            onClick={() => setCurrentView('invest-logs')}
-            className={`flex-1 flex flex-col items-center justify-center min-h-[46px] h-12 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap ${
-              currentView === 'invest-logs'
-                ? 'bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white font-bold shadow-[0_4px_14px_rgba(234,88,12,0.3)]'
-                : 'text-[#374151] dark:text-stone-300 hover:text-[#C2410C] dark:hover:text-[#FB923C] hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511]'
+            onClick={() => setCurrentView('tasks')}
+            className={`flex flex-col items-center justify-center min-w-[52px] h-12 rounded-xl transition duration-200 relative ${
+              currentView === 'tasks'
+                ? 'text-[#D09009] font-bold bg-[#FCF8F2] shadow-xs'
+                : 'text-[#8C7A6B] hover:text-[#3C3024] hover:bg-[#FCF8F2]'
             }`}
-            title="My Active Plans"
+            title="Daily Tasks & Earnings"
           >
-            <FileText className={`w-4 h-4 ${currentView === 'invest-logs' ? 'text-[#FEF08A]' : 'text-[#D97706] dark:text-amber-400'}`} />
-            <span className="text-[11px] font-semibold mt-0.5">My Plans</span>
+            <PlayCircle className="w-4 h-4" />
+            <span className="text-[10px] tracking-tight mt-0.5">Tasks</span>
+            {currentView === 'tasks' && (
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[#D09009]" />
+            )}
           </button>
 
           {/* Profile */}
           <button
-            type="button"
             onClick={() => setCurrentView('profile')}
-            className={`flex-1 flex flex-col items-center justify-center min-h-[46px] h-12 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap ${
+            className={`flex flex-col items-center justify-center min-w-[52px] h-12 rounded-xl transition duration-200 relative ${
               currentView === 'profile'
-                ? 'bg-gradient-to-b from-[#EA580C] to-[#9A3412] text-white font-bold shadow-[0_4px_14px_rgba(234,88,12,0.3)]'
-                : 'text-[#374151] dark:text-stone-300 hover:text-[#C2410C] dark:hover:text-[#FB923C] hover:bg-[#FFF3E6] dark:hover:bg-[#1E1511]'
+                ? 'text-[#D09009] font-bold bg-[#FCF8F2] shadow-xs'
+                : 'text-[#8C7A6B] hover:text-[#3C3024] hover:bg-[#FCF8F2]'
             }`}
           >
-            <User className={`w-4 h-4 ${currentView === 'profile' ? 'text-[#FEF08A]' : 'text-[#C2410C] dark:text-[#FB923C]'}`} />
-            <span className="text-[11px] font-semibold mt-0.5">Profile</span>
+            <User className="w-4 h-4" />
+            <span className="text-[10px] tracking-tight mt-0.5">Profile</span>
+            {currentView === 'profile' && (
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[#D09009]" />
+            )}
           </button>
-        </nav>
+        </div>
       </div>
 
-      {/* Quick Action Sheet & Modals */}
+      {/* Floating Action Sheet & Modals */}
       <QuickActionSheet
         isOpen={showQuickSheet}
         onClose={() => setShowQuickSheet(false)}
