@@ -12,8 +12,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+      (function () {
+        try {
+          var path = (window.location.pathname || '').toLowerCase();
+          var isAdmin = path.indexOf('/my444controlcenter17822274') === 0;
+          var saved = localStorage.getItem('prime_invest_theme');
+          if (!isAdmin && (saved === 'dark' || saved === 'apple-dark')) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.style.colorScheme = 'dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F7F5EE] text-[#0F172A] font-sans antialiased min-h-screen">
+  <body class="bg-[#F7F5EE] dark:bg-[#071113] text-[#0F172A] dark:text-[#F1F5F9] font-sans antialiased min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

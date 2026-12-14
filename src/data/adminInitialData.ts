@@ -14,20 +14,8 @@ import {
 } from '../types';
 
 
-export const INITIAL_ADMIN_MEMBERS: AdminMember[] = [
-  {
-    id: 'adm-1',
-    name: 'System Invest Super Admin',
-    username: 'admin',
-    email: 'admin@systeminvest.com',
-    password: 'Admin@1234',
-    role: 'Super Admin',
-    status: 'active',
-    lastActive: 'Active Now',
-    phone: '+92 349 3169701',
-    createdAt: '2026-01-01',
-  },
-];
+// Admin member accounts are verified and managed server-side (never seeded with hardcoded client passwords)
+export const INITIAL_ADMIN_MEMBERS: AdminMember[] = [];
 
 export const INITIAL_CURRENCY_ACCOUNTS: CurrencyAccount[] = [
   {

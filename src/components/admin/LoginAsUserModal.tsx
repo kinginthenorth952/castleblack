@@ -53,13 +53,13 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
               <UserCheck className="w-5 h-5 text-[#FCD34D]" />
             </div>
             <div>
-              <h2 className="font-jakarta text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="font-jakarta text-lg sm:text-xl font-bold text-white flex items-center gap-2">
                 <span>Login As Investor</span>
                 <span className="text-xs text-[#A7F3D0] font-mono">
                   · {users.length} Users
                 </span>
               </h2>
-              <p className="text-xs text-white/85">
+              <p className="text-[13px] text-white/85">
                 Impersonate any investor account to inspect their dashboard, plans, or balance.
               </p>
             </div>
@@ -84,7 +84,7 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               autoFocus
-              className="w-full min-h-[42px] pl-10 pr-4 py-2 rounded-xl bg-white border border-[#D5CDBE] text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
+              className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl bg-white border border-[#D5CDBE] text-[13.5px] sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
             />
           </div>
 
@@ -92,7 +92,7 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
             <button
               type="button"
               onClick={() => setFilterType('all')}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition cursor-pointer ${
                 filterType === 'all'
                   ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white shadow-xs'
                   : 'bg-white text-[#334155] hover:text-[#0F172A] border border-[#D5CDBE]'
@@ -103,7 +103,7 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
             <button
               type="button"
               onClick={() => setFilterType('active')}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition cursor-pointer ${
                 filterType === 'active'
                   ? 'bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white shadow-xs'
                   : 'bg-white text-[#334155] hover:text-[#0F172A] border border-[#D5CDBE]'
@@ -114,7 +114,7 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
             <button
               type="button"
               onClick={() => setFilterType('with_balance')}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition cursor-pointer ${
                 filterType === 'with_balance'
                   ? 'bg-gradient-to-b from-[#FB923C] to-[#D97706] text-white shadow-xs'
                   : 'bg-white text-[#334155] hover:text-[#0F172A] border border-[#D5CDBE]'
@@ -128,7 +128,7 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
         {/* User List */}
         <div className="overflow-y-auto p-4 space-y-2.5 flex-1">
           {filteredUsers.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#475569] space-y-2">
+            <div className="py-12 text-center text-[13px] text-[#475569] space-y-2">
               <Users className="w-8 h-8 mx-auto text-[#0A4D4E] opacity-60" />
               <p>No investor accounts found matching &ldquo;{searchQuery}&rdquo;</p>
             </div>
@@ -148,36 +148,36 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-[#0F172A]">{u.username}</span>
-                      <span className="text-[11px] text-[#475569] font-mono">({u.id})</span>
+                      <span className="text-xs text-[#475569] font-mono">({u.id})</span>
                       <span
-                        className={`text-[11px] font-bold uppercase ${
+                        className={`text-xs font-bold uppercase ${
                           u.status === 'active' ? 'text-[#15803D]' : 'text-[#B91C1C]'
                         }`}
                       >
                         · {u.status}
                       </span>
                       {isCurrentSession && (
-                        <span className="text-[11px] font-bold text-[#0A4D4E]">
+                        <span className="text-xs font-bold text-[#0A4D4E]">
                           · Active Session
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-[#334155] flex-wrap">
+                    <div className="flex items-center gap-3 text-[13px] text-[#334155] flex-wrap">
                       {u.email && (
                         <span className="flex items-center gap-1">
-                          <Mail className="w-3 h-3 text-[#0A4D4E]" />
+                          <Mail className="w-3.5 h-3.5 text-[#0A4D4E]" />
                           <span>{u.email}</span>
                         </span>
                       )}
                       {u.mobile && (
                         <span className="flex items-center gap-1 font-mono">
-                          <Phone className="w-3 h-3 text-[#15803D]" />
+                          <Phone className="w-3.5 h-3.5 text-[#15803D]" />
                           <span>{u.mobile}</span>
                         </span>
                       )}
                       {u.referralBy && (
-                        <span className="text-[11px] font-semibold text-[#B45309]">
+                        <span className="text-xs font-semibold text-[#B45309]">
                           Ref: {u.referralBy}
                         </span>
                       )}
@@ -186,8 +186,8 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
 
                   <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#EFE8DC]">
                     <div className="text-left sm:text-right">
-                      <span className="text-[11px] text-[#475569] font-medium block">Wallet Balance</span>
-                      <span className="font-mono tabular-nums font-bold text-[#15803D] text-xs">
+                      <span className="text-xs text-[#475569] font-medium block">Wallet Balance</span>
+                      <span className="font-mono tabular-nums font-bold text-[#15803D] text-[13.5px]">
                         Rs {(u.balance || 0).toLocaleString()}
                       </span>
                     </div>
@@ -195,15 +195,15 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
                     <button
                       type="button"
                       onClick={() => handleSelectUser(u)}
-                      className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer text-white ${
+                      className={`min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer text-white ${
                         isCurrentSession
                           ? 'bg-gradient-to-b from-[#0D5A5B] to-[#063839]'
                           : 'bg-gradient-to-b from-[#FB923C] to-[#D97706] hover:from-[#F97316] hover:to-[#B45309]'
                       }`}
                     >
-                      <UserCheck className="w-3.5 h-3.5" />
+                      <UserCheck className="w-4 h-4" />
                       <span>{isCurrentSession ? 'Switch to View' : 'Login as User'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -213,15 +213,15 @@ export const LoginAsUserModal: React.FC<LoginAsUserModalProps> = ({ onClose }) =
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3.5 bg-[#FBF9F4] border-t border-[#EFE8DC] flex items-center justify-between text-xs text-[#334155]">
+        <div className="p-4 bg-[#FBF9F4] border-t border-[#EFE8DC] flex items-center justify-between text-[13px] text-[#334155]">
           <div className="flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-[#0A4D4E]" />
+            <Shield className="w-4 h-4 text-[#0A4D4E]" />
             <span>Admin session stays active while inspecting investor accounts.</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-xl bg-white border border-[#D5CDBE] text-[#0F172A] text-xs font-bold hover:bg-[#F2EFE7] cursor-pointer"
+            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white border border-[#D5CDBE] text-[#0F172A] text-[13px] font-bold hover:bg-[#F2EFE7] cursor-pointer"
           >
             Cancel
           </button>

@@ -1,18 +1,7 @@
 export async function compressLogoFile(file: File, maxSize = 256): Promise<string> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Please select a valid image file (PNG, JPG, WEBP, or SVG).');
-  }
-
-  if (file.type === 'image/svg+xml') {
-    if (file.size > 150 * 1024) {
-      throw new Error('SVG logo file must be under 150KB.');
-    }
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('Failed to read SVG file.'));
-      reader.readAsDataURL(file);
-    });
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
+  if (!allowedTypes.includes(file.type.toLowerCase())) {
+    throw new Error('Please select a valid raster image file (PNG, JPG, WEBP, or GIF).');
   }
 
   return new Promise((resolve, reject) => {

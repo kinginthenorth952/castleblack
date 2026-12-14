@@ -6,8 +6,8 @@ export function QRCodeDisplay({
   title?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center p-4 bg-[#FBF9F4] rounded-2xl max-w-[240px] mx-auto border border-[#E6E0D4]">
-      <div className="relative w-44 h-44 bg-white p-2.5 rounded-xl flex items-center justify-center border border-[#E6E0D4]">
+    <div className="flex flex-col items-center justify-center p-4 bg-[#FBF9F4] dark:bg-[#13262A] rounded-2xl max-w-[240px] mx-auto border border-[#E6E0D4] dark:border-[#1E3539]">
+      <div className="relative w-44 h-44 bg-white p-2.5 rounded-xl flex items-center justify-center border border-[#E6E0D4] dark:border-[#1E3539]">
         <svg viewBox="0 0 100 100" className="w-full h-full text-[#0F172A] fill-current">
           <rect x="5" y="5" width="28" height="28" fill="none" stroke="#0F172A" strokeWidth="4" rx="2" />
           <rect x="11" y="11" width="16" height="16" fill="#0F172A" rx="1" />
@@ -64,10 +64,10 @@ export function QRCodeDisplay({
           <path d="M46 50 L50 46 L54 50 L50 54 Z" fill="#FFFFFF" />
         </svg>
       </div>
-      <p className="mt-3 text-xs font-medium text-[#334155] text-center tracking-tight">
+      <p className="mt-3 text-xs font-medium text-[#334155] dark:text-slate-300 text-center tracking-tight">
         {title}
       </p>
-      <span className="text-xs text-[#0A4D4E] font-mono tabular-nums mt-0.5 font-bold">
+      <span className="text-xs text-[#0A4D4E] dark:text-teal-300 font-mono tabular-nums mt-0.5 font-bold">
         {value}
       </span>
     </div>
