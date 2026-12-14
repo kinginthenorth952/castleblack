@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowRightLeft, Check, Sparkles, Wallet, X } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRightLeft, Check, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 interface CommissionTransferModalProps {
@@ -32,44 +32,51 @@ export function CommissionTransferModal({ isOpen, onClose }: CommissionTransferM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
-        className="relative w-full max-w-sm rounded-2xl bg-[#11151A] border border-[#252B33] p-5 shadow-2xl shadow-black/80 text-[#F4F1EA]"
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45 backdrop-blur-xs animate-in fade-in duration-200"
+    >
+      <div
+        className="relative w-full max-w-sm rounded-2xl bg-white border border-[#E6E0D4] p-6 shadow-[0_20px_50px_rgba(10,77,78,0.18)] text-[#0F172A]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-3 border-b border-[#252B33]">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#171C22] border border-[#343B45] text-[#63B889] flex items-center justify-center">
+        <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[#EAF4F3] border border-[#C8E1DF] text-[#0A4D4E] flex items-center justify-center">
               <ArrowRightLeft className="w-4 h-4" />
             </div>
-            <h3 className="text-xs font-bold text-[#F4F1EA] uppercase tracking-wider">
+            <h3 className="font-jakarta text-xs font-bold text-[#0F172A] uppercase tracking-wider">
               Commission Transfer
             </h3>
           </div>
-          <button onClick={onClose} className="text-[#7F8792] hover:text-[#F4F1EA] transition">
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F5F2EA] transition cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-3.5 mt-4">
-          <div className="p-3 rounded-xl bg-[#171C22] border border-[#252B33] flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex items-center justify-between">
             <div>
-              <span className="text-[10px] text-[#7F8792] block">Available Commission</span>
-              <span className="font-mono font-bold text-sm text-[#63B889]">
+              <span className="text-[11px] font-medium text-[#475569] block">Available Commission</span>
+              <span className="font-mono tabular-nums font-bold text-sm text-[#15803D]">
                 Rs {commissionBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setAmount(commissionBalance)}
-              className="px-2 py-1 rounded bg-[#252B33] hover:bg-[#303844] text-[10px] font-bold text-[#D6B36A] transition"
+              className="px-2.5 py-1.5 rounded-lg bg-[#EAF4F3] hover:bg-[#D7ECE9] text-[11px] font-bold text-[#0A4D4E] transition cursor-pointer"
             >
               Transfer Max
             </button>
           </div>
 
           <div>
-            <label className="text-[10px] font-bold text-[#7F8792] uppercase tracking-wider block mb-1">
+            <label className="text-xs font-bold text-[#334155] block mb-1.5">
               Transfer Amount (PKR)
             </label>
             <input
@@ -79,12 +86,12 @@ export function CommissionTransferModal({ isOpen, onClose }: CommissionTransferM
               value={amount || ''}
               onChange={(e) => setAmount(Number(e.target.value))}
               placeholder="Enter PKR amount"
-              className="w-full rounded-xl bg-[#171C22] border border-[#252B33] focus:border-[#D6B36A] px-3.5 py-2.5 text-xs font-mono font-bold text-[#F4F1EA] focus:outline-none"
+              className="w-full rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] focus:border-[#0A4D4E] px-3.5 py-2.5 text-xs font-mono font-bold text-[#0F172A] focus:outline-none"
             />
           </div>
 
-          <div className="p-2.5 rounded-xl bg-[#0E1217] border border-[#212730] text-[11px] text-[#8F96A1] space-y-1">
-            <p className="flex items-center gap-1.5 text-emerald-400 font-medium">
+          <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#BDE7D1] text-xs text-[#334155] space-y-1">
+            <p className="flex items-center gap-1.5 text-[#15803D] font-bold">
               <Check className="w-3.5 h-3.5 shrink-0" />
               <span>Instant 0% Fee Wallet Conversion</span>
             </p>
@@ -92,9 +99,10 @@ export function CommissionTransferModal({ isOpen, onClose }: CommissionTransferM
           </div>
 
           <button
+            type="button"
             onClick={handleTransfer}
             disabled={commissionBalance <= 0 || amount <= 0}
-            className="w-full py-2.5 rounded-xl bg-[#63B889] hover:bg-[#72C898] disabled:opacity-50 text-[#0B0D10] font-bold text-xs shadow-md transition"
+            className="w-full min-h-[44px] py-2.5 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:brightness-105 disabled:opacity-50 text-white font-bold text-xs transition-all duration-200 cursor-pointer"
           >
             Confirm Transfer to Balance
           </button>

@@ -1,54 +1,64 @@
 import React, { useState } from 'react';
-import { 
-  Users, 
-  UserPlus, 
-  ShieldCheck, 
-  Trash2, 
-  ToggleLeft, 
-  ToggleRight, 
-  Mail, 
-  Phone, 
+import {
+  Users,
+  UserPlus,
+  Trash2,
+  ToggleLeft,
+  ToggleRight,
+  Mail,
+  Phone,
   X,
   Search,
-  CheckCircle,
-  Clock
+  Clock,
+  KeyRound,
+  UserCheck,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AdminMember } from '../../types';
 
 export const AdminMembersTab: React.FC = () => {
-  const { adminMembers, adminAddMember, adminRemoveMember, adminToggleMemberStatus } = useApp();
+  const { adminMembers, adminAddMember, adminRemoveMember, adminToggleMemberStatus, showToast } = useApp();
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
 
-  // New member form
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<AdminMember['role']>('Operations Lead');
   const [phone, setPhone] = useState('');
 
-  const filteredMembers = adminMembers.filter((m) =>
-    m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.role.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredMembers = adminMembers.filter(
+    (m) =>
+      m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (m.username && m.username.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      m.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      m.role.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email) return;
+    if (!name.trim() || !username.trim() || !email.trim() || password.length < 6) {
+      showToast('Enter full name, username, email, and a password of at least 6 characters.', 'error');
+      return;
+    }
 
     adminAddMember({
-      name,
-      email,
+      name: name.trim(),
+      username: username.trim().toLowerCase().replace(/\s+/g, ''),
+      email: email.trim(),
+      password: password.trim(),
       role,
-      phone: phone || '+92 300 0000000',
+      phone: phone.trim() || '+92 300 0000000',
       status: 'active',
       createdAt: new Date().toISOString().split('T')[0],
       lastActive: 'Just now',
     });
 
     setName('');
+    setUsername('');
     setEmail('');
+    setPassword('');
     setPhone('');
     setShowAddModal(false);
   };
@@ -56,139 +66,140 @@ export const AdminMembersTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#11151A] p-5 rounded-2xl border border-[#252B33]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#171C22] border border-[#343B45] text-[#D6B36A] flex items-center justify-center shadow-md">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center shadow-sm shrink-0">
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#F4F1EA]">Admin Members & Delegation</h2>
-            <p className="text-xs text-[#7F8792]">
-              Manage internal operators, finance officers, and executive role permissions.
+            <h2 className="font-jakarta text-lg font-bold text-[#0F172A]">Admin Accounts &amp; Delegation</h2>
+            <p className="text-xs text-[#334155]">
+              Create admin login accounts, manage operator roles, and control access status.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Search Box */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-[#636C78] absolute left-3 top-2.5" />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 sm:flex-initial">
+            <Search className="w-4 h-4 text-[#0A4D4E] absolute left-3 top-3" />
             <input
               type="text"
-              placeholder="Search staff..."
+              placeholder="Search admin accounts..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-3 py-2 rounded-xl bg-[#171C22] border border-[#252B33] text-xs text-[#F4F1EA] placeholder:text-[#636C78] focus:outline-none focus:border-[#D6B36A]"
+              className="w-full sm:w-56 min-h-[42px] pl-9 pr-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#0A4D4E]"
             />
           </div>
 
           <button
+            type="button"
             onClick={() => setShowAddModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-[#D6B36A] hover:bg-[#E5C783] text-[#0B0D10] font-bold text-xs flex items-center gap-1.5 shadow-md transition"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer whitespace-nowrap"
           >
             <UserPlus className="w-4 h-4" />
-            <span>Add Member</span>
+            <span>Create Admin Account</span>
           </button>
         </div>
       </div>
 
-      {/* Members Grid / Table */}
-      <div className="bg-[#11151A] rounded-2xl border border-[#252B33] overflow-hidden">
+      {/* Members Table Card */}
+      <div className="bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_6px_20px_rgba(10,77,78,0.06)] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-[#9EA7B4]">
-            <thead className="bg-[#171C22] text-[#7F8792] uppercase font-mono text-[10px] border-b border-[#252B33]">
+          <table className="w-full text-left text-xs text-[#334155]">
+            <thead className="bg-[#EAF4F3] text-[#0A4D4E] uppercase font-jakarta font-bold text-[11px] border-b border-[#D5E6E4]">
               <tr>
-                <th className="px-4 py-3">Member</th>
-                <th className="px-4 py-3">Role & Access</th>
-                <th className="px-4 py-3">Contact</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Last Active</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3.5">Admin Account</th>
+                <th className="px-4 py-3.5">Login Username</th>
+                <th className="px-4 py-3.5">Role &amp; Access</th>
+                <th className="px-4 py-3.5">Contact</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="px-4 py-3.5">Last Active</th>
+                <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1D232B]">
+            <tbody className="divide-y divide-[#EFE8DC]">
               {filteredMembers.map((member) => (
-                <tr key={member.id} className="hover:bg-[#151A21] transition">
-                  {/* Name & ID */}
+                <tr key={member.id} className="hover:bg-[#FBF9F4] transition">
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-[#1B222C] border border-[#303844] flex items-center justify-center font-bold text-xs text-[#D6B36A]">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] text-white flex items-center justify-center font-bold text-xs shrink-0">
                         {member.name.substring(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <div className="font-bold text-[#F4F1EA] text-xs flex items-center gap-1.5">
+                        <div className="font-bold text-[#0F172A] text-xs flex items-center gap-1.5">
                           <span>{member.name}</span>
                           {member.role === 'Super Admin' && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#D6B36A]/20 text-[#D6B36A] border border-[#D6B36A]/30">
-                              ROOT
+                            <span className="text-[11px] font-bold text-[#D97706] font-mono">
+                              · ROOT
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-[#636C78] font-mono">{member.id}</span>
+                        <span className="text-[11px] text-[#475569] font-mono">{member.id}</span>
                       </div>
                     </div>
                   </td>
 
-                  {/* Role */}
                   <td className="px-4 py-3.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1C2430] text-sky-400 border border-sky-800/40">
+                    <span className="font-mono font-bold text-[#0A4D4E]">
+                      @{member.username || member.email.split('@')[0]}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3.5">
+                    <span className="text-xs font-semibold text-[#0F172A]">
                       {member.role}
                     </span>
                   </td>
 
-                  {/* Contact */}
                   <td className="px-4 py-3.5 space-y-0.5">
-                    <div className="flex items-center gap-1 text-[11px] text-[#F4F1EA]">
-                      <Mail className="w-3 h-3 text-[#7F8792]" />
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#0F172A]">
+                      <Mail className="w-3 h-3 text-[#0A4D4E]" />
                       <span>{member.email}</span>
                     </div>
                     {member.phone && (
-                      <div className="flex items-center gap-1 text-[10px] text-[#7F8792] font-mono">
-                        <Phone className="w-3 h-3 text-[#636C78]" />
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#475569] font-mono">
+                        <Phone className="w-3 h-3 text-[#475569]" />
                         <span>{member.phone}</span>
                       </div>
                     )}
                   </td>
 
-                  {/* Status */}
                   <td className="px-4 py-3.5">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        member.status === 'active'
-                          ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40'
-                          : 'bg-rose-950/60 text-rose-400 border border-rose-800/40'
+                      className={`text-[11px] font-bold uppercase tracking-wide ${
+                        member.status === 'active' ? 'text-[#15803D]' : 'text-[#B91C1C]'
                       }`}
                     >
                       {member.status}
                     </span>
                   </td>
 
-                  {/* Last Active */}
                   <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-1 text-[11px] text-[#7F8792]">
-                      <Clock className="w-3 h-3 text-[#636C78]" />
+                    <div className="flex items-center gap-1 text-[11px] text-[#334155]">
+                      <Clock className="w-3 h-3 text-[#0A4D4E]" />
                       <span>{member.lastActive || 'Today'}</span>
                     </div>
                   </td>
 
-                  {/* Actions */}
                   <td className="px-4 py-3.5 text-right space-x-2">
                     <button
+                      type="button"
                       onClick={() => adminToggleMemberStatus(member.id)}
-                      className="p-1.5 rounded-lg bg-[#181E27] text-[#9EA7B4] hover:text-[#D6B36A] transition"
+                      className="p-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0A4D4E] transition cursor-pointer"
                       title="Toggle Active / Suspended"
                     >
                       {member.status === 'active' ? (
-                        <ToggleRight className="w-4 h-4 text-emerald-400" />
+                        <ToggleRight className="w-4 h-4 text-[#15803D]" />
                       ) : (
-                        <ToggleLeft className="w-4 h-4 text-rose-400" />
+                        <ToggleLeft className="w-4 h-4 text-[#B91C1C]" />
                       )}
                     </button>
 
                     {member.role !== 'Super Admin' && (
                       <button
+                        type="button"
                         onClick={() => adminRemoveMember(member.id)}
-                        className="p-1.5 rounded-lg bg-[#181E27] text-[#9EA7B4] hover:text-rose-400 transition"
+                        className="p-2 rounded-xl bg-white border border-rose-200 text-[#B91C1C] hover:bg-rose-50 transition cursor-pointer"
                         title="Delete Admin Member"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -204,66 +215,107 @@ export const AdminMembersTab: React.FC = () => {
 
       {/* Add Member Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-md rounded-2xl bg-[#0E1217] border border-[#252B33] p-6 text-[#F4F1EA] relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45 backdrop-blur-xs animate-fadeIn">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D4] p-6 text-[#0F172A] shadow-[0_20px_50px_rgba(10,77,78,0.18)] relative max-h-[90vh] overflow-y-auto">
             <button
+              type="button"
               onClick={() => setShowAddModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg bg-[#161B22] text-[#7F8792] hover:text-[#F4F1EA]"
+              className="absolute top-4 right-4 p-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <h3 className="text-base font-bold text-[#F4F1EA] mb-1">Add Admin Staff Member</h3>
-            <p className="text-xs text-[#7F8792] mb-4">Grant delegated administration roles and permissions.</p>
+            <h3 className="font-jakarta text-base font-bold text-[#0F172A] mb-1">
+              Create Admin Account
+            </h3>
+            <p className="text-xs text-[#334155] mb-4">
+              Grant staff login credentials for /admin-login.
+            </p>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
-                <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Full Name</label>
+                <label className="text-xs text-[#0F172A] font-bold block mb-1">Full Name *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Asim Qureshi"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-[#0F172A] font-bold block mb-1">
+                    <span className="inline-flex items-center gap-1">
+                      <UserCheck className="w-3.5 h-3.5 text-[#0A4D4E]" />
+                      Login Username *
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. manager01"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs text-[#0F172A] font-bold block mb-1">
+                    <span className="inline-flex items-center gap-1">
+                      <KeyRound className="w-3.5 h-3.5 text-[#15803D]" />
+                      Login Password *
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Min 6 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Work Email</label>
+                <label className="text-xs text-[#0F172A] font-bold block mb-1">Work Email *</label>
                 <input
                   type="email"
                   required
-                  placeholder="name@sarmayaxprofit.com"
+                  placeholder="name@systeminvest.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Official Role</label>
+                <label className="text-xs text-[#0F172A] font-bold block mb-1">Official Role</label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as AdminMember['role'])}
-                  className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 >
-                  <option value="Finance Officer">Finance Officer (Deposits & Withdrawals)</option>
-                  <option value="Operations Lead">Operations Lead (Packages & Categories)</option>
-                  <option value="Compliance Auditor">Compliance Auditor (Security & Risk)</option>
+                  <option value="Finance Officer">Finance Officer (Deposits &amp; Withdrawals)</option>
+                  <option value="Operations Lead">Operations Lead (Packages &amp; Categories)</option>
+                  <option value="Compliance Auditor">Compliance Auditor (Security &amp; Risk)</option>
                   <option value="Support Lead">Support Lead (User Assistance)</option>
                   <option value="Super Admin">Super Admin (Full Root Access)</option>
                 </select>
               </div>
 
               <div>
-                <label className="text-[11px] text-[#7F8792] font-semibold block mb-1">Phone Number (Optional)</label>
+                <label className="text-xs text-[#0F172A] font-bold block mb-1">Phone Number (Optional)</label>
                 <input
                   type="text"
                   placeholder="+92 3XX XXXXXXX"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#161B22] border border-[#252B33] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#D6B36A]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs text-[#0F172A] focus:outline-none focus:border-[#0A4D4E]"
                 />
               </div>
 
@@ -271,15 +323,15 @@ export const AdminMembersTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl bg-[#161B22] text-xs font-bold text-[#7F8792] hover:text-[#F4F1EA]"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-xs font-bold text-[#334155] hover:text-[#0F172A] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#D6B36A] hover:bg-[#E5C783] text-[#0B0D10] font-bold text-xs shadow-md"
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] text-white font-bold text-xs shadow-sm cursor-pointer"
                 >
-                  Create Staff Account
+                  Create Admin Account
                 </button>
               </div>
             </form>

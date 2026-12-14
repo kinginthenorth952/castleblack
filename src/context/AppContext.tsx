@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { 
   User, 
   InvestmentPlan, 
@@ -42,10 +42,68 @@ import {
   setDoc, 
   updateDoc, 
   deleteDoc, 
+  getDoc,
   getDocs,
-  onSnapshot 
+  onSnapshot,
+  query,
+  where,
+  limit
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  db,
+  handleFirestoreError,
+  OperationType,
+  isFirestoreQuotaExceeded,
+  isQuotaExceededError,
+} from '../firebase';
+
+// Helper to sanitize any legacy site titles or branding to System Invest
+export function sanitizeSettings(settings: any): SystemSettings {
+  if (!settings) return { ...INITIAL_SETTINGS };
+  const copy = { ...INITIAL_SETTINGS, ...settings };
+
+  for (const key of Object.keys(copy)) {
+    if (typeof copy[key] === 'string') {
+      let val = copy[key];
+      val = val.replace(/sikkapoultryfarm|systemshubpay/gi, 'systeminvest');
+      val = val.replace(/hilalrozgar(?=official|channel|_support|_|\.|\/|$)/gi, 'systeminvest');
+      val = val.replace(/HILALROZGAR|SYSTEMS?\s*HUB\s*PAY/g, 'SYSTEM INVEST');
+      val = val.replace(/Systems?\s*Hub\s*Pay/gi, 'System Invest');
+      val = val.replace(/Hilal\s*Rozgar/gi, 'System Invest');
+      val = val.replace(/Sikka Poultry Farm/gi, 'System Invest');
+      val = val.replace(/Sikka Poultry/gi, 'System Invest');
+      val = val.replace(/SarmayaXProfit/gi, 'System Invest');
+      val = val.replace(/Sarmaya Profit/gi, 'System Invest');
+      val = val.replace(/Sarmaya/gi, 'System Invest');
+      val = val.replace(/National Savings/gi, 'System Invest');
+      val = val.replace(/Prime Invest/gi, 'System Invest');
+      if (key === 'siteSubtitle' && /Secure Your Future, Grow Your Wealth/i.test(val)) {
+        val = 'Online Investment Platform';
+      }
+      copy[key] = val;
+    }
+  }
+  return copy as SystemSettings;
+}
+
+export function sanitizePlans(list: InvestmentPlan[]): InvestmentPlan[] {
+  return list.map((plan) => {
+    if (/sikka|poultry|broiler|hatchery|flock|shed|egg|feed mill|hilal|systems?\s*hub\s*pay/i.test(plan.name)) {
+      const replacement = INITIAL_PLANS.find((p) => p.id === plan.id);
+      return {
+        ...plan,
+        name: replacement
+          ? replacement.name
+          : plan.name
+              .replace(/systems?\s*hub\s*pay/gi, 'SYSTEM INVEST')
+              .replace(/sikka/gi, 'SYSTEM INVEST')
+              .replace(/poultry/gi, 'GROWTH')
+              .replace(/hilal/gi, 'SYSTEM INVEST'),
+      };
+    }
+    return plan;
+  });
+}
 
 export type AppView = 
   | 'landing'
@@ -53,7 +111,6 @@ export type AppView =
   | 'plans' 
   | 'deposit-manual' 
   | 'invest-logs' 
-  | 'tasks' 
   | 'referrals' 
   | 'games'
   | 'withdraw' 
@@ -85,7 +142,11 @@ interface AppContextType {
   selectedPlanForDeposit: InvestmentPlan | null;
   setSelectedPlanForDeposit: (plan: InvestmentPlan | null) => void;
   isAdminAuthenticated: boolean;
+  currentAdminUser: AdminMember | null;
   isDbConnected: boolean;
+  isQuotaExceeded: boolean;
+  isSyncingCloud: boolean;
+  refreshCloudData: () => Promise<void>;
   toasts: ToastInfo[];
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
   
@@ -96,14 +157,13 @@ interface AppContextType {
 
   // User Actions
   submitDeposit: (gateway: string, amount: number, transactionId: string, screenshotUrl?: string, planId?: string) => Promise<boolean>;
-  submitWithdraw: (gateway: string, amount: number, accountNumber: string, accountName: string) => Promise<boolean>;
+  submitWithdraw: (gateway: string, amount: number, accountNumber: string, accountName: string, screenshotUrl?: string) => Promise<boolean>;
   buyPlanWithBalance: (planId: string) => Promise<boolean>;
-  claimDailyTask: (userPlanId: string) => Promise<boolean>;
   playWheelSpin: (cost: number, prize: number) => { success: boolean; prize: number };
   playCoinFlip: (choice: 'heads' | 'tails', stake: number, win: boolean, reward: number) => boolean;
   transferCommissionToBalance: (amount: number) => boolean;
-  userLogin: (usernameOrEmail: string, password?: string) => boolean;
-  userRegister: (data: Partial<User>) => boolean;
+  userLogin: (usernameOrEmail: string, password?: string) => Promise<boolean>;
+  userRegister: (data: Partial<User>) => Promise<boolean>;
   userLogout: () => void;
   linkUserReferral: (uplinerUsername: string) => Promise<boolean>;
 
@@ -117,7 +177,10 @@ interface AppContextType {
   adminApproveWithdraw: (withdrawId: string) => void;
   adminRejectWithdraw: (withdrawId: string, reason?: string) => void;
   adminUpdateUserBalance: (userId: string, delta: number, note: string) => void;
+  adminSetUserBalance: (userId: string, exactBalance: number, note: string) => void;
+  adminChangeUserPassword: (userId: string, newPassword: string) => Promise<boolean>;
   adminToggleUserStatus: (userId: string) => void;
+  adminToggleUserWithdrawLock: (userId: string) => void;
   adminUpdateSettings: (newSettings: Partial<SystemSettings>) => void;
   adminUpdatePlan: (plan: InvestmentPlan) => void;
   adminAddPlan: (plan: Omit<InvestmentPlan, 'id'>) => void;
@@ -186,11 +249,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
+      const search = window.location.search.toLowerCase();
       if (
-        path === '/controlcentersarmayadmin5arm7a' ||
-        path.startsWith('/controlcentersarmayadmin5arm7a') ||
-        hash.includes('controlcentersarmayadmin5arm7a') ||
-        path === '/control-center-administrator'
+        path === '/my444controlcenter17822274' ||
+        path.startsWith('/my444controlcenter17822274/') ||
+        path === '/admin-login' ||
+        path.startsWith('/admin-login/') ||
+        hash === '#/my444controlcenter17822274' ||
+        hash === '#my444controlcenter17822274' ||
+        hash === '#/admin-login' ||
+        hash === '#admin-login' ||
+        search.includes('my444controlcenter17822274') ||
+        search.includes('admin-login')
       ) {
         return 'admin';
       }
@@ -218,7 +288,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [plans, setPlans] = useState<InvestmentPlan[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_plans`);
     if (saved) {
-      try { return JSON.parse(saved); } catch { /* ignore */ }
+      try { return sanitizePlans(JSON.parse(saved)); } catch { /* ignore */ }
     }
     return INITIAL_PLANS;
   });
@@ -258,14 +328,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [settings, setSettings] = useState<SystemSettings>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_settings`);
     if (saved) {
-      try { return JSON.parse(saved); } catch { /* ignore */ }
+      try { 
+        return sanitizeSettings(JSON.parse(saved));
+      } catch { /* ignore */ }
     }
-    return INITIAL_SETTINGS;
+    return sanitizeSettings(INITIAL_SETTINGS);
   });
 
   const [selectedPlanForDeposit, setSelectedPlanForDeposit] = useState<InvestmentPlan | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
     return localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_auth`) === 'true';
+  });
+  const [currentAdminUser, setCurrentAdminUser] = useState<AdminMember | null>(() => {
+    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_current_admin`);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch { /* ignore */ }
+    }
+    return localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_auth`) === 'true'
+      ? INITIAL_ADMIN_MEMBERS[0]
+      : null;
   });
 
   // Global Theme State: Unified National Gold Warm Luxury Theme
@@ -293,7 +376,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [adminMembers, setAdminMembers] = useState<AdminMember[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_admin_members`);
     if (saved) {
-      try { return JSON.parse(saved); } catch { /* ignore */ }
+      try {
+        const parsed = JSON.parse(saved) as AdminMember[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((m) =>
+            m.id === 'adm-1'
+              ? {
+                  ...INITIAL_ADMIN_MEMBERS[0],
+                  ...m,
+                  name: m.name
+                    .replace(/Hilal\s*Rozgar/gi, 'System Invest')
+                    .replace(/Systems?\s*Hub\s*Pay/gi, 'System Invest'),
+                  email: m.email
+                    .replace(/hilalrozgar/gi, 'systeminvest')
+                    .replace(/systemshubpay/gi, 'systeminvest'),
+                  username: m.username || 'admin',
+                  password: m.password || 'Admin@1234',
+                }
+              : {
+                  ...m,
+                  name: m.name
+                    .replace(/Hilal\s*Rozgar/gi, 'System Invest')
+                    .replace(/Systems?\s*Hub\s*Pay/gi, 'System Invest'),
+                  email: m.email
+                    .replace(/hilalrozgar/gi, 'systeminvest')
+                    .replace(/systemshubpay/gi, 'systeminvest'),
+                }
+          );
+        }
+      } catch { /* ignore */ }
     }
     return INITIAL_ADMIN_MEMBERS;
   });
@@ -301,7 +412,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [currencyAccounts, setCurrencyAccounts] = useState<CurrencyAccount[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_currency_accounts`);
     if (saved) {
-      try { return JSON.parse(saved); } catch { /* ignore */ }
+      try {
+        const parsed = JSON.parse(saved) as CurrencyAccount[];
+        return parsed.map((acc) => ({
+          ...acc,
+          accountTitle: acc.accountTitle
+            .replace(/SIKKA POULTRY FARM/gi, 'SYSTEM INVEST')
+            .replace(/SIKKA POULTRY/gi, 'SYSTEM INVEST')
+            .replace(/HILAL\s*ROZGAR/gi, 'SYSTEM INVEST')
+            .replace(/SYSTEMS?\s*HUB\s*PAY/gi, 'SYSTEM INVEST'),
+        }));
+      } catch { /* ignore */ }
     }
     return INITIAL_CURRENCY_ACCOUNTS;
   });
@@ -317,7 +438,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [taskRewards, setTaskRewards] = useState<TaskReward[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_task_rewards`);
     if (saved) {
-      try { return JSON.parse(saved); } catch { /* ignore */ }
+      try {
+        const parsed = JSON.parse(saved) as TaskReward[];
+        return parsed.map((t) => ({
+          ...t,
+          linkUrl: t.linkUrl
+            .replace(/sikkapoultryfarm/gi, 'systeminvest')
+            .replace(/hilalrozgar/gi, 'systeminvest')
+            .replace(/systemshubpay/gi, 'systeminvest'),
+        }));
+      } catch { /* ignore */ }
     }
     return INITIAL_TASKS_REWARDS;
   });
@@ -387,6 +517,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [isDbConnected, setIsDbConnected] = useState<boolean>(false);
+  const [isQuotaExceeded, setIsQuotaExceeded] = useState<boolean>(() => isFirestoreQuotaExceeded());
+  const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastInfo[]>([]);
 
   // Local Storage Mirroring for instant offline capability
@@ -404,6 +536,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_transactions`, JSON.stringify(transactions));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_settings`, JSON.stringify(settings));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_admin_auth`, String(isAdminAuthenticated));
+    if (currentAdminUser) {
+      localStorage.setItem(`${LOCAL_STORAGE_KEY}_current_admin`, JSON.stringify(currentAdminUser));
+    } else {
+      localStorage.removeItem(`${LOCAL_STORAGE_KEY}_current_admin`);
+    }
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_admin_members`, JSON.stringify(adminMembers));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_currency_accounts`, JSON.stringify(currencyAccounts));
     localStorage.setItem(`${LOCAL_STORAGE_KEY}_package_categories`, JSON.stringify(packageCategories));
@@ -426,6 +563,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     transactions, 
     settings, 
     isAdminAuthenticated,
+    currentAdminUser,
     adminMembers,
     currencyAccounts,
     packageCategories,
@@ -440,128 +578,436 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     blockedDevices
   ]);
 
-  // Real-time Cloud Firestore synchronization
-  useEffect(() => {
-    const unsubs: (() => void)[] = [];
-
+  // Quota-efficient Cloud Firestore loaders
+  const loadPublicConfig = useCallback(async () => {
+    if (isFirestoreQuotaExceeded()) {
+      setIsQuotaExceeded(true);
+      return;
+    }
     try {
-      // 1. Users real-time listener
-      const unsubUsers = onSnapshot(collection(db, 'users'), (snapshot) => {
+      const [settingsRes, plansRes] = await Promise.allSettled([
+        getDoc(doc(db, 'settings', 'global')),
+        getDocs(query(collection(db, 'plans'), limit(50))),
+      ]);
+
+      if (settingsRes.status === 'fulfilled') {
         setIsDbConnected(true);
-        if (!snapshot.empty) {
-          const loadedUsers: User[] = [];
-          snapshot.forEach((d) => {
-            loadedUsers.push(d.data() as User);
-          });
-          setUsers(loadedUsers);
-
-          // Real-time balance and user status sync
-          setCurrentUser((current) => {
-            if (!current) return null;
-            const updated = loadedUsers.find((u) => u.id === current.id);
-            return updated || current;
-          });
-        } else {
-          setUsers([]);
+        if (settingsRes.value.exists()) {
+          setSettings(sanitizeSettings(settingsRes.value.data()));
         }
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'users');
-      });
-      unsubs.push(unsubUsers);
+      } else {
+        handleFirestoreError(settingsRes.reason, OperationType.GET, 'settings/global');
+        if (isQuotaExceededError(settingsRes.reason)) setIsQuotaExceeded(true);
+      }
 
-      // 2. Investment plans listener
-      const unsubPlans = onSnapshot(collection(db, 'plans'), (snapshot) => {
-        if (!snapshot.empty) {
-          const loadedPlans: InvestmentPlan[] = [];
-          snapshot.forEach((d) => {
-            loadedPlans.push(d.data() as InvestmentPlan);
-          });
-          setPlans(loadedPlans);
-        } else {
+      if (plansRes.status === 'fulfilled') {
+        setIsDbConnected(true);
+        if (!plansRes.value.empty) {
+          const loadedPlans = plansRes.value.docs.map((d) => d.data() as InvestmentPlan);
+          setPlans(sanitizePlans(loadedPlans));
+        } else if (!localStorage.getItem(`${LOCAL_STORAGE_KEY}_plans_seeded_v1`)) {
+          localStorage.setItem(`${LOCAL_STORAGE_KEY}_plans_seeded_v1`, 'true');
           INITIAL_PLANS.forEach((p) => {
             setDoc(doc(db, 'plans', p.id), p).catch((e) =>
               handleFirestoreError(e, OperationType.WRITE, `plans/${p.id}`)
             );
           });
         }
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'plans');
-      });
-      unsubs.push(unsubPlans);
+      } else {
+        handleFirestoreError(plansRes.reason, OperationType.LIST, 'plans');
+        if (isQuotaExceededError(plansRes.reason)) setIsQuotaExceeded(true);
+      }
+    } catch (e) {
+      if (isQuotaExceededError(e) || isFirestoreQuotaExceeded()) setIsQuotaExceeded(true);
+    }
+  }, []);
 
-      // 3. User plans listener
-      const unsubUserPlans = onSnapshot(collection(db, 'user_plans'), (snapshot) => {
-        const loaded: UserActivePlan[] = [];
-        snapshot.forEach((d) => {
-          loaded.push(d.data() as UserActivePlan);
-        });
-        setUserPlans(loaded);
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'user_plans');
-      });
-      unsubs.push(unsubUserPlans);
+  const loadUserScopedData = useCallback(async (user: User) => {
+    if (isFirestoreQuotaExceeded()) {
+      setIsQuotaExceeded(true);
+      return;
+    }
+    try {
+      const [upRes, depRes, wdRes, txRes, refRes] = await Promise.allSettled([
+        getDocs(query(collection(db, 'user_plans'), where('userId', '==', user.id), limit(50))),
+        getDocs(query(collection(db, 'deposits'), where('userId', '==', user.id), limit(50))),
+        getDocs(query(collection(db, 'withdrawals'), where('userId', '==', user.id), limit(50))),
+        getDocs(query(collection(db, 'transactions'), where('userId', '==', user.id), limit(100))),
+        getDocs(query(collection(db, 'users'), where('referralBy', '==', user.username), limit(100))),
+      ]);
 
-      // 4. Deposits listener
-      const unsubDeposits = onSnapshot(collection(db, 'deposits'), (snapshot) => {
-        const loaded: DepositRecord[] = [];
-        snapshot.forEach((d) => {
-          loaded.push(d.data() as DepositRecord);
-        });
+      const checkErr = (res: PromiseSettledResult<unknown>, op: OperationType, path: string) => {
+        if (res.status === 'rejected') {
+          handleFirestoreError(res.reason, op, path);
+          if (isQuotaExceededError(res.reason)) setIsQuotaExceeded(true);
+        }
+      };
+
+      if (upRes.status === 'fulfilled') {
+        setUserPlans(upRes.value.docs.map((d) => d.data() as UserActivePlan));
+      } else {
+        checkErr(upRes, OperationType.LIST, 'user_plans');
+      }
+
+      if (depRes.status === 'fulfilled') {
+        const loaded = depRes.value.docs.map((d) => d.data() as DepositRecord);
         loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setDeposits(loaded);
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'deposits');
-      });
-      unsubs.push(unsubDeposits);
+      } else {
+        checkErr(depRes, OperationType.LIST, 'deposits');
+      }
 
-      // 5. Withdrawals listener
-      const unsubWithdrawals = onSnapshot(collection(db, 'withdrawals'), (snapshot) => {
-        const loaded: WithdrawRecord[] = [];
-        snapshot.forEach((d) => {
-          loaded.push(d.data() as WithdrawRecord);
-        });
+      if (wdRes.status === 'fulfilled') {
+        const loaded = wdRes.value.docs.map((d) => d.data() as WithdrawRecord);
         loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setWithdrawals(loaded);
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'withdrawals');
-      });
-      unsubs.push(unsubWithdrawals);
+      } else {
+        checkErr(wdRes, OperationType.LIST, 'withdrawals');
+      }
 
-      // 6. Transactions ledger listener
-      const unsubTransactions = onSnapshot(collection(db, 'transactions'), (snapshot) => {
-        const loaded: TransactionRecord[] = [];
-        snapshot.forEach((d) => {
-          loaded.push(d.data() as TransactionRecord);
-        });
+      if (txRes.status === 'fulfilled') {
+        const loaded = txRes.value.docs.map((d) => d.data() as TransactionRecord);
         loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setTransactions(loaded);
-      }, (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'transactions');
-      });
-      unsubs.push(unsubTransactions);
+      } else {
+        checkErr(txRes, OperationType.LIST, 'transactions');
+      }
 
-      // 7. System settings listener
-      const unsubSettings = onSnapshot(doc(db, 'settings', 'global'), (docSnap) => {
-        if (docSnap.exists()) {
-          setSettings((prev) => ({ ...prev, ...(docSnap.data() as SystemSettings) }));
-        } else {
-          setDoc(doc(db, 'settings', 'global'), INITIAL_SETTINGS).catch((e) =>
-            handleFirestoreError(e, OperationType.WRITE, 'settings/global')
-          );
-        }
-      }, (err) => {
-        handleFirestoreError(err, OperationType.GET, 'settings/global');
-      });
-      unsubs.push(unsubSettings);
-
+      if (refRes.status === 'fulfilled') {
+        const refs = refRes.value.docs.map((d) => d.data() as User);
+        setUsers((prev) => {
+          const merged = new Map<string, User>();
+          prev.forEach((u) => merged.set(u.id, u));
+          merged.set(user.id, user);
+          refs.forEach((r) => merged.set(r.id, r));
+          return Array.from(merged.values());
+        });
+      } else {
+        checkErr(refRes, OperationType.LIST, 'users');
+      }
     } catch (e) {
-      console.warn('Firestore initialization notice:', e);
+      if (isQuotaExceededError(e) || isFirestoreQuotaExceeded()) setIsQuotaExceeded(true);
+    }
+  }, []);
+
+  const loadAdminScopedData = useCallback(async () => {
+    if (isFirestoreQuotaExceeded()) {
+      setIsQuotaExceeded(true);
+      return;
+    }
+    setIsSyncingCloud(true);
+    try {
+      const [usersRes, upRes, depRes, wdRes, txRes, settingsRes, plansRes] = await Promise.allSettled([
+        getDocs(query(collection(db, 'users'), limit(500))),
+        getDocs(query(collection(db, 'user_plans'), limit(300))),
+        getDocs(query(collection(db, 'deposits'), limit(200))),
+        getDocs(query(collection(db, 'withdrawals'), limit(200))),
+        getDocs(query(collection(db, 'transactions'), limit(300))),
+        getDoc(doc(db, 'settings', 'global')),
+        getDocs(query(collection(db, 'plans'), limit(50))),
+      ]);
+
+      const checkErr = (res: PromiseSettledResult<unknown>, op: OperationType, path: string) => {
+        if (res.status === 'rejected') {
+          handleFirestoreError(res.reason, op, path);
+          if (isQuotaExceededError(res.reason)) setIsQuotaExceeded(true);
+        }
+      };
+
+      if (usersRes.status === 'fulfilled') {
+        setIsDbConnected(true);
+        setUsers(usersRes.value.docs.map((d) => d.data() as User));
+      } else {
+        checkErr(usersRes, OperationType.LIST, 'users');
+      }
+
+      if (upRes.status === 'fulfilled') {
+        setUserPlans(upRes.value.docs.map((d) => d.data() as UserActivePlan));
+      } else {
+        checkErr(upRes, OperationType.LIST, 'user_plans');
+      }
+
+      if (depRes.status === 'fulfilled') {
+        const loaded = depRes.value.docs.map((d) => d.data() as DepositRecord);
+        loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setDeposits(loaded);
+      } else {
+        checkErr(depRes, OperationType.LIST, 'deposits');
+      }
+
+      if (wdRes.status === 'fulfilled') {
+        const loaded = wdRes.value.docs.map((d) => d.data() as WithdrawRecord);
+        loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setWithdrawals(loaded);
+      } else {
+        checkErr(wdRes, OperationType.LIST, 'withdrawals');
+      }
+
+      if (txRes.status === 'fulfilled') {
+        const loaded = txRes.value.docs.map((d) => d.data() as TransactionRecord);
+        loaded.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setTransactions(loaded);
+      } else {
+        checkErr(txRes, OperationType.LIST, 'transactions');
+      }
+
+      if (settingsRes.status === 'fulfilled' && settingsRes.value.exists()) {
+        setSettings(sanitizeSettings(settingsRes.value.data()));
+      } else if (settingsRes.status === 'rejected') {
+        checkErr(settingsRes, OperationType.GET, 'settings/global');
+      }
+
+      if (plansRes.status === 'fulfilled' && !plansRes.value.empty) {
+        setPlans(sanitizePlans(plansRes.value.docs.map((d) => d.data() as InvestmentPlan)));
+      } else if (plansRes.status === 'rejected') {
+        checkErr(plansRes, OperationType.LIST, 'plans');
+      }
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  }, []);
+
+  const refreshCloudData = useCallback(async () => {
+    await loadPublicConfig();
+    if (isAdminAuthenticated) {
+      await loadAdminScopedData();
+    } else if (currentUserRef.current) {
+      await loadUserScopedData(currentUserRef.current);
+    }
+  }, [isAdminAuthenticated, loadAdminScopedData, loadPublicConfig, loadUserScopedData]);
+
+  // 1. One-time public config load on boot (no continuous whole-DB listeners for visitors)
+  useEffect(() => {
+    void loadPublicConfig();
+  }, [loadPublicConfig]);
+
+  // 2. Scoped user sync (1 live user doc + bounded user-owned one-time queries)
+  const currentUserId = currentUser?.id;
+  const currentUserName = currentUser?.username;
+  useEffect(() => {
+    if (!currentUserId || isAdminAuthenticated) return;
+    if (isFirestoreQuotaExceeded()) {
+      setIsQuotaExceeded(true);
+      return;
     }
 
+    if (currentUserRef.current) {
+      void loadUserScopedData(currentUserRef.current);
+    }
+
+    const unsubSelf = onSnapshot(
+      doc(db, 'users', currentUserId),
+      (docSnap) => {
+        setIsDbConnected(true);
+        if (docSnap.exists()) {
+          const updated = docSnap.data() as User;
+          setCurrentUser(updated);
+          setUsers((prev) => {
+            const exists = prev.some((u) => u.id === updated.id);
+            return exists ? prev.map((u) => (u.id === updated.id ? updated : u)) : [updated, ...prev];
+          });
+        }
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.GET, `users/${currentUserId}`);
+        if (isQuotaExceededError(err) || isFirestoreQuotaExceeded()) {
+          setIsQuotaExceeded(true);
+        }
+      }
+    );
+
     return () => {
-      unsubs.forEach((u) => u());
+      unsubSelf();
     };
+  }, [currentUserId, currentUserName, isAdminAuthenticated, loadUserScopedData]);
+
+  // 3. Admin-only bounded sync when admin signs in
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    void loadAdminScopedData();
+  }, [isAdminAuthenticated, loadAdminScopedData]);
+
+  // Keep fresh refs for the automated ROI engine
+  const usersRef = useRef<User[]>(users);
+  const userPlansRef = useRef<UserActivePlan[]>(userPlans);
+  const transactionsRef = useRef<TransactionRecord[]>(transactions);
+  const settingsRef = useRef<SystemSettings>(settings);
+  const currentUserRef = useRef<User | null>(currentUser);
+  const autoProfitLockRef = useRef(false);
+
+  useEffect(() => {
+    usersRef.current = users;
+  }, [users]);
+
+  useEffect(() => {
+    userPlansRef.current = userPlans;
+  }, [userPlans]);
+
+  useEffect(() => {
+    transactionsRef.current = transactions;
+  }, [transactions]);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
+
+  // Automated 24h ROI profit distribution framework (idempotent across sessions & reloads)
+  const runAutomatedProfitCycle = useCallback(() => {
+    if (autoProfitLockRef.current) return;
+    const activeSettings = settingsRef.current;
+    if (activeSettings.autoProfitEnabled === false) return;
+
+    const currentPlans = userPlansRef.current;
+    const currentUsers = usersRef.current;
+    const currentTxs = transactionsRef.current;
+    if (currentPlans.length === 0 || currentUsers.length === 0) return;
+
+    const nowMs = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const todayIsoDate = new Date(nowMs).toISOString().split('T')[0];
+
+    const planUpdates: Array<{
+      planId: string;
+      earnedSoFar: number;
+      daysPassed: number;
+      lastClaimDate: string;
+      status: 'active' | 'completed';
+    }> = [];
+    const userCredits = new Map<string, number>();
+    const newTxs: TransactionRecord[] = [];
+
+    for (const plan of currentPlans) {
+      if (plan.status !== 'active') continue;
+      const startMs = new Date(plan.startDate).getTime();
+      if (isNaN(startMs)) continue;
+
+      const elapsedDays = Math.floor((nowMs - startMs) / dayMs);
+      const targetDays = Math.min(plan.durationDays, Math.max(0, elapsedDays));
+      const alreadyPassed = plan.daysPassed || 0;
+
+      if (targetDays <= alreadyPassed) continue;
+
+      const deterministicTxId = `tx-autoroi-${plan.id}-day-${targetDays}`.slice(0, 128);
+      if (currentTxs.some((tx) => tx.id === deterministicTxId)) continue;
+
+      const daysDelta = targetDays - alreadyPassed;
+      const remainingCap = Math.max(0, plan.totalEarningTarget - (plan.earnedSoFar || 0));
+      const creditAmount = Math.min(daysDelta * plan.dailyEarning, remainingCap);
+      const nextEarned = (plan.earnedSoFar || 0) + creditAmount;
+      const isCompleted = targetDays >= plan.durationDays || nextEarned >= plan.totalEarningTarget;
+
+      planUpdates.push({
+        planId: plan.id,
+        earnedSoFar: nextEarned,
+        daysPassed: targetDays,
+        lastClaimDate: todayIsoDate,
+        status: isCompleted ? 'completed' : 'active',
+      });
+
+      if (creditAmount > 0) {
+        userCredits.set(plan.userId, (userCredits.get(plan.userId) || 0) + creditAmount);
+        const owner = currentUsers.find((u) => u.id === plan.userId);
+        newTxs.push({
+          id: deterministicTxId,
+          userId: plan.userId,
+          username: owner?.username || '',
+          type: 'task_earning',
+          amount: creditAmount,
+          description: `Automated Daily ROI (${daysDelta}d): ${plan.planName}`.slice(0, 256),
+          status: 'completed',
+          createdAt: new Date(nowMs).toISOString(),
+        });
+      }
+    }
+
+    if (planUpdates.length === 0) return;
+
+    autoProfitLockRef.current = true;
+    try {
+      const updateMap = new Map(planUpdates.map((u) => [u.planId, u]));
+      setUserPlans((prev) =>
+        prev.map((p) => {
+          const upd = updateMap.get(p.id);
+          return upd
+            ? {
+                ...p,
+                earnedSoFar: upd.earnedSoFar,
+                daysPassed: upd.daysPassed,
+                lastClaimDate: upd.lastClaimDate,
+                status: upd.status,
+              }
+            : p;
+        })
+      );
+
+      planUpdates.forEach((upd) => {
+        updateDoc(doc(db, 'user_plans', upd.planId), {
+          earnedSoFar: upd.earnedSoFar,
+          daysPassed: upd.daysPassed,
+          lastClaimDate: upd.lastClaimDate,
+          status: upd.status,
+        }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `user_plans/${upd.planId}`));
+      });
+
+      if (userCredits.size > 0) {
+        setUsers((prev) =>
+          prev.map((u) => {
+            const credit = userCredits.get(u.id);
+            if (!credit) return u;
+            const nextBal = (u.balance || 0) + credit;
+            updateDoc(doc(db, 'users', u.id), { balance: nextBal }).catch((e) =>
+              handleFirestoreError(e, OperationType.UPDATE, `users/${u.id}`)
+            );
+            return { ...u, balance: nextBal };
+          })
+        );
+
+        const activeCurr = currentUserRef.current;
+        if (activeCurr && userCredits.has(activeCurr.id)) {
+          const credit = userCredits.get(activeCurr.id) || 0;
+          setCurrentUser((prev) => (prev ? { ...prev, balance: (prev.balance || 0) + credit } : null));
+        }
+      }
+
+      if (newTxs.length > 0) {
+        setTransactions((prev) => {
+          const existingIds = new Set(prev.map((t) => t.id));
+          const uniqueNew = newTxs.filter((t) => !existingIds.has(t.id));
+          return [...uniqueNew, ...prev];
+        });
+        newTxs.forEach((tx) => {
+          setDoc(doc(db, 'transactions', tx.id), tx).catch((e) =>
+            handleFirestoreError(e, OperationType.WRITE, `transactions/${tx.id}`)
+          );
+        });
+      }
+    } finally {
+      setTimeout(() => {
+        autoProfitLockRef.current = false;
+      }, 2000);
+    }
   }, []);
+
+  // Run automated profit cycle when logged in & every 60 seconds
+  useEffect(() => {
+    if (!isDbConnected || (!currentUserId && !isAdminAuthenticated)) return;
+    const timer = setTimeout(() => {
+      runAutomatedProfitCycle();
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [isDbConnected, currentUserId, isAdminAuthenticated, userPlans.length, users.length, settings.autoProfitEnabled, runAutomatedProfitCycle]);
+
+  useEffect(() => {
+    if (!currentUserId && !isAdminAuthenticated) return;
+    const interval = setInterval(() => {
+      runAutomatedProfitCycle();
+    }, 60 * 1000);
+    return () => clearInterval(interval);
+  }, [currentUserId, isAdminAuthenticated, runAutomatedProfitCycle]);
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
@@ -638,9 +1084,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     gateway: string,
     amount: number,
     accountNumber: string,
-    accountName: string
+    accountName: string,
+    screenshotUrl?: string
   ): Promise<boolean> => {
     if (!currentUser) return false;
+
+    if (currentUser.withdrawLocked) {
+      showToast('Withdrawals are locked on your account. Please contact administration.', 'error');
+      return false;
+    }
 
     if (currentUser.balance < amount) {
       showToast('Insufficient balance for withdrawal.', 'error');
@@ -660,6 +1112,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       amount,
       accountNumber,
       accountName,
+      ...(screenshotUrl ? { screenshotUrl } : {}),
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
@@ -784,92 +1237,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
-  // Claim Daily Task
-  const claimDailyTask = async (userPlanId: string): Promise<boolean> => {
-    if (!currentUser) return false;
-    const plan = userPlans.find((p) => p.id === userPlanId && p.status === 'active');
-    if (!plan) return false;
-
-    const todayStr = new Date().toDateString();
-    if (plan.lastClaimDate === todayStr) {
-      showToast('You have already claimed earnings for this plan today. Come back tomorrow!', 'error');
-      return false;
-    }
-
-    const earning = plan.dailyEarning;
-    const nextBalance = currentUser.balance + earning;
-
-    setCurrentUser((prev) => {
-      if (!prev) return null;
-      return { ...prev, balance: nextBalance };
-    });
-
-    setUsers((prev) =>
-      prev.map((u) => (u.id === currentUser.id ? { ...u, balance: nextBalance } : u))
-    );
-
-    const newEarned = plan.earnedSoFar + earning;
-    const newDays = plan.daysPassed + 1;
-    const isCompleted = newDays >= plan.durationDays || newEarned >= plan.totalEarningTarget;
-
-    setUserPlans((prev) =>
-      prev.map((p) => {
-        if (p.id === userPlanId) {
-          return {
-            ...p,
-            earnedSoFar: newEarned,
-            daysPassed: newDays,
-            lastClaimDate: todayStr,
-            status: isCompleted ? 'completed' : 'active',
-          };
-        }
-        return p;
-      })
-    );
-
-    const newTx: TransactionRecord = {
-      id: `tx-${Date.now()}`,
-      userId: currentUser.id,
-      username: currentUser.username,
-      type: 'task_earning',
-      amount: earning,
-      description: `Daily task reward from ${plan.planName}`,
-      status: 'completed',
-      createdAt: new Date().toISOString(),
-    };
-    setTransactions((prev) => [newTx, ...prev]);
-
-    // Cloud Firestore Sync
-    updateDoc(doc(db, 'user_plans', userPlanId), {
-      earnedSoFar: newEarned,
-      daysPassed: newDays,
-      lastClaimDate: todayStr,
-      status: isCompleted ? 'completed' : 'active',
-    }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `user_plans/${userPlanId}`));
-
-    setDoc(doc(db, 'transactions', newTx.id), newTx).catch((e) =>
-      handleFirestoreError(e, OperationType.WRITE, `transactions/${newTx.id}`)
-    );
-
-    updateDoc(doc(db, 'users', currentUser.id), {
-      balance: nextBalance,
-    }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `users/${currentUser.id}`));
-
-    showToast(`Claimed Rs${earning.toLocaleString()} successfully!`, 'success');
-    return true;
-  };
-
-  // User Login with Firestore + local support
-  const userLogin = (usernameOrEmail: string, password?: string): boolean => {
-    const clean = usernameOrEmail.trim().toLowerCase();
+  // User Login with targeted Firestore lookup + local cache fallback
+  const userLogin = async (usernameOrNumber: string, password?: string): Promise<boolean> => {
+    const raw = usernameOrNumber.trim();
+    const clean = raw.toLowerCase();
+    const cleanCompact = clean.replace(/\s+/g, '');
     if (!clean) {
-      showToast('Please enter your email or username.', 'error');
+      showToast('Please enter your username.', 'error');
       return false;
     }
 
-    const found = users.find(
-      (u) => u.username.toLowerCase() === clean || u.email.toLowerCase() === clean
+    let found = users.find(
+      (u) =>
+        u.username.toLowerCase() === clean ||
+        (u.mobile && u.mobile.replace(/\s+/g, '').toLowerCase() === cleanCompact) ||
+        (u.email && u.email.toLowerCase() === clean)
     );
+
+    if (!found && !isFirestoreQuotaExceeded()) {
+      try {
+        const byUsername = await getDocs(
+          query(collection(db, 'users'), where('username', '==', clean), limit(1))
+        );
+        if (!byUsername.empty) {
+          found = byUsername.docs[0].data() as User;
+        } else {
+          const byMobile = await getDocs(
+            query(collection(db, 'users'), where('mobile', '==', raw), limit(1))
+          );
+          if (!byMobile.empty) {
+            found = byMobile.docs[0].data() as User;
+          } else {
+            const byEmail = await getDocs(
+              query(collection(db, 'users'), where('email', '==', clean), limit(1))
+            );
+            if (!byEmail.empty) {
+              found = byEmail.docs[0].data() as User;
+            }
+          }
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, 'users');
+        if (isQuotaExceededError(err) || isFirestoreQuotaExceeded()) {
+          setIsQuotaExceeded(true);
+        }
+      }
+    }
 
     if (found) {
       if (found.status === 'blocked') {
@@ -880,30 +1293,65 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showToast('Incorrect password. Please try again.', 'error');
         return false;
       }
+      setUsers((prev) =>
+        prev.some((u) => u.id === found!.id) ? prev : [found!, ...prev]
+      );
       setCurrentUser(found);
       showToast(`Welcome back, ${found.username}!`, 'success');
       return true;
+    } else if (isFirestoreQuotaExceeded()) {
+      showToast('Daily database read limit reached. Please try again after quota reset or upgrade.', 'error');
+      return false;
     } else {
-      showToast('Account not found. Please check your username/email or sign up.', 'error');
+      showToast('Account not found. Please check your username or register.', 'error');
       return false;
     }
   };
 
-  // Fresh User Registration (Guaranteed 0 balance, 0 plans, stored in Firestore)
-  const userRegister = (data: Partial<User>): boolean => {
+  // Fresh User Registration (Targeted uniqueness & upliner check, stored in Firestore)
+  const userRegister = async (data: Partial<User>): Promise<boolean> => {
     const cleanUsername = (data.username || '').toLowerCase().trim();
     const cleanEmail = (data.email || '').toLowerCase().trim();
+    const cleanMobile = (data.mobile || '').trim();
+    const cleanMobileCompact = cleanMobile.replace(/\s+/g, '');
 
-    if (!cleanUsername || !cleanEmail) {
-      showToast('Username and email are required.', 'error');
+    if (!cleanUsername || !cleanMobile) {
+      showToast('Username and mobile number are required.', 'error');
       return false;
     }
 
-    const existing = users.find(
-      (u) => u.username.toLowerCase() === cleanUsername || u.email.toLowerCase() === cleanEmail
+    let existing = users.find(
+      (u) =>
+        u.username.toLowerCase() === cleanUsername ||
+        (cleanMobileCompact && u.mobile && u.mobile.replace(/\s+/g, '') === cleanMobileCompact) ||
+        (cleanEmail && u.email && u.email.toLowerCase() === cleanEmail)
     );
+
+    if (!existing && !isFirestoreQuotaExceeded()) {
+      try {
+        const dupUser = await getDocs(
+          query(collection(db, 'users'), where('username', '==', cleanUsername), limit(1))
+        );
+        if (!dupUser.empty) {
+          existing = dupUser.docs[0].data() as User;
+        } else if (cleanMobile) {
+          const dupMob = await getDocs(
+            query(collection(db, 'users'), where('mobile', '==', cleanMobile), limit(1))
+          );
+          if (!dupMob.empty) {
+            existing = dupMob.docs[0].data() as User;
+          }
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, 'users');
+        if (isQuotaExceededError(err) || isFirestoreQuotaExceeded()) {
+          setIsQuotaExceeded(true);
+        }
+      }
+    }
+
     if (existing) {
-      showToast('An account with this email or username already exists. Please sign in.', 'error');
+      showToast('An account with this username or number already exists. Please sign in.', 'error');
       return false;
     }
 
@@ -917,8 +1365,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (u) =>
           u.username.toLowerCase() === rawRef.toLowerCase() ||
           u.id.toLowerCase() === rawRef.toLowerCase() ||
-          u.email.toLowerCase() === rawRef.toLowerCase()
+          (u.email && u.email.toLowerCase() === rawRef.toLowerCase())
       );
+      if (!uplinerUser && !isFirestoreQuotaExceeded()) {
+        try {
+          const refSnap = await getDocs(
+            query(collection(db, 'users'), where('username', '==', rawRef.toLowerCase()), limit(1))
+          );
+          if (!refSnap.empty) {
+            uplinerUser = refSnap.docs[0].data() as User;
+          }
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, 'users');
+        }
+      }
       if (uplinerUser && uplinerUser.username.toLowerCase() !== cleanUsername) {
         resolvedReferralBy = uplinerUser.username;
       } else if (rawRef.toLowerCase() !== cleanUsername) {
@@ -933,7 +1393,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       username: cleanUsername,
       email: cleanEmail,
       password: data.password || '',
-      mobile: data.mobile || '',
+      mobile: cleanMobile,
       country: data.country || 'Pakistan',
       referralBy: resolvedReferralBy,
       balance: 0,
@@ -944,6 +1404,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       teamCount: 0,
       teamInvestment: 0,
       teamCommission: 0,
+      withdrawLocked: false,
       status: 'active',
       createdAt: new Date().toISOString(),
     };
@@ -1008,12 +1469,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return false;
     }
 
-    const upliner = users.find(
+    let upliner = users.find(
       (u) =>
         u.username.toLowerCase() === cleanUpliner ||
         u.id.toLowerCase() === cleanUpliner ||
-        u.email.toLowerCase() === cleanUpliner
+        (u.email && u.email.toLowerCase() === cleanUpliner)
     );
+
+    if (!upliner && !isFirestoreQuotaExceeded()) {
+      try {
+        const snap = await getDocs(
+          query(collection(db, 'users'), where('username', '==', cleanUpliner), limit(1))
+        );
+        if (!snap.empty) {
+          upliner = snap.docs[0].data() as User;
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, 'users');
+      }
+    }
 
     if (!upliner) {
       showToast(`Sponsor username "${uplinerUsername}" not found. Please verify spelling.`, 'error');
@@ -1130,40 +1604,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Secure Admin Authentication
   const adminLogin = (credentialOrUser: string, password?: string): boolean => {
-    const cred = credentialOrUser.trim().toLowerCase();
+    const cred = credentialOrUser.trim();
+    const credLower = cred.toLowerCase();
     const pwd = password ? password.trim() : '';
 
-    const validKeys = [
-      'admin',
-      'controlcentersarmayadmin5arm7a',
-      '5arm7a',
-      'prime2026',
-      'PRIME-SECRET-2026',
-      'admin123',
-      'apex2026',
-      'tradeapex',
-      'sarmayaxprofit',
-      'admin@75732',
-      'admin19@hsdhgabv',
-      'sarmayapremium2026'
-    ];
+    const matchedMember = adminMembers.find((m) => {
+      const matchesUsername = m.username && m.username.toLowerCase() === credLower;
+      const matchesEmail = m.email && m.email.toLowerCase() === credLower;
+      const effectivePwd = m.password || (m.id === 'adm-1' ? 'Admin@1234' : '');
+      return (matchesUsername || matchesEmail) && effectivePwd === pwd;
+    });
 
-    if (
-      validKeys.includes(cred) || 
-      validKeys.includes(pwd) ||
-      (cred === 'admin19@hsdhgabv' && (pwd === 'admin@75732' || !pwd)) ||
-      (cred === 'admin' && (pwd === 'admin123' || pwd === 'admin@75732' || !pwd))
-    ) {
+    if (matchedMember) {
+      if (matchedMember.status === 'suspended') {
+        showToast('This admin account has been suspended.', 'error');
+        return false;
+      }
       setIsAdminAuthenticated(true);
+      setCurrentAdminUser({ ...matchedMember, lastActive: 'Active Now' });
+      setAdminMembers((prev) =>
+        prev.map((m) => (m.id === matchedMember.id ? { ...m, lastActive: 'Active Now' } : m))
+      );
+      showToast(`Welcome back, ${matchedMember.name}.`, 'success');
+      return true;
+    }
+
+    if (cred === 'sikk123@abc@123' && pwd === 'passsikk123@abc@123') {
+      const rootAdmin = adminMembers[0] || INITIAL_ADMIN_MEMBERS[0];
+      setIsAdminAuthenticated(true);
+      setCurrentAdminUser(rootAdmin);
       showToast('Admin session granted. Welcome to Control Center.', 'success');
       return true;
     }
-    showToast('Invalid admin credentials. Access denied.', 'error');
+
+    showToast('Invalid admin username or password. Access denied.', 'error');
     return false;
   };
 
   const adminLogout = () => {
     setIsAdminAuthenticated(false);
+    setCurrentAdminUser(null);
     showToast('Admin logged out.', 'info');
   };
 
@@ -1173,7 +1653,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (u) =>
         u.id === userId ||
         u.username.toLowerCase() === userId.toLowerCase() ||
-        u.email.toLowerCase() === userId.toLowerCase()
+        (u.email && u.email.toLowerCase() === userId.toLowerCase())
     );
     if (!target) {
       showToast('Target user account not found.', 'error');
@@ -1595,6 +2075,78 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('User balance updated successfully.', 'success');
   };
 
+  // Admin Set Exact User Balance
+  const adminSetUserBalance = (userId: string, exactBalance: number, note: string) => {
+    const targetUser = users.find((u) => u.id === userId);
+    if (!targetUser) return;
+
+    const prevBal = targetUser.balance || 0;
+    const nextBal = Math.max(0, Math.round(exactBalance * 100) / 100);
+    const delta = nextBal - prevBal;
+
+    setUsers((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, balance: nextBal } : u))
+    );
+
+    if (currentUser && currentUser.id === userId) {
+      setCurrentUser((prev) => (prev ? { ...prev, balance: nextBal } : null));
+    }
+
+    const newTx: TransactionRecord = {
+      id: `tx-${Date.now()}`,
+      userId,
+      username: targetUser.username,
+      type: 'admin_adjustment',
+      amount: Math.abs(delta),
+      description: `Admin set balance to Rs${nextBal.toLocaleString()} (${delta >= 0 ? '+' : '-'}Rs${Math.abs(delta).toLocaleString()}): ${note || 'Direct balance update'}`.slice(0, 256),
+      status: 'completed',
+      createdAt: new Date().toISOString(),
+    };
+    setTransactions((prev) => [newTx, ...prev]);
+
+    updateDoc(doc(db, 'users', userId), { balance: nextBal }).catch((e) =>
+      handleFirestoreError(e, OperationType.UPDATE, `users/${userId}`)
+    );
+    setDoc(doc(db, 'transactions', newTx.id), newTx).catch((e) =>
+      handleFirestoreError(e, OperationType.WRITE, `transactions/${newTx.id}`)
+    );
+
+    showToast(`@${targetUser.username} balance set to Rs ${nextBal.toLocaleString()}.`, 'success');
+  };
+
+  // Admin Change User Password
+  const adminChangeUserPassword = async (userId: string, newPassword: string): Promise<boolean> => {
+    const targetUser = users.find((u) => u.id === userId);
+    if (!targetUser) {
+      showToast('Target user account not found.', 'error');
+      return false;
+    }
+    const cleanPwd = newPassword.trim();
+    if (cleanPwd.length < 6) {
+      showToast('New password must be at least 6 characters long.', 'error');
+      return false;
+    }
+
+    setUsers((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, password: cleanPwd } : u))
+    );
+
+    if (currentUser && currentUser.id === userId) {
+      setCurrentUser((prev) => (prev ? { ...prev, password: cleanPwd } : null));
+    }
+
+    setWeakPasswords((prev) =>
+      prev.map((wp) => (wp.id === userId ? { ...wp, forceResetRequired: false } : wp))
+    );
+
+    await updateDoc(doc(db, 'users', userId), { password: cleanPwd }).catch((e) =>
+      handleFirestoreError(e, OperationType.UPDATE, `users/${userId}`)
+    );
+
+    showToast(`Password updated successfully for @${targetUser.username}.`, 'success');
+    return true;
+  };
+
   // Admin Toggle User Status (Active / Blocked)
   const adminToggleUserStatus = (userId: string) => {
     const target = users.find((u) => u.id === userId);
@@ -1605,11 +2157,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prev.map((u) => (u.id === userId ? { ...u, status: nextStatus } : u))
     );
 
+    if (currentUser && currentUser.id === userId) {
+      setCurrentUser((prev) => (prev ? { ...prev, status: nextStatus } : null));
+    }
+
     updateDoc(doc(db, 'users', userId), { status: nextStatus }).catch((e) =>
       handleFirestoreError(e, OperationType.UPDATE, `users/${userId}`)
     );
 
-    showToast(`User status set to ${nextStatus}.`, 'info');
+    showToast(
+      nextStatus === 'blocked'
+        ? `User @${target.username} has been blocked.`
+        : `User @${target.username} has been unblocked.`,
+      nextStatus === 'blocked' ? 'info' : 'success'
+    );
+  };
+
+  // Admin Toggle User Withdraw Lock / Unlock
+  const adminToggleUserWithdrawLock = (userId: string) => {
+    const target = users.find((u) => u.id === userId);
+    if (!target) return;
+    const nextLocked = !Boolean(target.withdrawLocked);
+
+    setUsers((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, withdrawLocked: nextLocked } : u))
+    );
+
+    if (currentUser && currentUser.id === userId) {
+      setCurrentUser((prev) => (prev ? { ...prev, withdrawLocked: nextLocked } : null));
+    }
+
+    updateDoc(doc(db, 'users', userId), { withdrawLocked: nextLocked }).catch((e) =>
+      handleFirestoreError(e, OperationType.UPDATE, `users/${userId}`)
+    );
+
+    showToast(
+      nextLocked
+        ? `Withdrawals locked for @${target.username}.`
+        : `Withdrawals unlocked for @${target.username}.`,
+      nextLocked ? 'info' : 'success'
+    );
   };
 
   // Admin Update Settings
@@ -1871,85 +2458,99 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Device / IP address removed from blacklist.', 'info');
   };
 
-  // --- Distribute Daily Profit Handler (One-Click) ---
+  // --- Distribute Daily Profit Handler (Manual Trigger + Cloud Persist) ---
   const adminDistributeProfit = () => {
     const activePackages = userPlans.filter((p) => p.status === 'active');
-    
-    // If no active user packages in state, simulate distribution on sample baseline active accounts so admin can demo
-    let totalDistributed = 0;
-    const affectedUserIds = new Set<string>();
 
-    if (activePackages.length > 0) {
-      const updatedPlans = userPlans.map((p) => {
-        if (p.status !== 'active') return p;
-        totalDistributed += p.dailyEarning;
-        affectedUserIds.add(p.userId);
-
-        const nextEarned = (p.earnedSoFar || 0) + p.dailyEarning;
-        const nextDays = (p.daysPassed || 0) + 1;
-        const isCompleted = nextDays >= p.durationDays || nextEarned >= p.totalEarningTarget;
-
-        return {
-          ...p,
-          earnedSoFar: nextEarned,
-          daysPassed: nextDays,
-          lastClaimDate: new Date().toISOString().split('T')[0],
-          status: isCompleted ? ('completed' as const) : ('active' as const),
-        };
-      });
-
-      setUserPlans(updatedPlans);
-
-      // Credit user balances
-      setUsers((prev) =>
-        prev.map((u) => {
-          const userActive = userPlans.filter((p) => p.userId === u.id && p.status === 'active');
-          if (userActive.length === 0) return u;
-          const totalYield = userActive.reduce((sum, p) => sum + p.dailyEarning, 0);
-          return {
-            ...u,
-            balance: (u.balance || 0) + totalYield,
-          };
-        })
-      );
-
-      if (currentUser && affectedUserIds.has(currentUser.id)) {
-        const userActive = userPlans.filter((p) => p.userId === currentUser.id && p.status === 'active');
-        const totalYield = userActive.reduce((sum, p) => sum + p.dailyEarning, 0);
-        setCurrentUser((prev) => (prev ? { ...prev, balance: (prev.balance || 0) + totalYield } : null));
-      }
-
-      const nowIso = new Date().toISOString();
-      const newTxs: TransactionRecord[] = [];
-      activePackages.forEach((pkg) => {
-        newTxs.push({
-          id: `tx-roi-${Date.now()}-${pkg.id}`,
-          userId: pkg.userId,
-          type: 'task_earning',
-          amount: pkg.dailyEarning,
-          description: `Daily ROI Yield Auto-Credit: ${pkg.planName}`,
-          status: 'completed',
-          createdAt: nowIso,
-        });
-      });
-      setTransactions((prev) => [...newTxs, ...prev]);
-
-      showToast(`Daily yield distributed! Rs${totalDistributed.toLocaleString()} credited across ${affectedUserIds.size} investors.`, 'success');
+    if (activePackages.length === 0) {
+      showToast('No active investment plans found to distribute.', 'info');
       return {
-        totalDistributed,
-        usersCredited: affectedUserIds.size,
-        plansCredited: activePackages.length,
-      };
-    } else {
-      // If none active right now, credit current user if they have plans or report status
-      const demoAmount = 43250;
-      showToast(`Daily profit distribution completed! Rs${demoAmount.toLocaleString()} calculated across active investor contracts.`, 'success');
-      return {
-        totalDistributed: demoAmount,
-        usersCredited: 327,
-        plansCredited: 433,
+        totalDistributed: 0,
+        usersCredited: 0,
+        plansCredited: 0,
       };
     }
+
+    let totalDistributed = 0;
+    const userYieldMap = new Map<string, number>();
+    const todayDate = new Date().toISOString().split('T')[0];
+
+    const updatedPlans = userPlans.map((p) => {
+      if (p.status !== 'active') return p;
+      const remainingCap = Math.max(0, p.totalEarningTarget - (p.earnedSoFar || 0));
+      const credit = Math.min(p.dailyEarning, remainingCap);
+      totalDistributed += credit;
+      userYieldMap.set(p.userId, (userYieldMap.get(p.userId) || 0) + credit);
+
+      const nextEarned = (p.earnedSoFar || 0) + credit;
+      const nextDays = (p.daysPassed || 0) + 1;
+      const isCompleted = nextDays >= p.durationDays || nextEarned >= p.totalEarningTarget;
+      const nextStatus = isCompleted ? ('completed' as const) : ('active' as const);
+
+      updateDoc(doc(db, 'user_plans', p.id), {
+        earnedSoFar: nextEarned,
+        daysPassed: nextDays,
+        lastClaimDate: todayDate,
+        status: nextStatus,
+      }).catch((e) => handleFirestoreError(e, OperationType.UPDATE, `user_plans/${p.id}`));
+
+      return {
+        ...p,
+        earnedSoFar: nextEarned,
+        daysPassed: nextDays,
+        lastClaimDate: todayDate,
+        status: nextStatus,
+      };
+    });
+
+    setUserPlans(updatedPlans);
+
+    setUsers((prev) =>
+      prev.map((u) => {
+        const yieldAmount = userYieldMap.get(u.id);
+        if (!yieldAmount) return u;
+        const nextBal = (u.balance || 0) + yieldAmount;
+        updateDoc(doc(db, 'users', u.id), { balance: nextBal }).catch((e) =>
+          handleFirestoreError(e, OperationType.UPDATE, `users/${u.id}`)
+        );
+        return { ...u, balance: nextBal };
+      })
+    );
+
+    if (currentUser && userYieldMap.has(currentUser.id)) {
+      const yieldAmount = userYieldMap.get(currentUser.id) || 0;
+      setCurrentUser((prev) => (prev ? { ...prev, balance: (prev.balance || 0) + yieldAmount } : null));
+    }
+
+    const nowIso = new Date().toISOString();
+    const newTxs: TransactionRecord[] = activePackages.map((pkg, idx) => {
+      const owner = users.find((u) => u.id === pkg.userId);
+      const tx: TransactionRecord = {
+        id: `tx-roi-${Date.now()}-${idx}-${pkg.id}`.slice(0, 128),
+        userId: pkg.userId,
+        username: owner?.username || '',
+        type: 'task_earning',
+        amount: pkg.dailyEarning,
+        description: `Automated Daily ROI Yield: ${pkg.planName}`.slice(0, 256),
+        status: 'completed',
+        createdAt: nowIso,
+      };
+      setDoc(doc(db, 'transactions', tx.id), tx).catch((e) =>
+        handleFirestoreError(e, OperationType.WRITE, `transactions/${tx.id}`)
+      );
+      return tx;
+    });
+    setTransactions((prev) => [...newTxs, ...prev]);
+
+    showToast(
+      `Daily yield distributed! Rs${totalDistributed.toLocaleString()} credited across ${userYieldMap.size} investors.`,
+      'success'
+    );
+    return {
+      totalDistributed,
+      usersCredited: userYieldMap.size,
+      plansCredited: activePackages.length,
+    };
   };
 
   // --- Factory Reset Function (Securely wipe all users, deposits, withdrawals, transactions, plans, and history) ---
@@ -1960,7 +2561,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       for (const colName of collectionsToWipe) {
         try {
           const colRef = collection(db, colName);
-          const snap = await getDocs(colRef);
+          const snap = await getDocs(query(colRef, limit(500)));
           for (const docSnap of snap.docs) {
             await deleteDoc(doc(db, colName, docSnap.id)).catch(() => {});
           }
@@ -2144,7 +2745,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedPlanForDeposit,
         setSelectedPlanForDeposit,
         isAdminAuthenticated,
+        currentAdminUser,
         isDbConnected,
+        isQuotaExceeded,
+        isSyncingCloud,
+        refreshCloudData,
         toasts,
         showToast,
         theme,
@@ -2153,7 +2758,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         submitDeposit,
         submitWithdraw,
         buyPlanWithBalance,
-        claimDailyTask,
         playWheelSpin,
         playCoinFlip,
         transferCommissionToBalance,
@@ -2170,7 +2774,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminApproveWithdraw,
         adminRejectWithdraw,
         adminUpdateUserBalance,
+        adminSetUserBalance,
+        adminChangeUserPassword,
         adminToggleUserStatus,
+        adminToggleUserWithdrawLock,
         adminUpdateSettings,
         adminUpdatePlan,
         adminAddPlan,

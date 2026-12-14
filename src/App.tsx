@@ -4,7 +4,6 @@ import { DashboardView } from './views/DashboardView';
 import { InvestmentPlansView } from './views/InvestmentPlansView';
 import { ManualDepositView } from './views/ManualDepositView';
 import { InvestLogsView } from './views/InvestLogsView';
-import { DailyTasksView } from './views/DailyTasksView';
 import { WithdrawView } from './views/WithdrawView';
 import { ReferralsView } from './views/ReferralsView';
 import { HistoryView } from './views/HistoryView';
@@ -14,12 +13,13 @@ import { AdminView } from './views/AdminView';
 import { LandingPageView } from './views/LandingPageView';
 import { BottomNav } from './components/BottomNav';
 import { SessionExpiryModal } from './components/SessionExpiryModal';
+import { LiveAnimatedBg } from './components/LiveAnimatedBg';
 import { CheckCircle, Info, XCircle } from 'lucide-react';
 
 function AppContent() {
-  const { currentView, toasts, setCurrentView, currentUser } = useApp();
+  const { currentView, toasts, setCurrentView, currentUser, isAdminAuthenticated } = useApp();
 
-  // Listen for secure route /controlcentersarmayadmin5arm7a
+  // Listen for admin routes (/my444controlcenter17822274 and /admin-login)
   useEffect(() => {
     const handleRoute = () => {
       const path = window.location.pathname.toLowerCase();
@@ -27,16 +27,16 @@ function AppContent() {
       const search = window.location.search.toLowerCase();
 
       if (
-        path === '/controlcentersarmayadmin5arm7a' ||
-        path.startsWith('/controlcentersarmayadmin5arm7a') ||
-        hash === '#/controlcentersarmayadmin5arm7a' ||
-        hash === '#controlcentersarmayadmin5arm7a' ||
-        search.includes('controlcentersarmayadmin5arm7a') ||
-        path === '/control-center-administrator' ||
-        path.startsWith('/control-center-administrator') ||
-        hash === '#/control-center-administrator' ||
-        hash === '#control-center-administrator' ||
-        search.includes('control-center-administrator')
+        path === '/my444controlcenter17822274' ||
+        path.startsWith('/my444controlcenter17822274/') ||
+        path === '/admin-login' ||
+        path.startsWith('/admin-login/') ||
+        hash === '#/my444controlcenter17822274' ||
+        hash === '#my444controlcenter17822274' ||
+        hash === '#/admin-login' ||
+        hash === '#admin-login' ||
+        search.includes('my444controlcenter17822274') ||
+        search.includes('admin-login')
       ) {
         setCurrentView('admin');
       }
@@ -83,14 +83,19 @@ function AppContent() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
+      const currentPath = window.location.pathname.toLowerCase();
       if (currentView === 'admin') {
-        if (window.location.pathname !== '/controlcentersarmayadmin5arm7a') {
-          window.history.replaceState(null, '', '/controlcentersarmayadmin5arm7a');
+        const targetPath =
+          isAdminAuthenticated || currentPath === '/my444controlcenter17822274'
+            ? '/my444controlcenter17822274'
+            : '/admin-login';
+        if (currentPath !== targetPath) {
+          window.history.replaceState(null, '', targetPath);
         }
       } else {
         if (
-          window.location.pathname === '/controlcentersarmayadmin5arm7a' ||
-          window.location.pathname === '/control-center-administrator'
+          currentPath === '/my444controlcenter17822274' ||
+          currentPath === '/admin-login'
         ) {
           window.history.replaceState(null, '', '/');
         }
@@ -98,7 +103,7 @@ function AppContent() {
     } catch (err) {
       // Ignore security errors in restricted iframe environments
     }
-  }, [currentView]);
+  }, [currentView, isAdminAuthenticated]);
 
   const renderCurrentView = () => {
     switch (currentView) {
@@ -112,8 +117,6 @@ function AppContent() {
         return currentUser ? <ManualDepositView /> : <AuthView initialMode="login" />;
       case 'invest-logs':
         return currentUser ? <InvestLogsView /> : <AuthView initialMode="login" />;
-      case 'tasks':
-        return currentUser ? <DailyTasksView /> : <AuthView initialMode="login" />;
       case 'withdraw':
         return currentUser ? <WithdrawView /> : <AuthView initialMode="login" />;
       case 'deposit-history':
@@ -138,7 +141,9 @@ function AppContent() {
   const showBottomNav = currentUser && !['login', 'register', 'admin', 'landing'].includes(currentView);
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-[#3C3024] selection:bg-[#F5BE27] selection:text-[#3C3024] font-sans antialiased transition-colors duration-200">
+    <div className="min-h-screen relative bg-transparent text-[#0F172A] selection:bg-[#0A4D4E] selection:text-white font-sans antialiased transition-colors duration-200">
+      <LiveAnimatedBg />
+
       {/* Dynamic View */}
       {renderCurrentView()}
 
@@ -154,17 +159,17 @@ function AppContent() {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`px-4 py-2.5 rounded-xl border shadow-xl backdrop-blur-md flex items-center gap-2.5 text-xs font-semibold max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
+              className={`px-4 py-3 rounded-xl border shadow-[0_10px_30px_rgba(10,77,78,0.12)] flex items-center gap-2.5 text-xs sm:text-[13px] font-medium max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
                 toast.type === 'success'
-                  ? 'bg-[#1A281E] border-[#2D5A37] text-[#000000] shadow-emerald-950/20'
+                  ? 'bg-white border-[#BCE3D0] text-[#0F172A]'
                   : toast.type === 'error'
-                    ? 'bg-[#2E1818] border-[#5C2626] text-[#000000] shadow-rose-950/20'
-                    : 'bg-[#2F2514] border-[#634C19] text-[#000000] shadow-amber-950/20'
+                    ? 'bg-white border-red-200 text-red-700'
+                    : 'bg-white border-[#E6E0D4] text-[#0F172A]'
               }`}
             >
               {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0 text-[#15803D]" />}
               {toast.type === 'error' && <XCircle className="w-4 h-4 shrink-0 text-[#B91C1C]" />}
-              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D09009]" />}
+              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D97706]" />}
               <span>{toast.message}</span>
             </div>
           ))}

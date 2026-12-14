@@ -15,139 +15,29 @@ service cloud.firestore {
       return resource.data;
     }
 
-    function isBoundedQuery() {
-      return request.query.limit != null && request.query.limit <= 500;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isValidEmailDocId(id) {
-      return id is string &&
-             id.size() >= 3 &&
-             id.size() <= 128 &&
-             id.matches('^[^/\\s]+@[^/\\s]+\\.[^/\\s]+$');
-    }
-
-    function isOwnerAdmin() {
-      return isSignedIn() &&
-             request.auth.token.email_verified == true &&
-             request.auth.token.email is string &&
-             request.auth.token.email.lower() == 'kinginthenorth952@gmail.com';
-    }
-
-    function isListedAdmin() {
-      return isSignedIn() &&
-             request.auth.token.email_verified == true &&
-             request.auth.token.email is string &&
-             exists(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower())) &&
-             get(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower())).data.status == 'active';
-    }
-
-    function isAdmin() {
-      return isOwnerAdmin() || isListedAdmin();
-    }
-
-    function isSuperAdminUser() {
-      return isOwnerAdmin() || (
-        isListedAdmin() &&
-        get(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower())).data.role == 'Super Admin'
-      );
-    }
-
-    function isValidAdminRole(role) {
-      return role in [
-        'Super Admin',
-        'Finance Lead',
-        'Finance Officer',
-        'Operations Lead',
-        'Audit Manager',
-        'Compliance Auditor',
-        'Customer Support',
-        'Support Lead'
-      ];
-    }
-
-    function isValidAdminAccount(data) {
-      return data.keys().hasAll(['id', 'name', 'username', 'email', 'role', 'status', 'createdAt']) &&
-             data.keys().hasOnly([
-               'id', 'name', 'username', 'email', 'role', 'status', 'phone', 'createdAt', 'lastActive'
-             ]) &&
-             data.id is string && isValidId(data.id) &&
-             data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
-             data.username is string && data.username.matches('^[a-z0-9_.-]{3,32}$') &&
-             data.email is string && data.email.size() >= 3 && data.email.size() <= 128 &&
-             isValidAdminRole(data.role) &&
-             data.status in ['active', 'suspended'] &&
-             data.createdAt is string && data.createdAt.size() <= 64 &&
-             (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
-             (!('lastActive' in data) || (data.lastActive is string && data.lastActive.size() <= 64));
-    }
-
-    function isValidAdminEmailDoc(data) {
-      return data.keys().hasAll(['email', 'adminId', 'name', 'username', 'role', 'status', 'updatedAt']) &&
-             data.keys().hasOnly(['email', 'adminId', 'name', 'username', 'role', 'status', 'updatedAt']) &&
-             data.email is string && data.email.size() >= 3 && data.email.size() <= 128 &&
-             data.adminId is string && isValidId(data.adminId) &&
-             data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
-             data.username is string && data.username.size() >= 3 && data.username.size() <= 32 &&
-             isValidAdminRole(data.role) &&
-             data.status in ['active', 'suspended'] &&
-             data.updatedAt is string && data.updatedAt.size() <= 64;
-    }
-
-    // Entity validation schemas (strict keys + bounded types to block shadow fields)
+    // Entity validation blueprints
     function isValidUser(data) {
-      return data.keys().hasAll(['id', 'username', 'email', 'balance', 'status', 'createdAt']) &&
-             data.keys().hasOnly([
-               'id', 'firstName', 'lastName', 'username', 'email', 'password',
-               'mobile', 'country', 'referralBy', 'balance', 'pendingDeposit',
-               'totalDeposit', 'pendingWithdraw', 'totalWithdraw', 'teamCount',
-               'teamInvestment', 'teamCommission', 'totalInvested',
-               'withdrawLocked', 'status', 'createdAt'
-             ]) &&
-             data.id is string && isValidId(data.id) &&
+      return data.id is string && isValidId(data.id) &&
              data.username is string && data.username.size() >= 2 && data.username.size() <= 64 &&
              data.email is string && data.email.size() <= 128 &&
              data.balance is number && data.balance >= 0 &&
              data.status in ['active', 'blocked'] &&
-             data.createdAt is string && data.createdAt.size() <= 64 &&
-             (!('password' in data) || (data.password is string && data.password.size() <= 256)) &&
-             (!('pendingDeposit' in data) || (data.pendingDeposit is number && data.pendingDeposit >= 0)) &&
-             (!('totalDeposit' in data) || (data.totalDeposit is number && data.totalDeposit >= 0)) &&
-             (!('pendingWithdraw' in data) || (data.pendingWithdraw is number && data.pendingWithdraw >= 0)) &&
-             (!('totalWithdraw' in data) || (data.totalWithdraw is number && data.totalWithdraw >= 0)) &&
-             (!('teamCount' in data) || (data.teamCount is number && data.teamCount >= 0)) &&
-             (!('teamInvestment' in data) || (data.teamInvestment is number && data.teamInvestment >= 0)) &&
-             (!('teamCommission' in data) || (data.teamCommission is number && data.teamCommission >= 0)) &&
-             (!('totalInvested' in data) || (data.totalInvested is number && data.totalInvested >= 0));
+             data.createdAt is string;
     }
 
     function isValidDeposit(data) {
-      return data.keys().hasAll(['id', 'userId', 'username', 'gateway', 'amount', 'transactionId', 'status', 'createdAt']) &&
-             data.keys().hasOnly([
-               'id', 'userId', 'username', 'gateway', 'amount', 'transactionId',
-               'screenshotUrl', 'status', 'rejectionReason', 'planId', 'createdAt', 'reviewedAt'
-             ]) &&
-             data.id is string && isValidId(data.id) &&
+      return data.id is string && isValidId(data.id) &&
              data.userId is string && isValidId(data.userId) &&
              data.username is string && data.username.size() <= 64 &&
              data.gateway is string && data.gateway.size() <= 64 &&
              data.amount is number && data.amount > 0 &&
              data.transactionId is string && data.transactionId.size() > 0 && data.transactionId.size() <= 128 &&
              data.status in ['pending', 'approved', 'rejected'] &&
-             data.createdAt is string && data.createdAt.size() <= 64 &&
-             (!('screenshotUrl' in data) || data.screenshotUrl == null || (data.screenshotUrl is string && data.screenshotUrl.size() <= 750000));
+             data.createdAt is string;
     }
 
     function isValidWithdraw(data) {
-      return data.keys().hasAll(['id', 'userId', 'username', 'gateway', 'amount', 'accountNumber', 'accountName', 'status', 'createdAt']) &&
-             data.keys().hasOnly([
-               'id', 'userId', 'username', 'gateway', 'amount', 'accountNumber',
-               'accountName', 'screenshotUrl', 'status', 'rejectionReason', 'createdAt', 'reviewedAt'
-             ]) &&
-             data.id is string && isValidId(data.id) &&
+      return data.id is string && isValidId(data.id) &&
              data.userId is string && isValidId(data.userId) &&
              data.username is string && data.username.size() <= 64 &&
              data.gateway is string && data.gateway.size() <= 64 &&
@@ -155,18 +45,11 @@ service cloud.firestore {
              data.accountNumber is string && data.accountNumber.size() > 0 && data.accountNumber.size() <= 64 &&
              data.accountName is string && data.accountName.size() > 0 && data.accountName.size() <= 64 &&
              data.status in ['pending', 'approved', 'rejected'] &&
-             data.createdAt is string && data.createdAt.size() <= 64 &&
-             (!('screenshotUrl' in data) || data.screenshotUrl == null || (data.screenshotUrl is string && data.screenshotUrl.size() <= 750000));
+             data.createdAt is string;
     }
 
     function isValidUserPlan(data) {
-      return data.keys().hasAll(['id', 'userId', 'planId', 'planName', 'price', 'dailyEarning', 'totalEarningTarget', 'durationDays', 'status', 'startDate']) &&
-             data.keys().hasOnly([
-               'id', 'userId', 'planId', 'planName', 'price', 'dailyEarning',
-               'totalEarningTarget', 'earnedSoFar', 'durationDays', 'daysPassed',
-               'startDate', 'lastClaimDate', 'status'
-             ]) &&
-             data.id is string && isValidId(data.id) &&
+      return data.id is string && isValidId(data.id) &&
              data.userId is string && isValidId(data.userId) &&
              data.planId is string && isValidId(data.planId) &&
              data.planName is string && data.planName.size() <= 64 &&
@@ -175,27 +58,21 @@ service cloud.firestore {
              data.totalEarningTarget is number && data.totalEarningTarget >= data.dailyEarning &&
              data.durationDays is number && data.durationDays > 0 &&
              data.status in ['active', 'completed'] &&
-             data.startDate is string && data.startDate.size() <= 64 &&
-             (!('earnedSoFar' in data) || (data.earnedSoFar is number && data.earnedSoFar >= 0)) &&
-             (!('daysPassed' in data) || (data.daysPassed is number && data.daysPassed >= 0));
+             data.startDate is string;
     }
 
     function isValidTransaction(data) {
-      return data.keys().hasAll(['id', 'userId', 'type', 'amount', 'description', 'status', 'createdAt']) &&
-             data.keys().hasOnly(['id', 'userId', 'username', 'type', 'amount', 'description', 'status', 'createdAt']) &&
-             data.id is string && isValidId(data.id) &&
+      return data.id is string && isValidId(data.id) &&
              data.userId is string && isValidId(data.userId) &&
              data.type in ['deposit', 'withdraw', 'plan_buy', 'task_earning', 'referral_bonus', 'admin_adjustment'] &&
              data.amount is number &&
              data.description is string && data.description.size() <= 256 &&
              data.status in ['completed', 'pending', 'rejected'] &&
-             data.createdAt is string && data.createdAt.size() <= 64;
+             data.createdAt is string;
     }
 
     function isValidPlan(data) {
-      return data.keys().hasAll(['id', 'name', 'price', 'dailyEarning', 'totalEarning', 'durationDays', 'isActive']) &&
-             data.keys().hasOnly(['id', 'name', 'price', 'dailyEarning', 'totalEarning', 'durationDays', 'gradient', 'iconType', 'colorTag', 'isActive']) &&
-             data.id is string && isValidId(data.id) &&
+      return data.id is string && isValidId(data.id) &&
              data.name is string && data.name.size() <= 64 &&
              data.price is number && data.price >= 0 &&
              data.dailyEarning is number && data.dailyEarning > 0 &&
@@ -205,56 +82,30 @@ service cloud.firestore {
     }
 
     function isValidSettings(data) {
-      return data.keys().hasAll(['siteName', 'currencySymbol']) &&
-             data.keys().hasOnly([
-               'siteName', 'siteSubtitle', 'logoUrl', 'defaultTheme', 'currencySymbol',
-               'heroHeadline', 'heroSubheadline', 'noticeBanner', 'noticeMarquee',
-               'showNoticeBanner', 'enableDeposits', 'enableWithdrawals',
-               'autoProfitEnabled', 'lastAutoProfitRun', 'depositMethodLogoUrl',
-               'withdrawMethodLogoUrl', 'easypaisaLogoUrl', 'jazzcashLogoUrl',
-               'bankLogoUrl', 'withdrawFeePercent', 'easypaisaAccount',
-               'easypaisaTitle', 'jazzcashAccount', 'jazzcashTitle', 'bankName',
-               'bankAccount', 'bankTitle', 'qrCodeUrl', 'adminWhatsApp',
-               'helplineNumber', 'whatsappGroup', 'whatsappChannel',
-               'telegramSupport', 'supportHours', 'appDownloadUrl',
-               'minWithdraw', 'maxWithdraw', 'minDeposit', 'maxDeposit'
-             ]) &&
-             data.siteName is string && data.siteName.size() <= 128 &&
-             data.currencySymbol is string && data.currencySymbol.size() <= 16 &&
-             (!('minWithdraw' in data) || (data.minWithdraw is number && data.minWithdraw >= 0)) &&
-             (!('maxWithdraw' in data) || (data.maxWithdraw is number && data.maxWithdraw >= 0)) &&
-             (!('minDeposit' in data) || (data.minDeposit is number && data.minDeposit >= 0)) &&
-             (!('maxDeposit' in data) || (data.maxDeposit is number && data.maxDeposit >= 0));
+      return data.siteName is string && data.siteName.size() <= 128 &&
+             data.currencySymbol is string && data.currencySymbol.size() <= 16;
     }
 
-    // 1. Users Collection (no unbounded list, no delete, strict zero-balance registration)
+    // 1. Users Collection
     match /users/{userId} {
       allow get: if isValidId(userId);
-      allow list: if isBoundedQuery();
+      allow list: if true;
       allow create: if isValidId(userId) &&
                        isValidUser(incoming()) &&
                        incoming().id == userId &&
                        incoming().balance == 0 &&
-                       incoming().status == 'active' &&
-                       (!('pendingDeposit' in incoming()) || incoming().pendingDeposit == 0) &&
-                       (!('totalDeposit' in incoming()) || incoming().totalDeposit == 0) &&
-                       (!('pendingWithdraw' in incoming()) || incoming().pendingWithdraw == 0) &&
-                       (!('totalWithdraw' in incoming()) || incoming().totalWithdraw == 0) &&
-                       (!('teamCount' in incoming()) || incoming().teamCount == 0) &&
-                       (!('teamInvestment' in incoming()) || incoming().teamInvestment == 0) &&
-                       (!('teamCommission' in incoming()) || incoming().teamCommission == 0);
+                       incoming().status == 'active';
       allow update: if isValidId(userId) &&
                        isValidUser(incoming()) &&
                        incoming().id == existing().id &&
-                       incoming().username == existing().username &&
                        incoming().createdAt == existing().createdAt;
-      allow delete: if false;
+      allow delete: if isValidId(userId);
     }
 
-    // 2. Deposits Collection (bounded list, immutable userId/amount, terminal state lock, no delete)
+    // 2. Deposits Collection
     match /deposits/{depositId} {
       allow get: if isValidId(depositId);
-      allow list: if isBoundedQuery();
+      allow list: if true;
       allow create: if isValidId(depositId) &&
                        isValidDeposit(incoming()) &&
                        incoming().id == depositId &&
@@ -263,17 +114,15 @@ service cloud.firestore {
       allow update: if isValidId(depositId) &&
                        isValidDeposit(incoming()) &&
                        incoming().id == existing().id &&
-                       incoming().userId == existing().userId &&
-                       incoming().amount == existing().amount &&
                        incoming().createdAt == existing().createdAt &&
                        (existing().status == 'pending' || incoming().status == existing().status);
-      allow delete: if false;
+      allow delete: if isValidId(depositId);
     }
 
-    // 3. Withdrawals Collection (bounded list, immutable userId/amount, terminal state lock, no delete)
+    // 3. Withdrawals Collection
     match /withdrawals/{withdrawId} {
       allow get: if isValidId(withdrawId);
-      allow list: if isBoundedQuery();
+      allow list: if true;
       allow create: if isValidId(withdrawId) &&
                        isValidWithdraw(incoming()) &&
                        incoming().id == withdrawId &&
@@ -282,17 +131,15 @@ service cloud.firestore {
       allow update: if isValidId(withdrawId) &&
                        isValidWithdraw(incoming()) &&
                        incoming().id == existing().id &&
-                       incoming().userId == existing().userId &&
-                       incoming().amount == existing().amount &&
                        incoming().createdAt == existing().createdAt &&
                        (existing().status == 'pending' || incoming().status == existing().status);
-      allow delete: if false;
+      allow delete: if isValidId(withdrawId);
     }
 
-    // 4. User Plans Collection (bounded list, zero initial earnings, immutable startDate/price, no delete)
+    // 4. User Plans Collection
     match /user_plans/{userPlanId} {
       allow get: if isValidId(userPlanId);
-      allow list: if isBoundedQuery();
+      allow list: if true;
       allow create: if isValidId(userPlanId) &&
                        isValidUserPlan(incoming()) &&
                        incoming().id == userPlanId &&
@@ -301,34 +148,29 @@ service cloud.firestore {
       allow update: if isValidId(userPlanId) &&
                        isValidUserPlan(incoming()) &&
                        incoming().id == existing().id &&
-                       incoming().userId == existing().userId &&
-                       incoming().planId == existing().planId &&
                        incoming().startDate == existing().startDate &&
                        incoming().price == existing().price;
-      allow delete: if false;
+      allow delete: if isValidId(userPlanId);
     }
 
-    // 5. Transactions Collection (bounded list, immutable identity/amount/type/createdAt, no delete)
+    // 5. Transactions Collection
     match /transactions/{transactionId} {
       allow get: if isValidId(transactionId);
-      allow list: if isBoundedQuery();
+      allow list: if true;
       allow create: if isValidId(transactionId) &&
                        isValidTransaction(incoming()) &&
                        incoming().id == transactionId;
       allow update: if isValidId(transactionId) &&
                        isValidTransaction(incoming()) &&
                        incoming().id == existing().id &&
-                       incoming().userId == existing().userId &&
-                       incoming().type == existing().type &&
-                       incoming().amount == existing().amount &&
                        incoming().createdAt == existing().createdAt;
-      allow delete: if false;
+      allow delete: if isValidId(transactionId);
     }
 
     // 6. Plans Collection
     match /plans/{planId} {
       allow get: if isValidId(planId);
-      allow list: if isBoundedQuery();
+      allow list: if true;
       allow create, update: if isValidId(planId) &&
                                isValidPlan(incoming()) &&
                                incoming().id == planId;
@@ -338,44 +180,10 @@ service cloud.firestore {
     // 7. Settings Collection
     match /settings/{settingsId} {
       allow get: if isValidId(settingsId);
-      allow list: if isBoundedQuery();
+      allow list: if true;
       allow create, update: if isValidId(settingsId) &&
                                isValidSettings(incoming());
       allow delete: if false;
-    }
-
-    // 8. Admin Accounts Collection (verified admin-only access, zero passwords stored)
-    match /admin_accounts/{adminId} {
-      allow get: if isValidId(adminId) && isAdmin();
-      allow list: if isAdmin() && isBoundedQuery();
-      allow create: if isValidId(adminId) &&
-                       isSuperAdminUser() &&
-                       isValidAdminAccount(incoming()) &&
-                       incoming().id == adminId;
-      allow update: if isValidId(adminId) &&
-                       isSuperAdminUser() &&
-                       isValidAdminAccount(incoming()) &&
-                       incoming().id == existing().id &&
-                       incoming().createdAt == existing().createdAt;
-      allow delete: if isValidId(adminId) &&
-                       isSuperAdminUser() &&
-                       existing().role != 'Super Admin';
-    }
-
-    // 9. Admin Email Directory (allows verified Google user to check own status, Super Admin to manage all)
-    match /admin_emails/{emailId} {
-      allow get: if isValidEmailDocId(emailId) && (
-        isAdmin() ||
-        (isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string && request.auth.token.email.lower() == emailId)
-      );
-      allow list: if isAdmin() && isBoundedQuery();
-      allow create, update: if isValidEmailDocId(emailId) &&
-                               isSuperAdminUser() &&
-                               isValidAdminEmailDoc(incoming()) &&
-                               incoming().email == emailId;
-      allow delete: if isValidEmailDocId(emailId) &&
-                       isSuperAdminUser() &&
-                       emailId != 'kinginthenorth952@gmail.com';
     }
 
     // Catch-all default deny

@@ -22,7 +22,6 @@
         "teamCount": { "type": "number" },
         "teamInvestment": { "type": "number" },
         "teamCommission": { "type": "number" },
-        "totalInvested": { "type": "number" },
         "withdrawLocked": { "type": "boolean" },
         "status": { "type": "string", "enum": ["active", "blocked"] },
         "createdAt": { "type": "string" }
@@ -132,23 +131,19 @@
         "siteName": { "type": "string" },
         "siteSubtitle": { "type": "string" },
         "logoUrl": { "type": "string" },
-        "defaultTheme": { "type": "string" },
         "currencySymbol": { "type": "string" },
         "heroHeadline": { "type": "string" },
         "heroSubheadline": { "type": "string" },
         "noticeBanner": { "type": "string" },
-        "noticeMarquee": { "type": "string" },
         "showNoticeBanner": { "type": "boolean" },
         "enableDeposits": { "type": "boolean" },
         "enableWithdrawals": { "type": "boolean" },
         "autoProfitEnabled": { "type": "boolean" },
-        "lastAutoProfitRun": { "type": "string" },
         "depositMethodLogoUrl": { "type": "string" },
         "withdrawMethodLogoUrl": { "type": "string" },
         "easypaisaLogoUrl": { "type": "string" },
         "jazzcashLogoUrl": { "type": "string" },
         "bankLogoUrl": { "type": "string" },
-        "withdrawFeePercent": { "type": "number" },
         "easypaisaAccount": { "type": "string" },
         "easypaisaTitle": { "type": "string" },
         "jazzcashAccount": { "type": "string" },
@@ -158,7 +153,6 @@
         "bankTitle": { "type": "string" },
         "qrCodeUrl": { "type": "string" },
         "adminWhatsApp": { "type": "string" },
-        "helplineNumber": { "type": "string" },
         "whatsappGroup": { "type": "string" },
         "whatsappChannel": { "type": "string" },
         "telegramSupport": { "type": "string" },
@@ -170,62 +164,6 @@
         "maxDeposit": { "type": "number" }
       },
       "required": ["siteName", "currencySymbol"]
-    },
-    "AdminAccount": {
-      "title": "AdminAccount",
-      "description": "Administrator account profile, role, and access status synced with the Admin Control Center",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "name": { "type": "string", "maxLength": 80 },
-        "username": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9_.-]{3,32}$" },
-        "email": { "type": "string", "format": "email", "maxLength": 128 },
-        "role": {
-          "type": "string",
-          "enum": [
-            "Super Admin",
-            "Finance Lead",
-            "Finance Officer",
-            "Operations Lead",
-            "Audit Manager",
-            "Compliance Auditor",
-            "Customer Support",
-            "Support Lead"
-          ]
-        },
-        "status": { "type": "string", "enum": ["active", "suspended"] },
-        "phone": { "type": "string", "maxLength": 32 },
-        "createdAt": { "type": "string", "maxLength": 64 },
-        "lastActive": { "type": "string", "maxLength": 64 }
-      },
-      "required": ["id", "name", "username", "email", "role", "status", "createdAt"]
-    },
-    "AdminEmail": {
-      "title": "AdminEmail",
-      "description": "Verified email index mapping Google-authenticated administrators to their active role and account ID",
-      "type": "object",
-      "properties": {
-        "email": { "type": "string", "format": "email", "maxLength": 128 },
-        "adminId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "name": { "type": "string", "maxLength": 80 },
-        "username": { "type": "string", "maxLength": 32 },
-        "role": {
-          "type": "string",
-          "enum": [
-            "Super Admin",
-            "Finance Lead",
-            "Finance Officer",
-            "Operations Lead",
-            "Audit Manager",
-            "Compliance Auditor",
-            "Customer Support",
-            "Support Lead"
-          ]
-        },
-        "status": { "type": "string", "enum": ["active", "suspended"] },
-        "updatedAt": { "type": "string", "maxLength": 64 }
-      },
-      "required": ["email", "adminId", "name", "username", "role", "status", "updatedAt"]
     }
   },
   "firestore": {
@@ -256,14 +194,6 @@
     "/settings/{settingsId}": {
       "schema": "SystemSettings",
       "description": "System-wide parameters, gateways and platform settings"
-    },
-    "/admin_accounts/{adminId}": {
-      "schema": "AdminAccount",
-      "description": "Administrator team accounts and role permissions"
-    },
-    "/admin_emails/{emailId}": {
-      "schema": "AdminEmail",
-      "description": "Verified administrator email access directory keyed by lowercase email"
     }
   }
 }

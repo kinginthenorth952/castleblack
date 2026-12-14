@@ -16,6 +16,8 @@ export interface User {
   teamCount: number;
   teamInvestment: number;
   teamCommission: number;
+  totalInvested?: number;
+  withdrawLocked?: boolean;
   status: 'active' | 'blocked';
   createdAt: string;
 }
@@ -72,6 +74,7 @@ export interface WithdrawRecord {
   amount: number;
   accountNumber: string;
   accountName: string;
+  screenshotUrl?: string;
   status: 'pending' | 'approved' | 'rejected';
   rejectionReason?: string;
   createdAt: string;
@@ -103,7 +106,15 @@ export interface SystemSettings {
   showNoticeBanner: boolean;
   enableDeposits: boolean;
   enableWithdrawals: boolean;
-  enableTasks: boolean;
+  autoProfitEnabled?: boolean;
+  lastAutoProfitRun?: string;
+  depositMethodLogoUrl?: string;
+  withdrawMethodLogoUrl?: string;
+  easypaisaLogoUrl?: string;
+  jazzcashLogoUrl?: string;
+  bankLogoUrl?: string;
+  withdrawFeePercent?: number;
+  noticeMarquee?: string;
   easypaisaAccount: string;
   easypaisaTitle: string;
   jazzcashAccount: string;
@@ -113,6 +124,7 @@ export interface SystemSettings {
   bankTitle: string;
   qrCodeUrl: string;
   adminWhatsApp: string;
+  helplineNumber?: string;
   whatsappGroup: string;
   whatsappChannel: string;
   telegramSupport: string;
@@ -128,11 +140,22 @@ export interface SystemSettings {
 export interface AdminMember {
   id: string;
   name: string;
+  username?: string;
   email: string;
-  role: 'Super Admin' | 'Finance Lead' | 'Audit Manager' | 'Customer Support';
+  password?: string;
+  role:
+    | 'Super Admin'
+    | 'Finance Lead'
+    | 'Finance Officer'
+    | 'Operations Lead'
+    | 'Audit Manager'
+    | 'Compliance Auditor'
+    | 'Customer Support'
+    | 'Support Lead';
   status: 'active' | 'suspended';
   lastActive: string;
   phone: string;
+  createdAt?: string;
 }
 
 export interface CurrencyAccount {

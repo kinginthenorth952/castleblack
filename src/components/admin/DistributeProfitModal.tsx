@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { 
-  DollarSign, 
-  X, 
-  CheckCircle2, 
-  Users, 
-  TrendingUp, 
+import {
+  DollarSign,
+  X,
+  CheckCircle2,
+  Users,
+  TrendingUp,
   AlertCircle,
   Calendar,
   Sparkles,
-  ArrowRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -21,7 +20,7 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { userPlans, users, adminDistributeProfit, showToast } = useApp();
+  const { userPlans, adminDistributeProfit, showToast } = useApp();
   const [isProcessing, setIsProcessing] = useState(false);
   const [distributionResult, setDistributionResult] = useState<{
     totalDistributed: number;
@@ -32,13 +31,8 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
   if (!isOpen) return null;
 
   const activePlans = userPlans.filter((p) => p.status === 'active');
-  const estimatedPayout = activePlans.length > 0 
-    ? activePlans.reduce((sum, p) => sum + p.dailyEarning, 0)
-    : 43250; // realistic baseline demo volume
-
-  const totalEligibleUsers = activePlans.length > 0 
-    ? new Set(activePlans.map((p) => p.userId)).size 
-    : 327;
+  const estimatedPayout = activePlans.reduce((sum, p) => sum + p.dailyEarning, 0);
+  const totalEligibleUsers = new Set(activePlans.map((p) => p.userId)).size;
 
   const handleExecute = () => {
     setIsProcessing(true);
@@ -55,140 +49,139 @@ export const DistributeProfitModal: React.FC<DistributeProfitModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-lg rounded-2xl bg-[#0E1217] border border-[#262E3B] p-6 shadow-2xl text-[#F4F1EA] relative">
-        {/* Close Button */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45 backdrop-blur-xs animate-fadeIn">
+      <div className="w-full max-w-lg rounded-2xl bg-white border border-[#E6E0D4] p-6 shadow-[0_20px_50px_rgba(10,77,78,0.18)] text-[#0F172A] relative">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg bg-[#161B22] text-[#7F8792] hover:text-[#F4F1EA] hover:bg-[#202732] transition"
+          className="absolute top-4 right-4 p-2 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A] transition cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Modal Header */}
-        <div className="flex items-center gap-3 pb-4 border-b border-[#212730]">
-          <div className="w-12 h-12 rounded-xl bg-emerald-950/70 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-md">
-            <DollarSign className="w-6 h-6 animate-pulse" />
+        <div className="flex items-center gap-3 pb-4 border-b border-[#EFE8DC]">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white flex items-center justify-center shadow-sm shrink-0">
+            <DollarSign className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-[#F4F1EA]">Distribute Daily Profit</h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                Automated ROI
-              </span>
-            </div>
-            <p className="text-xs text-[#7F8792]">
-              Trigger the official platform daily investment return credits for all active plans.
+            <h2 className="font-jakarta text-lg font-bold text-[#0F172A]">
+              Distribute Daily Profit
+            </h2>
+            <p className="text-xs text-[#334155]">
+              Trigger daily investment return credits for all active plans · Automated ROI
             </p>
           </div>
         </div>
 
         {distributionResult ? (
-          /* Success Summary Screen */
           <div className="py-6 space-y-4 text-center">
-            <div className="w-16 h-16 rounded-full bg-emerald-900/40 border border-emerald-500/50 flex items-center justify-center text-emerald-400 mx-auto shadow-lg">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white flex items-center justify-center mx-auto shadow-md">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
             <div>
-              <h3 className="text-xl font-extrabold text-[#F4F1EA]">Yield Disbursed Successfully</h3>
-              <p className="text-xs text-[#7F8792] mt-1">
+              <h3 className="font-jakarta text-xl font-bold text-[#0F172A]">
+                Yield Disbursed Successfully
+              </h3>
+              <p className="text-xs text-[#334155] mt-1">
                 Investor wallets have been credited and verified in the central ledger.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 bg-[#141921] p-3 rounded-xl border border-[#252C37]">
+            <div className="grid grid-cols-3 gap-2.5 bg-[#FBF9F4] p-3.5 rounded-xl border border-[#E6E0D4]">
               <div>
-                <span className="text-[10px] text-[#7F8792] uppercase font-bold block">Total Amount</span>
-                <span className="text-sm font-bold text-emerald-400 font-mono">
+                <span className="text-[11px] text-[#475569] font-bold block">Total Amount</span>
+                <span className="text-sm font-bold text-[#15803D] font-mono tabular-nums">
                   Rs {distributionResult.totalDistributed.toLocaleString()}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#7F8792] uppercase font-bold block">Investors Credited</span>
-                <span className="text-sm font-bold text-[#F4F1EA] font-mono">
+                <span className="text-[11px] text-[#475569] font-bold block">Investors Credited</span>
+                <span className="text-sm font-bold text-[#0F172A] font-mono tabular-nums">
                   {distributionResult.usersCredited}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#7F8792] uppercase font-bold block">Plans Processed</span>
-                <span className="text-sm font-bold text-amber-400 font-mono">
+                <span className="text-[11px] text-[#475569] font-bold block">Plans Processed</span>
+                <span className="text-sm font-bold text-[#D97706] font-mono tabular-nums">
                   {distributionResult.plansCredited}
                 </span>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 setDistributionResult(null);
                 onClose();
               }}
-              className="w-full py-3 rounded-xl bg-[#D6B36A] hover:bg-[#E5C783] text-[#0B0D10] font-bold text-xs uppercase tracking-wider transition"
+              className="w-full min-h-[44px] py-3 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] hover:from-[#0A4D4E] hover:to-[#042A2B] text-white font-bold text-xs transition cursor-pointer shadow-sm"
             >
-              Done & Return to Dashboard
+              Done &amp; Return to Dashboard
             </button>
           </div>
         ) : (
-          /* Pre-Execution Confirmation View */
           <div className="py-4 space-y-4">
-            {/* Stat Cards Preview */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 rounded-xl bg-[#141921] border border-[#252C37]">
-                <div className="flex items-center gap-1.5 text-xs text-[#7F8792] mb-1">
-                  <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+              <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
+                <div className="flex items-center gap-1.5 text-xs text-[#334155] font-semibold mb-1">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#15803D]" />
                   <span>Calculated Daily Pool</span>
                 </div>
-                <div className="text-lg font-bold text-emerald-400 font-mono">
+                <div className="text-lg font-bold text-[#15803D] font-mono tabular-nums">
                   Rs {estimatedPayout.toLocaleString()}
                 </div>
-                <span className="text-[10px] text-[#555E6C]">Across active tiers</span>
+                <span className="text-[11px] text-[#475569]">Across active tiers</span>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#141921] border border-[#252C37]">
-                <div className="flex items-center gap-1.5 text-xs text-[#7F8792] mb-1">
-                  <Users className="w-3.5 h-3.5 text-[#D6B36A]" />
+              <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
+                <div className="flex items-center gap-1.5 text-xs text-[#334155] font-semibold mb-1">
+                  <Users className="w-3.5 h-3.5 text-[#0A4D4E]" />
                   <span>Beneficiary Investors</span>
                 </div>
-                <div className="text-lg font-bold text-[#F4F1EA] font-mono">
+                <div className="text-lg font-bold text-[#0F172A] font-mono tabular-nums">
                   {totalEligibleUsers}
                 </div>
-                <span className="text-[10px] text-[#555E6C]">Accounts queued</span>
+                <span className="text-[11px] text-[#475569]">Accounts queued</span>
               </div>
             </div>
 
-            {/* Distribution Date & Cycle */}
-            <div className="p-3 rounded-xl bg-[#141921] border border-[#252C37] flex items-center justify-between text-xs">
+            <div className="p-3.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#D6B36A]" />
-                <span className="text-[#9EA7B4]">Distribution Cycle:</span>
+                <Calendar className="w-4 h-4 text-[#0A4D4E]" />
+                <span className="text-[#334155] font-semibold">Distribution Cycle</span>
               </div>
-              <span className="font-mono font-bold text-[#F4F1EA]">
-                {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} (24H Routine)
+              <span className="font-mono font-bold text-[#0F172A]">
+                {new Date().toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}{' '}
+                (24H Routine)
               </span>
             </div>
 
-            {/* Notice / Ledger Warning */}
-            <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-800/30 flex items-start gap-2.5 text-xs text-amber-300">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+            <div className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] flex items-start gap-2.5 text-xs text-[#92400E]">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
               <p className="leading-relaxed text-[11px]">
-                Clicking the button below will immediately increment every active user contract's daily yield, update their main wallet balance, and create an immutable audit log.
+                Confirming below immediately credits every active user plan&apos;s daily return to their main wallet balance and creates an audit ledger entry.
               </p>
             </div>
 
-            {/* Action Buttons */}
             <div className="pt-2 flex items-center gap-3">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 py-3 rounded-xl bg-[#161B22] hover:bg-[#1E252E] text-xs font-bold text-[#9EA7B4] hover:text-[#F4F1EA] transition"
+                className="flex-1 min-h-[44px] py-3 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] hover:bg-[#F2EFE7] text-xs font-bold text-[#334155] hover:text-[#0F172A] transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleExecute}
-                disabled={isProcessing}
-                className="flex-2 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50 transition"
+                disabled={isProcessing || activePlans.length === 0}
+                className="flex-[2] min-h-[44px] py-3 px-4 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#15803D] hover:from-[#16A34A] hover:to-[#166534] disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
               >
                 {isProcessing ? (
                   <>
