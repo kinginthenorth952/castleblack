@@ -5,19 +5,24 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  Moon,
   Phone,
   ShieldCheck,
+  Sun,
   User,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { resolveWhatsAppUrl } from '../utils/whatsapp';
 
 export function ProfileView() {
-  const { currentUser, userLogout, settings, showToast, linkUserReferral } = useApp();
+  const { currentUser, userLogout, settings, showToast, linkUserReferral, theme } = useApp();
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [sponsorInput, setSponsorInput] = useState('');
   const [linking, setLinking] = useState(false);
+
+  const isDark = theme === 'dark' || theme === 'apple-dark';
 
   const isDirect =
     !currentUser?.referralBy ||
@@ -50,7 +55,7 @@ export function ProfileView() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] flex flex-col items-center">
+    <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] dark:text-slate-100 flex flex-col items-center">
       <Header
         title={settings?.siteName || 'System Invest'}
         subtitle="My Profile"
@@ -59,37 +64,37 @@ export function ProfileView() {
 
       <main className="w-full max-w-xl px-3 sm:px-4 space-y-4 sm:space-y-5 mt-4 sm:mt-6">
         {/* User Card */}
-        <div className="rounded-2xl bg-white border border-[#E6E0D4] p-6 shadow-[0_6px_20px_rgba(10,77,78,0.06)] flex flex-col items-center text-center">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-6 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col items-center text-center">
           <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#0D5A5B] to-[#063839] border-2 border-[#F59E0B] flex items-center justify-center mb-3 shadow-sm">
             <span className="font-jakarta text-2xl font-bold text-white">
               {currentUser?.firstName?.charAt(0).toUpperCase() || currentUser?.username?.charAt(0).toUpperCase() || 'U'}
             </span>
           </div>
 
-          <h2 className="font-jakarta text-lg font-bold text-[#0F172A]">
+          <h2 className="font-jakarta text-lg font-bold text-[#0F172A] dark:text-slate-100">
             {currentUser?.firstName || currentUser?.username} {currentUser?.lastName}
           </h2>
-          <p className="text-xs text-[#0A4D4E] font-mono font-bold">
+          <p className="text-xs text-[#0A4D4E] dark:text-teal-400 font-mono font-bold">
             @{currentUser?.username} · Verified Investor
           </p>
 
-          <div className="w-full grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-[#EFE8DC] text-left">
-            <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-              <span className="text-[11px] text-[#475569] block font-bold">
+          <div className="w-full grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-[#EFE8DC] dark:border-[#1E3539] text-left">
+            <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
+              <span className="text-[11px] text-[#475569] dark:text-slate-400 block font-bold">
                 Available Balance
               </span>
-              <span className="text-sm font-bold font-mono tabular-nums text-[#15803D]">
+              <span className="text-sm font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400">
                 Rs{' '}
                 {currentUser?.balance?.toLocaleString(undefined, {
                   minimumFractionDigits: 2,
                 }) || '0.00'}
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-              <span className="text-[11px] text-[#475569] block font-bold">
+            <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
+              <span className="text-[11px] text-[#475569] dark:text-slate-400 block font-bold">
                 Total Withdrawn
               </span>
-              <span className="text-sm font-bold font-mono tabular-nums text-[#D97706]">
+              <span className="text-sm font-bold font-mono tabular-nums text-[#D97706] dark:text-amber-400">
                 Rs{' '}
                 {currentUser?.totalWithdraw?.toLocaleString(undefined, {
                   minimumFractionDigits: 2,
@@ -99,55 +104,76 @@ export function ProfileView() {
           </div>
         </div>
 
+        {/* Appearance & Theme Settings */}
+        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[#EAF4F3] dark:bg-teal-950/60 border border-[#C8E1DF] dark:border-teal-800/50 text-[#0A4D4E] dark:text-amber-400 flex items-center justify-center shrink-0">
+                {isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-[#D97706]" />}
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider">
+                  Appearance
+                </h3>
+                <p className="text-xs text-[#475569] dark:text-slate-400 truncate">
+                  {isDark ? 'Dark mode active' : 'Light mode active'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <ThemeToggle variant="segmented" id="profile-theme-toggle" />
+        </div>
+
         {/* Profile Details List */}
-        <div className="rounded-2xl bg-white border border-[#E6E0D4] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-2.5">
-          <h3 className="font-jakarta text-xs font-bold text-[#0F172A] uppercase tracking-wider mb-2">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] space-y-2.5">
+          <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider mb-2">
             Account Information
           </h3>
 
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs">
-            <span className="text-[#334155] flex items-center gap-2 font-semibold">
-              <User className="w-4 h-4 text-[#0A4D4E]" /> Username
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-xs">
+            <span className="text-[#334155] dark:text-slate-300 flex items-center gap-2 font-semibold">
+              <User className="w-4 h-4 text-[#0A4D4E] dark:text-teal-400" /> Username
             </span>
-            <span className="font-bold text-[#0F172A]">@{currentUser?.username || 'Not set'}</span>
+            <span className="font-bold text-[#0F172A] dark:text-slate-100">@{currentUser?.username || 'Not set'}</span>
           </div>
 
           {currentUser?.email ? (
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs">
-              <span className="text-[#334155] flex items-center gap-2 font-semibold">
-                <Mail className="w-4 h-4 text-[#0F766E]" /> Email
+            <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-xs">
+              <span className="text-[#334155] dark:text-slate-300 flex items-center gap-2 font-semibold">
+                <Mail className="w-4 h-4 text-[#0F766E] dark:text-teal-400" /> Email
               </span>
-              <span className="font-bold text-[#0F172A]">{currentUser.email}</span>
+              <span className="font-bold text-[#0F172A] dark:text-slate-100">{currentUser.email}</span>
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs">
-            <span className="text-[#334155] flex items-center gap-2 font-semibold">
-              <Phone className="w-4 h-4 text-[#15803D]" /> Phone
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-xs">
+            <span className="text-[#334155] dark:text-slate-300 flex items-center gap-2 font-semibold">
+              <Phone className="w-4 h-4 text-[#15803D] dark:text-emerald-400" /> Phone
             </span>
-            <span className="font-bold text-[#0F172A]">{currentUser?.mobile || 'Not set'}</span>
+            <span className="font-bold text-[#0F172A] dark:text-slate-100">{currentUser?.mobile || 'Not set'}</span>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs">
-            <span className="text-[#334155] flex items-center gap-2 font-semibold">
-              <Globe className="w-4 h-4 text-[#D97706]" /> Country
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-xs">
+            <span className="text-[#334155] dark:text-slate-300 flex items-center gap-2 font-semibold">
+              <Globe className="w-4 h-4 text-[#D97706] dark:text-amber-400" /> Country
             </span>
-            <span className="font-bold text-[#0F172A]">{currentUser?.country}</span>
+            <span className="font-bold text-[#0F172A] dark:text-slate-100">{currentUser?.country}</span>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs">
-            <span className="text-[#334155] flex items-center gap-2 font-semibold">
-              <User className="w-4 h-4 text-[#EA580C]" /> Sponsor / Upliner
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-xs">
+            <span className="text-[#334155] dark:text-slate-300 flex items-center gap-2 font-semibold">
+              <User className="w-4 h-4 text-[#EA580C] dark:text-orange-400" /> Sponsor / Upliner
             </span>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-[#0F172A]">
+              <span className="font-bold text-[#0F172A] dark:text-slate-100">
                 {currentUser?.referralBy || 'Direct'}
               </span>
               {isDirect && (
                 <button
                   type="button"
                   onClick={() => setShowLinkModal(true)}
-                  className="text-xs font-bold text-[#0A4D4E] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#0A4D4E] dark:text-teal-400 hover:underline cursor-pointer"
                 >
                   Link Sponsor
                 </button>
@@ -157,17 +183,17 @@ export function ProfileView() {
         </div>
 
         {/* Account Security & Session Protection */}
-        <div className="rounded-2xl bg-white border border-[#E6E0D4] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-3">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-jakarta text-xs font-bold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#0A4D4E]" /> Session Security Safeguard
+            <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#0A4D4E] dark:text-teal-400" /> Session Security Safeguard
             </h3>
-            <span className="px-2.5 py-0.5 rounded-lg bg-[#ECFDF5] border border-[#BDE7D1] text-[11px] font-bold text-[#15803D]">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[#ECFDF5] dark:bg-emerald-950/60 border border-[#BDE7D1] dark:border-emerald-800/50 text-[11px] font-bold text-[#15803D] dark:text-emerald-400">
               Protected
             </span>
           </div>
 
-          <p className="text-xs text-[#334155] leading-relaxed">
+          <p className="text-xs text-[#334155] dark:text-slate-300 leading-relaxed">
             Your financial account is secured with auto-inactivity timeout protection. If inactive for 15 minutes, you will receive an alert giving you the option to extend your session or log out.
           </p>
 
@@ -183,7 +209,7 @@ export function ProfileView() {
         </div>
 
         {/* Quick Links & Actions */}
-        <div className="rounded-2xl bg-white border border-[#E6E0D4] p-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-2.5">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] space-y-2.5">
           <button
             type="button"
             onClick={handleOpenSupport}
@@ -211,18 +237,18 @@ export function ProfileView() {
 
       {/* Link Sponsor Modal */}
       {showLinkModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl bg-white border border-[#E6E0D4] p-6 shadow-[0_20px_50px_rgba(10,77,78,0.2)] space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 dark:bg-black/65 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-6 shadow-[0_20px_50px_rgba(10,77,78,0.2)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)] space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#0A4D4E] text-white flex items-center justify-center">
                   <User className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-jakarta text-xs font-bold text-[#0F172A] uppercase tracking-wider">
+                  <h3 className="font-jakarta text-xs font-bold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider">
                     Link Sponsor / Upliner
                   </h3>
-                  <p className="text-xs text-[#475569]">
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
                     Connect your account to your inviter
                   </p>
                 </div>
@@ -230,7 +256,7 @@ export function ProfileView() {
               <button
                 type="button"
                 onClick={() => setShowLinkModal(false)}
-                className="text-[#475569] hover:text-[#0F172A] text-sm cursor-pointer"
+                className="text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white text-sm cursor-pointer"
               >
                 ✕
               </button>
@@ -238,7 +264,7 @@ export function ProfileView() {
 
             <form onSubmit={handleLinkSponsor} className="space-y-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#334155] block">
+                <label className="text-xs font-bold text-[#334155] dark:text-slate-300 block">
                   Sponsor Username
                 </label>
                 <input
@@ -246,10 +272,10 @@ export function ProfileView() {
                   placeholder="e.g. adnansanghri41"
                   value={sponsorInput}
                   onChange={(e) => setSponsorInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] border border-[#D5CDBE] text-[#0F172A] text-xs font-mono focus:outline-none focus:border-[#0A4D4E]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#091315] border border-[#D5CDBE] dark:border-[#29464C] text-[#0F172A] dark:text-slate-100 text-xs font-mono focus:outline-none focus:border-[#0A4D4E] dark:focus:border-teal-400"
                   required
                 />
-                <p className="text-xs text-[#475569]">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   Enter your inviter&apos;s registered username to connect to their affiliate team.
                 </p>
               </div>
@@ -258,7 +284,7 @@ export function ProfileView() {
                 <button
                   type="button"
                   onClick={() => setShowLinkModal(false)}
-                  className="flex-1 min-h-[42px] py-2.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-xs text-[#0F172A] font-bold cursor-pointer"
+                  className="flex-1 min-h-[42px] py-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-xs text-[#0F172A] dark:text-slate-100 font-bold cursor-pointer"
                 >
                   Cancel
                 </button>

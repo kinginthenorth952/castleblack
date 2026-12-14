@@ -19,7 +19,7 @@ import { CheckCircle, Info, XCircle } from 'lucide-react';
 function AppContent() {
   const { currentView, toasts, setCurrentView, currentUser, isAdminAuthenticated } = useApp();
 
-  // Listen for admin routes (/my444controlcenter17822274 and /admin-login)
+  // Listen for hidden admin route (/my444controlcenter17822274) and keep /admin-login disabled
   useEffect(() => {
     const handleRoute = () => {
       const path = window.location.pathname.toLowerCase();
@@ -27,16 +27,25 @@ function AppContent() {
       const search = window.location.search.toLowerCase();
 
       if (
-        path === '/my444controlcenter17822274' ||
-        path.startsWith('/my444controlcenter17822274/') ||
         path === '/admin-login' ||
         path.startsWith('/admin-login/') ||
+        hash === '#/admin-login' ||
+        hash === '#admin-login'
+      ) {
+        try {
+          window.history.replaceState(null, '', '/');
+        } catch {
+          // Ignore security errors in restricted iframe environments
+        }
+        return;
+      }
+
+      if (
+        path === '/my444controlcenter17822274' ||
+        path.startsWith('/my444controlcenter17822274/') ||
         hash === '#/my444controlcenter17822274' ||
         hash === '#my444controlcenter17822274' ||
-        hash === '#/admin-login' ||
-        hash === '#admin-login' ||
-        search.includes('my444controlcenter17822274') ||
-        search.includes('admin-login')
+        search.includes('my444controlcenter17822274')
       ) {
         setCurrentView('admin');
       }
@@ -85,10 +94,7 @@ function AppContent() {
     try {
       const currentPath = window.location.pathname.toLowerCase();
       if (currentView === 'admin') {
-        const targetPath =
-          isAdminAuthenticated || currentPath === '/my444controlcenter17822274'
-            ? '/my444controlcenter17822274'
-            : '/admin-login';
+        const targetPath = '/my444controlcenter17822274';
         if (currentPath !== targetPath) {
           window.history.replaceState(null, '', targetPath);
         }
@@ -141,7 +147,7 @@ function AppContent() {
   const showBottomNav = currentUser && !['login', 'register', 'admin', 'landing'].includes(currentView);
 
   return (
-    <div className="min-h-screen relative bg-transparent text-[#0F172A] selection:bg-[#0A4D4E] selection:text-white font-sans antialiased transition-colors duration-200">
+    <div className="min-h-screen relative bg-transparent text-[#0F172A] dark:text-[#F1F5F9] selection:bg-[#0A4D4E] selection:text-white font-sans antialiased transition-colors duration-200">
       <LiveAnimatedBg />
 
       {/* Dynamic View */}
@@ -159,17 +165,17 @@ function AppContent() {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`px-4 py-3 rounded-xl border shadow-[0_10px_30px_rgba(10,77,78,0.12)] flex items-center gap-2.5 text-xs sm:text-[13px] font-medium max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
+              className={`px-4 py-3 rounded-xl border shadow-[0_10px_30px_rgba(10,77,78,0.12)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex items-center gap-2.5 text-xs sm:text-[13px] font-medium max-w-sm pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-200 ${
                 toast.type === 'success'
-                  ? 'bg-white border-[#BCE3D0] text-[#0F172A]'
+                  ? 'bg-white dark:bg-[#0E1D20] border-[#BCE3D0] dark:border-emerald-800/60 text-[#0F172A] dark:text-slate-100'
                   : toast.type === 'error'
-                    ? 'bg-white border-red-200 text-red-700'
-                    : 'bg-white border-[#E6E0D4] text-[#0F172A]'
+                    ? 'bg-white dark:bg-[#0E1D20] border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300'
+                    : 'bg-white dark:bg-[#0E1D20] border-[#E6E0D4] dark:border-[#1E3539] text-[#0F172A] dark:text-slate-100'
               }`}
             >
-              {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0 text-[#15803D]" />}
-              {toast.type === 'error' && <XCircle className="w-4 h-4 shrink-0 text-[#B91C1C]" />}
-              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D97706]" />}
+              {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0 text-[#15803D] dark:text-emerald-400" />}
+              {toast.type === 'error' && <XCircle className="w-4 h-4 shrink-0 text-[#B91C1C] dark:text-red-400" />}
+              {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-[#D97706] dark:text-amber-400" />}
               <span>{toast.message}</span>
             </div>
           ))}

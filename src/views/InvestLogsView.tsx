@@ -25,7 +25,7 @@ export function InvestLogsView() {
   const totalEarned = myPlans.reduce((sum, p) => sum + p.earnedSoFar, 0);
 
   return (
-    <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] flex flex-col items-center">
+    <div className="w-full min-h-screen bg-transparent pb-28 text-[#0F172A] dark:text-slate-100 flex flex-col items-center">
       <Header
         title={settings?.siteName || 'System Invest'}
         subtitle="My Investment Plans"
@@ -35,43 +35,43 @@ export function InvestLogsView() {
 
       <main className="w-full max-w-2xl px-3 sm:px-4 space-y-4 sm:space-y-5 mt-4 sm:mt-6">
         {/* Top Overview Card */}
-        <div className="rounded-2xl bg-white border border-[#E6E0D4] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)]">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-5 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none">
           <div className="flex items-center gap-3.5 mb-4">
             <div className="w-11 h-11 rounded-xl bg-gradient-to-b from-[#0D5A5B] to-[#063839] flex items-center justify-center text-white shadow-xs shrink-0">
               <LineChart className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-jakarta text-base font-bold text-[#0F172A]">My Investment Plans</h2>
-              <p className="text-xs text-[#334155]">
+              <h2 className="font-jakarta text-base font-bold text-[#0F172A] dark:text-slate-100">My Investment Plans</h2>
+              <p className="text-xs text-[#334155] dark:text-slate-300">
                 Track earnings, durations, and automated daily payouts.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-[#EFE8DC] text-center">
-            <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-              <span className="text-[11px] text-[#475569] uppercase font-bold block">
+          <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-[#EFE8DC] dark:border-[#1E3539] text-center">
+            <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
+              <span className="text-[11px] text-[#475569] dark:text-slate-400 uppercase font-bold block">
                 Active Plans
               </span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#0A4D4E]">
+              <span className="text-base font-bold font-mono tabular-nums text-[#0A4D4E] dark:text-teal-300">
                 {activePlansCount}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-              <span className="text-[11px] text-[#475569] uppercase font-bold block">
+            <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
+              <span className="text-[11px] text-[#475569] dark:text-slate-400 uppercase font-bold block">
                 Total Invested
               </span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#0F172A]">
+              <span className="text-base font-bold font-mono tabular-nums text-[#0F172A] dark:text-slate-100">
                 Rs {totalInvested.toLocaleString()}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-              <span className="text-[11px] text-[#475569] uppercase font-bold block">
+            <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
+              <span className="text-[11px] text-[#475569] dark:text-slate-400 uppercase font-bold block">
                 Total Earned
               </span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#15803D]">
+              <span className="text-base font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400">
                 Rs {totalEarned.toLocaleString()}
               </span>
             </div>
@@ -104,7 +104,7 @@ export function InvestLogsView() {
                 className={`min-h-[42px] py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
                   isActive
                     ? `bg-gradient-to-b ${tabColor} text-white shadow-xs`
-                    : 'bg-white border border-[#E6E0D4] text-[#334155] hover:text-[#0F172A]'
+                    : 'bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] text-[#334155] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {tab} ({count})
@@ -114,19 +114,19 @@ export function InvestLogsView() {
         </div>
 
         <div className="flex items-center justify-between px-1">
-          <h3 className="font-jakarta text-sm font-bold text-[#0F172A]">Investment Plans</h3>
-          <span className="text-xs text-[#0A4D4E] font-bold tabular-nums">
+          <h3 className="font-jakarta text-sm font-bold text-[#0F172A] dark:text-slate-100">Investment Plans</h3>
+          <span className="text-xs text-[#0A4D4E] dark:text-teal-400 font-bold tabular-nums">
             {filteredPlans.length} records
           </span>
         </div>
 
         {filteredPlans.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-[#E6E0D4] p-8 flex flex-col items-center justify-center text-center shadow-[0_6px_20px_rgba(10,77,78,0.06)] space-y-2">
+          <div className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-8 flex flex-col items-center justify-center text-center shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none space-y-2">
             <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#FB923C] to-[#D97706] text-white flex items-center justify-center mb-1 shadow-xs">
               <Wallet className="w-6 h-6" />
             </div>
-            <h4 className="font-jakarta text-sm font-bold text-[#0F172A]">No Plan Found</h4>
-            <p className="text-xs text-[#475569]">
+            <h4 className="font-jakarta text-sm font-bold text-[#0F172A] dark:text-slate-100">No Plan Found</h4>
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               No investment portfolios matching this category.
             </p>
 
@@ -144,7 +144,7 @@ export function InvestLogsView() {
             {filteredPlans.map((plan) => (
               <div
                 key={plan.id}
-                className="rounded-2xl bg-white border border-[#E6E0D4] p-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)] flex flex-col space-y-3"
+                className="rounded-2xl bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] p-4 shadow-[0_6px_20px_rgba(10,77,78,0.06)] dark:shadow-none flex flex-col space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -152,8 +152,8 @@ export function InvestLogsView() {
                       {plan.planName.slice(-1)}
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[#0F172A]">{plan.planName}</h4>
-                      <span className="text-xs text-[#475569] tabular-nums">
+                      <h4 className="text-xs font-bold text-[#0F172A] dark:text-slate-100">{plan.planName}</h4>
+                      <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                         Price: Rs {plan.price.toLocaleString()} · Day {plan.daysPassed}/{plan.durationDays}
                       </span>
                     </div>
@@ -161,8 +161,8 @@ export function InvestLogsView() {
                   <span
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase ${
                       plan.status === 'active'
-                        ? 'bg-[#ECFDF5] border border-[#BDE7D1] text-[#15803D]'
-                        : 'bg-[#FBF9F4] border border-[#E6E0D4] text-[#475569]'
+                        ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 border border-[#BDE7D1] dark:border-emerald-800/50 text-[#15803D] dark:text-emerald-400'
+                        : 'bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-[#475569] dark:text-slate-400'
                     }`}
                   >
                     {plan.status}
@@ -170,19 +170,19 @@ export function InvestLogsView() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="p-2.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-                    <span className="text-[11px] text-[#475569] block font-medium">
+                  <div className="p-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
+                    <span className="text-[11px] text-[#475569] dark:text-slate-400 block font-medium">
                       Daily Yield
                     </span>
-                    <span className="font-bold font-mono tabular-nums text-[#15803D]">
+                    <span className="font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400">
                       Rs {plan.dailyEarning.toLocaleString()}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4]">
-                    <span className="text-[11px] text-[#475569] block font-medium">
+                  <div className="p-2.5 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539]">
+                    <span className="text-[11px] text-[#475569] dark:text-slate-400 block font-medium">
                       Total Earned
                     </span>
-                    <span className="font-bold font-mono tabular-nums text-[#0A4D4E]">
+                    <span className="font-bold font-mono tabular-nums text-[#0A4D4E] dark:text-teal-300">
                       Rs {plan.earnedSoFar.toLocaleString()} / Rs{' '}
                       {plan.totalEarningTarget.toLocaleString()}
                     </span>
@@ -191,8 +191,8 @@ export function InvestLogsView() {
 
                 {plan.status === 'active' && (
                   <div className="pt-1">
-                    <div className="w-full py-2.5 px-3 rounded-xl bg-[#ECFDF5] border border-[#BDE7D1] text-[#15803D] text-xs font-bold flex items-center justify-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
+                    <div className="w-full py-2.5 px-3 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/45 border border-[#BDE7D1] dark:border-emerald-800/50 text-[#15803D] dark:text-emerald-400 text-xs font-bold flex items-center justify-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-emerald-400" />
                       <span>Auto-Credited Every 24h · Rs {plan.dailyEarning.toLocaleString()}/day</span>
                     </div>
                   </div>

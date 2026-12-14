@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PrimeInvestLogo } from '../components/PrimeInvestLogo';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { resolveWhatsAppUrl } from '../utils/whatsapp';
 
 export function LandingPageView() {
@@ -38,9 +39,9 @@ export function LandingPageView() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-[#0F172A] flex flex-col justify-between font-sans antialiased selection:bg-[#0A4D4E] selection:text-white">
+    <div className="min-h-screen bg-transparent text-[#0F172A] dark:text-slate-100 flex flex-col justify-between font-sans antialiased selection:bg-[#0A4D4E] selection:text-white">
       {/* Executive Emerald-Teal Top Header */}
-      <header className="sticky top-0 z-30 w-full bg-gradient-to-r from-[#0A4D4E] via-[#084445] to-[#063536] text-white border-b border-white/15 shadow-[0_4px_18px_rgba(6,53,54,0.22)]">
+      <header className="sticky top-0 z-30 w-full bg-gradient-to-r from-[#0A4D4E] via-[#084445] to-[#063536] dark:from-[#062E2F] dark:via-[#052728] dark:to-[#041F20] text-white border-b border-white/15 shadow-[0_4px_18px_rgba(6,53,54,0.22)]">
         <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -83,6 +84,7 @@ export function LandingPageView() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle variant="header" id="landing-header-theme-toggle" />
             <button
               type="button"
               onClick={() => setCurrentView('login')}
@@ -98,20 +100,20 @@ export function LandingPageView() {
       <main className="w-full max-w-5xl mx-auto px-3 sm:px-6 space-y-8 sm:space-y-12 py-6 sm:py-12">
         {/* Hero Card */}
         <section id="overview">
-          <div className="w-full bg-white rounded-3xl p-6 sm:p-12 border border-[#E6E0D4] shadow-[0_14px_36px_rgba(10,77,78,0.08)] text-center">
+          <div className="w-full bg-white dark:bg-[#0E1D20] rounded-3xl p-6 sm:p-12 border border-[#E6E0D4] dark:border-[#1E3539] shadow-[0_14px_36px_rgba(10,77,78,0.08)] dark:shadow-2xl text-center">
             <div className="flex justify-center mb-4">
               <PrimeInvestLogo size="lg" customLogoUrl={settings?.logoUrl} />
             </div>
 
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0A4D4E] mb-2">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0A4D4E] dark:text-teal-400 mb-2">
               {settings?.siteSubtitle || 'Online Investment Platform'}
             </p>
 
-            <h1 className="font-jakarta text-2xl sm:text-4xl lg:text-[42px] font-bold text-[#0F172A] tracking-tight leading-[1.15] max-w-2xl mx-auto text-balance">
+            <h1 className="font-jakarta text-2xl sm:text-4xl lg:text-[42px] font-bold text-[#0F172A] dark:text-slate-100 tracking-tight leading-[1.15] max-w-2xl mx-auto text-balance">
               {settings?.heroHeadline || 'Build Your Financial Future With Confidence'}
             </h1>
 
-            <p className="text-sm sm:text-base text-[#334155] max-w-xl mx-auto mt-3 leading-relaxed">
+            <p className="text-sm sm:text-base text-[#334155] dark:text-slate-300 max-w-xl mx-auto mt-3 leading-relaxed">
               {settings?.heroSubheadline ||
                 'System Invest gives you a simple, modern and professional way to explore investment opportunities, access your account and stay connected with support.'}
             </p>
@@ -142,17 +144,17 @@ export function LandingPageView() {
         <section id="support">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4 px-1">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#0A4D4E]">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#0A4D4E] dark:text-teal-400">
                 Direct Channels
               </p>
-              <h2 className="font-jakarta text-lg sm:text-2xl font-bold text-[#0F172A] tracking-tight mt-0.5">
+              <h2 className="font-jakarta text-lg sm:text-2xl font-bold text-[#0F172A] dark:text-slate-100 tracking-tight mt-0.5">
                 Community &amp; Plan Access
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setShowInfoModal(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0A4D4E] hover:underline self-start sm:self-auto cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0A4D4E] dark:text-teal-300 hover:underline self-start sm:self-auto cursor-pointer"
             >
               <Info className="w-3.5 h-3.5" />
               <span>Platform Information</span>
@@ -220,55 +222,55 @@ export function LandingPageView() {
 
         {/* Why Choose Us */}
         <section>
-          <div className="bg-white rounded-3xl p-6 sm:p-10 border border-[#E6E0D4] shadow-[0_12px_32px_rgba(10,77,78,0.07)]">
+          <div className="bg-white dark:bg-[#0E1D20] rounded-3xl p-6 sm:p-10 border border-[#E6E0D4] dark:border-[#1E3539] shadow-[0_12px_32px_rgba(10,77,78,0.07)] dark:shadow-none">
             <div className="max-w-xl mb-6">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#0A4D4E]">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#0A4D4E] dark:text-teal-400">
                 Platform Standards
               </p>
-              <h2 className="font-jakarta text-xl sm:text-3xl font-bold text-[#0F172A] tracking-tight mt-1">
+              <h2 className="font-jakarta text-xl sm:text-3xl font-bold text-[#0F172A] dark:text-slate-100 tracking-tight mt-1">
                 Why Choose Us
               </h2>
-              <p className="text-sm text-[#334155] mt-1.5 leading-relaxed">
+              <p className="text-sm text-[#334155] dark:text-slate-300 mt-1.5 leading-relaxed">
                 Simple access, clear plan presentation and automated daily payouts.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-[#FBF9F4] border border-[#E6E0D4] rounded-2xl p-5">
+              <div className="bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono font-bold text-[#0A4D4E]">01</span>
+                  <span className="text-xs font-mono font-bold text-[#0A4D4E] dark:text-teal-400">01</span>
                   <div className="w-9 h-9 rounded-xl bg-[#0A4D4E] text-white flex items-center justify-center">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                 </div>
-                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">Secure Access</h3>
-                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed mt-1">
+                <h3 className="font-jakarta text-base font-bold text-[#0F172A] dark:text-slate-100">Secure Access</h3>
+                <p className="text-xs sm:text-sm text-[#334155] dark:text-slate-300 leading-relaxed mt-1">
                   Simple account login and structured payment flow designed for clarity.
                 </p>
               </div>
 
-              <div className="bg-[#FBF9F4] border border-[#E6E0D4] rounded-2xl p-5">
+              <div className="bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono font-bold text-[#15803D]">02</span>
+                  <span className="text-xs font-mono font-bold text-[#15803D] dark:text-emerald-400">02</span>
                   <div className="w-9 h-9 rounded-xl bg-[#15803D] text-white flex items-center justify-center">
                     <Zap className="w-5 h-5" />
                   </div>
                 </div>
-                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">Fast Process</h3>
-                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed mt-1">
+                <h3 className="font-jakarta text-base font-bold text-[#0F172A] dark:text-slate-100">Fast Process</h3>
+                <p className="text-xs sm:text-sm text-[#334155] dark:text-slate-300 leading-relaxed mt-1">
                   Quick navigation between plans, automated daily payouts, and payment methods.
                 </p>
               </div>
 
-              <div className="bg-[#FBF9F4] border border-[#E6E0D4] rounded-2xl p-5">
+              <div className="bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono font-bold text-[#D97706]">03</span>
+                  <span className="text-xs font-mono font-bold text-[#D97706] dark:text-amber-400">03</span>
                   <div className="w-9 h-9 rounded-xl bg-[#EA580C] text-white flex items-center justify-center">
                     <Headphones className="w-5 h-5" />
                   </div>
                 </div>
-                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">Live Support</h3>
-                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed mt-1">
+                <h3 className="font-jakarta text-base font-bold text-[#0F172A] dark:text-slate-100">Live Support</h3>
+                <p className="text-xs sm:text-sm text-[#334155] dark:text-slate-300 leading-relaxed mt-1">
                   Contact and support options are always easy to find whenever you need assistance.
                 </p>
               </div>
@@ -278,28 +280,28 @@ export function LandingPageView() {
       </main>
 
       {/* Footer */}
-      <footer className="w-full border-t border-[#E6E0D4] bg-white/85 backdrop-blur-xs">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#334155]">
+      <footer className="w-full border-t border-[#E6E0D4] dark:border-[#1E3539] bg-white/85 dark:bg-[#091416]/85 backdrop-blur-xs">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#334155] dark:text-slate-400">
           <p className="font-medium">© {new Date().getFullYear()} {siteName}. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <button
               type="button"
               onClick={() => setShowPlansModal(true)}
-              className="hover:text-[#0A4D4E] font-bold transition-colors cursor-pointer"
+              className="hover:text-[#0A4D4E] dark:hover:text-teal-300 font-bold transition-colors cursor-pointer"
             >
               Plans
             </button>
             <button
               type="button"
               onClick={() => setShowInfoModal(true)}
-              className="hover:text-[#0A4D4E] font-bold transition-colors cursor-pointer"
+              className="hover:text-[#0A4D4E] dark:hover:text-teal-300 font-bold transition-colors cursor-pointer"
             >
               Platform Overview
             </button>
             <button
               type="button"
               onClick={() => setCurrentView('login')}
-              className="hover:text-[#0A4D4E] font-bold transition-colors cursor-pointer"
+              className="hover:text-[#0A4D4E] dark:hover:text-teal-300 font-bold transition-colors cursor-pointer"
             >
               Member Login
             </button>
@@ -309,8 +311,8 @@ export function LandingPageView() {
 
       {/* View Plans Modal */}
       {showPlansModal && (
-        <div className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_20px_50px_rgba(10,77,78,0.2)] max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-[#0F172A]/45 dark:bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white dark:bg-[#0E1D20] rounded-2xl border border-[#E6E0D4] dark:border-[#1E3539] shadow-[0_20px_50px_rgba(10,77,78,0.2)] dark:shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="p-5 bg-gradient-to-r from-[#0A4D4E] to-[#063839] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
@@ -332,27 +334,27 @@ export function LandingPageView() {
               </button>
             </div>
 
-            <div className="p-4 sm:p-6 overflow-y-auto space-y-3 bg-[#FBF9F4]">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-3 bg-[#FBF9F4] dark:bg-[#091315]">
               {plans.map((plan) => (
                 <div
                   key={plan.id}
-                  className="bg-white border border-[#E6E0D4] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
+                  className="bg-white dark:bg-[#0E1D20] border border-[#E6E0D4] dark:border-[#1E3539] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs dark:shadow-none"
                 >
                   <div>
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A]">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-slate-100">
                       <span>{plan.name}</span>
-                      <span className="text-[#0A4D4E]" aria-hidden="true">·</span>
-                      <span className="text-xs font-bold text-[#D97706]">{plan.durationDays} Days</span>
+                      <span className="text-[#0A4D4E] dark:text-teal-400" aria-hidden="true">·</span>
+                      <span className="text-xs font-bold text-[#D97706] dark:text-amber-400">{plan.durationDays} Days</span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-[#334155] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-[#334155] dark:text-slate-300 tabular-nums">
                       <div>
-                        Investment: <strong className="text-[#0F172A] font-mono">Rs {plan.price.toLocaleString()}</strong>
+                        Investment: <strong className="text-[#0F172A] dark:text-slate-100 font-mono">Rs {plan.price.toLocaleString()}</strong>
                       </div>
                       <div>
-                        Daily Profit: <strong className="text-[#0A4D4E] font-mono">Rs {plan.dailyEarning.toLocaleString()}</strong>
+                        Daily Profit: <strong className="text-[#0A4D4E] dark:text-teal-300 font-mono">Rs {plan.dailyEarning.toLocaleString()}</strong>
                       </div>
                       <div>
-                        Total Return: <strong className="text-[#15803D] font-mono">Rs {plan.totalEarning.toLocaleString()}</strong>
+                        Total Return: <strong className="text-[#15803D] dark:text-emerald-400 font-mono">Rs {plan.totalEarning.toLocaleString()}</strong>
                       </div>
                     </div>
                   </div>
@@ -371,8 +373,8 @@ export function LandingPageView() {
               ))}
             </div>
 
-            <div className="p-4 px-5 border-t border-[#E6E0D4] bg-white flex items-center justify-between gap-2">
-              <span className="text-xs text-[#334155]">
+            <div className="p-4 px-5 border-t border-[#E6E0D4] dark:border-[#1E3539] bg-white dark:bg-[#0E1D20] flex items-center justify-between gap-2">
+              <span className="text-xs text-[#334155] dark:text-slate-300">
                 Need help choosing? Reach out on WhatsApp.
               </span>
               <button
@@ -381,7 +383,7 @@ export function LandingPageView() {
                   setShowPlansModal(false);
                   setCurrentView('login');
                 }}
-                className="text-xs font-bold text-[#0A4D4E] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="text-xs font-bold text-[#0A4D4E] dark:text-teal-300 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <span>Sign in</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -393,37 +395,37 @@ export function LandingPageView() {
 
       {/* Info Modal */}
       {showInfoModal && (
-        <div className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E6E0D4] shadow-[0_20px_50px_rgba(10,77,78,0.2)] max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-[#0F172A]/45 dark:bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#0E1D20] rounded-2xl border border-[#E6E0D4] dark:border-[#1E3539] shadow-[0_20px_50px_rgba(10,77,78,0.2)] dark:shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <PrimeInvestLogo size="sm" customLogoUrl={settings?.logoUrl} />
-                <h3 className="font-jakarta text-base font-bold text-[#0F172A]">About {siteName}</h3>
+                <h3 className="font-jakarta text-base font-bold text-[#0F172A] dark:text-slate-100">About {siteName}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowInfoModal(false)}
-                className="w-9 h-9 rounded-xl bg-[#FBF9F4] border border-[#E6E0D4] text-[#475569] hover:text-[#0F172A] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-[#FBF9F4] dark:bg-[#13262A] border border-[#E6E0D4] dark:border-[#1E3539] text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-sm text-[#334155] leading-relaxed">
+            <p className="text-sm text-[#334155] dark:text-slate-300 leading-relaxed">
               {siteName} provides a fast, clear platform for savings schemes, automated daily yield allocations, and swift withdrawals.
             </p>
 
-            <div className="space-y-2.5 bg-[#FBF9F4] p-4 rounded-xl border border-[#E6E0D4] text-xs font-medium">
-              <div className="flex items-center gap-2.5 text-[#0F172A]">
-                <ShieldCheck className="w-4 h-4 text-[#15803D] shrink-0" />
+            <div className="space-y-2.5 bg-[#FBF9F4] dark:bg-[#13262A] p-4 rounded-xl border border-[#E6E0D4] dark:border-[#1E3539] text-xs font-medium">
+              <div className="flex items-center gap-2.5 text-[#0F172A] dark:text-slate-100">
+                <ShieldCheck className="w-4 h-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
                 <span>Encrypted &amp; Protected Transactions</span>
               </div>
-              <div className="flex items-center gap-2.5 text-[#0F172A]">
-                <Clock className="w-4 h-4 text-[#0A4D4E] shrink-0" />
+              <div className="flex items-center gap-2.5 text-[#0F172A] dark:text-slate-100">
+                <Clock className="w-4 h-4 text-[#0A4D4E] dark:text-teal-400 shrink-0" />
                 <span>Automated Daily Payouts Every 24h</span>
               </div>
-              <div className="flex items-center gap-2.5 text-[#0F172A]">
-                <Headphones className="w-4 h-4 text-[#D97706] shrink-0" />
+              <div className="flex items-center gap-2.5 text-[#0F172A] dark:text-slate-100">
+                <Headphones className="w-4 h-4 text-[#D97706] dark:text-amber-400 shrink-0" />
                 <span>24/7 Dedicated Investor Helpline</span>
               </div>
             </div>

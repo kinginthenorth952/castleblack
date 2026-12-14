@@ -1,5 +1,6 @@
 import express from 'express';
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 
@@ -45,8 +46,165 @@ const SESSION_SECRET =
   (process.env.ADMIN_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
+// Firebase project ID for verifying Google Sign-In ID tokens
+function loadFirebaseProjectId(): string {
+  const fromEnv = (process.env.FIREBASE_PROJECT_ID || '').trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const raw = fs.readFileSync(path.join(process.cwd(), 'firebase-applet-config.json'), 'utf8');
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.projectId === 'string' && parsed.projectId.trim()) {
+      return parsed.projectId.trim();
+    }
+  } catch {
+    // Fallback below
+  }
+  return 'kempt-forcaster-rc9s2';
+}
+
+const FIREBASE_PROJECT_ID = loadFirebaseProjectId();
+const FIREBASE_JWKS_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+const OWNER_ADMIN_GOOGLE_EMAIL = 'kinginthenorth952@gmail.com';
+
+interface CachedJwks {
+  keys: Record<string, crypto.JsonWebKey>;
+  expiresAt: number;
+}
+
+let cachedJwks: CachedJwks | null = null;
+
+async function fetchFirebaseJwks(forceRefresh = false): Promise<Record<string, crypto.JsonWebKey>> {
+  const now = Date.now();
+  if (!forceRefresh && cachedJwks && now < cachedJwks.expiresAt) {
+    return cachedJwks.keys;
+  }
+
+  const res = await fetch(FIREBASE_JWKS_URL, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load verification keys (${res.status})`);
+  }
+
+  const data = (await res.json()) as { keys?: Array<crypto.JsonWebKey & { kid?: string }> };
+  const keyMap: Record<string, crypto.JsonWebKey> = {};
+  if (Array.isArray(data?.keys)) {
+    for (const key of data.keys) {
+      if (key && typeof key.kid === 'string' && key.kid) {
+        keyMap[key.kid] = key;
+      }
+    }
+  }
+
+  let maxAgeSec = 3600;
+  const cacheControl = res.headers.get('cache-control') || '';
+  const match = cacheControl.match(/max-age=(\d+)/i);
+  if (match) {
+    const parsed = Number(match[1]);
+    if (Number.isFinite(parsed) && parsed > 60) {
+      maxAgeSec = parsed;
+    }
+  }
+
+  cachedJwks = {
+    keys: keyMap,
+    expiresAt: now + maxAgeSec * 1000,
+  };
+  return keyMap;
+}
+
+interface VerifiedFirebaseToken {
+  sub: string;
+  email: string;
+  emailVerified: boolean;
+  name?: string;
+}
+
+async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFirebaseToken | null> {
+  if (!idToken || typeof idToken !== 'string' || idToken.length > 8192) {
+    return null;
+  }
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, sigB64] = parts;
+  if (!headerB64 || !payloadB64 || !sigB64) return null;
+
+  let header: { alg?: string; kid?: string };
+  let payload: Record<string, unknown>;
+  try {
+    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+
+  if (header?.alg !== 'RS256' || typeof header?.kid !== 'string' || !header.kid) {
+    return null;
+  }
+
+  let keys = await fetchFirebaseJwks(false);
+  let jwk = keys[header.kid];
+  if (!jwk) {
+    keys = await fetchFirebaseJwks(true);
+    jwk = keys[header.kid];
+  }
+  if (!jwk) return null;
+
+  try {
+    const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    const signedData = Buffer.from(`${headerB64}.${payloadB64}`, 'utf8');
+    const signature = Buffer.from(sigB64, 'base64url');
+    const isSigValid = crypto.verify('RSA-SHA256', signedData, publicKey, signature);
+    if (!isSigValid) return null;
+  } catch {
+    return null;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expectedIssuer = `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`;
+  const aud = payload.aud;
+  const iss = payload.iss;
+  const sub = payload.sub;
+  const exp = payload.exp;
+  const iat = payload.iat;
+  const authTime = payload.auth_time;
+  const email = payload.email;
+  const emailVerified = payload.email_verified;
+
+  if (aud !== FIREBASE_PROJECT_ID || iss !== expectedIssuer) return null;
+  if (typeof sub !== 'string' || !sub || sub.length > 128) return null;
+  if (typeof exp !== 'number' || exp <= nowSec) return null;
+  if (typeof iat !== 'number' || iat > nowSec + 300) return null;
+  if (typeof authTime === 'number' && authTime > nowSec + 300) return null;
+  if (emailVerified !== true || typeof email !== 'string' || !email.includes('@')) return null;
+
+  return {
+    sub,
+    email: email.trim().toLowerCase(),
+    emailVerified: true,
+    name: typeof payload.name === 'string' ? payload.name.trim() : undefined,
+  };
+}
+
+function getAuthorizedGoogleEmails(): string[] {
+  const raw = (process.env.ADMIN_GOOGLE_EMAIL || '').trim();
+  const list = raw
+    ? raw
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+    : [];
+  if (!list.includes(OWNER_ADMIN_GOOGLE_EMAIL)) {
+    list.push(OWNER_ADMIN_GOOGLE_EMAIL);
+  }
+  return list;
+}
+
 // In-memory admin store (never persisted as plaintext files on disk)
 const adminStore: ServerAdminRecord[] = [];
+const activeGoogleAdmins = new Map<string, PublicAdminRecord>();
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function hashServerPassword(password: string, existingSalt?: string): { salt: string; hash: string } {
@@ -73,9 +231,10 @@ function constantTimeCompare(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function getEnvAdminCredentials(): { username: string; password: string } {
-  const username = (process.env.ADMIN_USERNAME || 'Adnan').trim();
-  const password = (process.env.ADMIN_PASSWORD || 'Khan@123').trim();
+function getEnvAdminCredentials(): { username: string; password: string } | null {
+  const username = (process.env.ADMIN_USERNAME || '').trim();
+  const password = (process.env.ADMIN_PASSWORD || '').trim();
+  if (!username || !password) return null;
   return { username, password };
 }
 
@@ -157,6 +316,24 @@ function resolveAuthenticatedAdmin(req: express.Request): PublicAdminRecord | nu
     };
   }
 
+  if (claims.sub === 'adm-google-owner') {
+    const cachedGoogle = activeGoogleAdmins.get(claims.usr.toLowerCase());
+    if (cachedGoogle) return cachedGoogle;
+    if (getAuthorizedGoogleEmails().includes(claims.usr.toLowerCase())) {
+      return {
+        id: 'adm-google-owner',
+        name: 'System Invest Super Admin',
+        username: claims.usr.split('@')[0] || 'owner',
+        email: claims.usr,
+        role: 'Super Admin',
+        status: 'active',
+        phone: '',
+        createdAt: new Date().toISOString().split('T')[0],
+        lastActive: 'Active Now',
+      };
+    }
+  }
+
   const matched = adminStore.find((m) => m.id === claims.sub);
   if (!matched || matched.status !== 'active') return null;
   return toPublicAdmin(matched);
@@ -200,6 +377,11 @@ function clearFailedAttempts(ip: string): void {
 function buildPublicMemberList(): PublicAdminRecord[] {
   const envCreds = getEnvAdminCredentials();
   const members = adminStore.map(toPublicAdmin);
+  for (const gAdmin of activeGoogleAdmins.values()) {
+    if (!members.some((m) => m.email.toLowerCase() === gAdmin.email.toLowerCase())) {
+      members.unshift(gAdmin);
+    }
+  }
   if (envCreds) {
     members.unshift({
       id: 'adm-env-root',
@@ -240,15 +422,90 @@ async function startServer() {
   // Check admin configuration & session status
   app.get('/api/admin/status', (req, res) => {
     const envCreds = getEnvAdminCredentials();
-    const needsSetup = !envCreds && adminStore.length === 0;
+    const googleEmails = getAuthorizedGoogleEmails();
+    const needsSetup = !envCreds && adminStore.length === 0 && googleEmails.length === 0;
     const currentAdmin = resolveAuthenticatedAdmin(req);
 
     res.json({
       authenticated: Boolean(currentAdmin),
       needsSetup,
       envConfigured: Boolean(envCreds),
+      googleAuthEnabled: googleEmails.length > 0,
       admin: currentAdmin,
     });
+  });
+
+  // 1-Click Server-Verified Google Admin Sign-In
+  app.post('/api/admin/google-login', async (req, res) => {
+    const clientKey = getClientKey(req);
+    const limitState = checkRateLimit(clientKey);
+    if (!limitState.allowed) {
+      return res.status(429).json({
+        error: `Too many failed login attempts. Try again in ${limitState.retryAfterSec} seconds.`,
+      });
+    }
+
+    const idToken = typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
+    if (!idToken) {
+      return res.status(400).json({ error: 'Google sign-in token is required.' });
+    }
+
+    try {
+      const verified = await verifyFirebaseIdToken(idToken);
+      if (!verified) {
+        recordFailedAttempt(clientKey);
+        return res.status(401).json({ error: 'Invalid or expired Google sign-in token.' });
+      }
+
+      const emailLower = verified.email.toLowerCase();
+      const isAllowedOwner = getAuthorizedGoogleEmails().includes(emailLower);
+
+      if (isAllowedOwner) {
+        clearFailedAttempts(clientKey);
+        const ownerRecord: PublicAdminRecord = {
+          id: 'adm-google-owner',
+          name: verified.name || 'System Invest Super Admin',
+          username: emailLower.split('@')[0] || 'owner',
+          email: emailLower,
+          role: 'Super Admin',
+          status: 'active',
+          phone: '',
+          createdAt: new Date().toISOString().split('T')[0],
+          lastActive: 'Active Now',
+        };
+        activeGoogleAdmins.set(emailLower, ownerRecord);
+        const token = signSessionToken(ownerRecord.id, emailLower, ownerRecord.role);
+        return res.json({
+          token,
+          admin: ownerRecord,
+          members: buildPublicMemberList(),
+        });
+      }
+
+      const matchedStaff = adminStore.find((m) => m.email.toLowerCase() === emailLower);
+      if (matchedStaff) {
+        if (matchedStaff.status === 'suspended') {
+          return res.status(403).json({ error: 'This admin account has been suspended.' });
+        }
+        clearFailedAttempts(clientKey);
+        matchedStaff.lastActive = 'Active Now';
+        const token = signSessionToken(matchedStaff.id, matchedStaff.username, matchedStaff.role);
+        return res.json({
+          token,
+          admin: toPublicAdmin(matchedStaff),
+          members: buildPublicMemberList(),
+        });
+      }
+
+      recordFailedAttempt(clientKey);
+      return res.status(403).json({
+        error: 'This Google account is not authorized to access the admin panel.',
+      });
+    } catch {
+      return res.status(502).json({
+        error: 'Unable to verify Google authentication token right now. Please try again.',
+      });
+    }
   });
 
   // One-time First-Run Super Admin Setup (locked once claimed or when env credentials exist)
@@ -348,8 +605,11 @@ async function startServer() {
     }
 
     // 2. Check server-stored hashed admin accounts
+    const normalizedCredential = credential.toLowerCase();
     const matched = adminStore.find(
-      (m) => m.username.toLowerCase() === credential || m.email.toLowerCase() === credential
+      (m) =>
+        m.username.toLowerCase() === normalizedCredential ||
+        m.email.toLowerCase() === normalizedCredential
     );
 
     if (matched && verifyServerPassword(password, matched.passwordSalt, matched.passwordHash)) {
@@ -457,7 +717,11 @@ async function startServer() {
     }
 
     const targetId = String(req.params.id || '');
-    if (targetId === 'adm-env-root' || targetId === admin.id) {
+    if (
+      targetId === 'adm-env-root' ||
+      targetId === 'adm-google-owner' ||
+      targetId === admin.id
+    ) {
       return res.status(400).json({ error: 'Cannot suspend the active root administrator.' });
     }
 

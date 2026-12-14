@@ -88,6 +88,7 @@ export function AdminView() {
     adminNeedsSetup,
     isAdminAuthLoading,
     adminLogin,
+    adminLoginWithGoogle,
     adminSetupFirstRun,
     deposits,
     withdrawals,
@@ -153,6 +154,7 @@ export function AdminView() {
   const [adminPassword, setAdminPassword] = useState('');
   const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [adminLoginSubmitting, setAdminLoginSubmitting] = useState(false);
+  const [googleLoginSubmitting, setGoogleLoginSubmitting] = useState(false);
 
   const [setupName, setSetupName] = useState('');
   const [setupUsername, setSetupUsername] = useState('');
@@ -253,30 +255,6 @@ export function AdminView() {
   // ADMIN LOGIN & FIRST-TIME SETUP GATE
   // =========================================================================
   if (!isAdminAuthenticated) {
-    if (typeof window !== 'undefined' && window.location.pathname.toLowerCase() === '/admin-login') {
-      return (
-        <div className="min-h-screen bg-[#FBF9F4] text-[#0F172A] flex flex-col items-center justify-center p-6 text-center font-sans">
-          <div className="w-full max-w-md bg-white rounded-2xl p-8 border border-[#E6E0D4] shadow-lg space-y-4">
-            <ShieldAlert className="w-12 h-12 text-rose-600 mx-auto" />
-            <h1 className="font-jakarta text-2xl font-extrabold text-[#0F172A]">Route Disabled</h1>
-            <p className="text-sm text-[#334155] leading-relaxed">
-              The direct <code className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-rose-600 font-bold">/admin-login</code> route has been disabled for enhanced security. Access the administrative control panel through authorized application entry points.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                window.history.replaceState({}, '', '/');
-                setCurrentView('landing');
-              }}
-              className="w-full min-h-[44px] rounded-xl bg-[#0A4D4E] hover:bg-[#063839] text-white font-bold text-sm transition cursor-pointer"
-            >
-              Return to Home
-            </button>
-          </div>
-        </div>
-      );
-    }
-
     return (
       <div className="min-h-screen bg-transparent text-[#0F172A] flex flex-col justify-between font-sans antialiased selection:bg-[#0A4D4E] selection:text-white">
         {/* Executive Deep Emerald-Teal Header matching Main Site */}
@@ -461,8 +439,65 @@ export function AdminView() {
                   {siteName} Admin Login
                 </h2>
                 <p className="text-[13px] sm:text-sm text-[#334155] mt-1 leading-relaxed">
-                  Sign in with your administrator username and password to manage platform operations.
+                  Verify your administrator identity in 1 click with Google or sign in with staff credentials.
                 </p>
+
+                {/* 1-Click Verified Google Admin Sign-In */}
+                <div className="mt-5">
+                  <button
+                    id="btn-admin-google-signin"
+                    type="button"
+                    disabled={googleLoginSubmitting || adminLoginSubmitting}
+                    onClick={async () => {
+                      setGoogleLoginSubmitting(true);
+                      try {
+                        await adminLoginWithGoogle();
+                      } finally {
+                        setGoogleLoginSubmitting(false);
+                      }
+                    }}
+                    className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white hover:bg-[#FBF9F4] border-2 border-[#0A4D4E]/25 hover:border-[#0A4D4E] text-[#0F172A] font-jakarta font-bold text-sm shadow-[0_6px_18px_rgba(10,77,78,0.08)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                  >
+                    {googleLoginSubmitting ? (
+                      <RefreshCw className="w-4 h-4 text-[#0A4D4E] animate-spin shrink-0" />
+                    ) : (
+                      <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#4285F4"
+                          d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3.02c-1.07.72-2.45 1.16-4.06 1.16-3.12 0-5.77-2.11-6.72-4.96H1.27v3.12A12 12 0 0 0 12 24z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.6H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.4l4.01-3.12z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.6l4.01 3.12C6.23 6.87 8.88 4.76 12 4.76z"
+                        />
+                      </svg>
+                    )}
+                    <span>
+                      {googleLoginSubmitting
+                        ? 'Verifying Google Admin...'
+                        : '1-Click Sign In with Google'}
+                    </span>
+                  </button>
+                  <p className="text-[11px] text-[#475569] mt-1.5">
+                    Protected by cryptographic Google ID verification for authorized admins only.
+                  </p>
+                </div>
+
+                <div className="relative my-5 flex items-center">
+                  <div className="flex-grow border-t border-[#E6E0D4]" />
+                  <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                    or with credentials
+                  </span>
+                  <div className="flex-grow border-t border-[#E6E0D4]" />
+                </div>
 
                 <form
                   onSubmit={async (e) => {
@@ -475,7 +510,7 @@ export function AdminView() {
                       setAdminLoginSubmitting(false);
                     }
                   }}
-                  className="mt-6 text-left space-y-4"
+                  className="text-left space-y-4"
                 >
                   <div>
                     <label className="text-[13px] font-bold text-[#0A4D4E] block mb-1.5">

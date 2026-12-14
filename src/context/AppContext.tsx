@@ -49,7 +49,9 @@ import {
   where,
   limit
 } from 'firebase/firestore';
+import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import {
+  auth,
   db,
   handleFirestoreError,
   OperationType,
@@ -181,6 +183,7 @@ interface AppContextType {
 
   // Admin Actions
   adminLogin: (usernameOrKey: string, password?: string) => Promise<boolean>;
+  adminLoginWithGoogle: () => Promise<boolean>;
   adminSetupFirstRun: (data: { name: string; username: string; email: string; password: string }) => Promise<boolean>;
   adminLogout: () => void;
   adminLoginAsUser: (userId: string) => boolean;
@@ -275,14 +278,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (
         path === '/my444controlcenter17822274' ||
         path.startsWith('/my444controlcenter17822274/') ||
-        path === '/admin-login' ||
-        path.startsWith('/admin-login/') ||
         hash === '#/my444controlcenter17822274' ||
         hash === '#my444controlcenter17822274' ||
-        hash === '#/admin-login' ||
-        hash === '#admin-login' ||
-        search.includes('my444controlcenter17822274') ||
-        search.includes('admin-login')
+        search.includes('my444controlcenter17822274')
       ) {
         return 'admin';
       }
@@ -378,26 +376,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isAdminAuthRef.current = isAdminAuthenticated;
   }, [adminToken, isAdminAuthenticated]);
 
-  // Global Theme State: Unified National Gold Warm Luxury Theme
-  const [theme] = useState<ThemeMode>('gold');
+  // Global Theme State: Seamless Light & Dark Mode persisted in localStorage
+  const [theme, setThemeState] = useState<ThemeMode>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('prime_invest_theme');
+      if (saved === 'dark' || saved === 'apple-dark') return 'dark';
+    }
+    return 'light';
+  });
 
-  const setTheme = (_newTheme: ThemeMode) => {
-    localStorage.setItem('prime_invest_theme', 'gold');
+  const setTheme = (newTheme: ThemeMode) => {
+    const normalized: ThemeMode =
+      newTheme === 'dark' || newTheme === 'apple-dark' ? 'dark' : 'light';
+    setThemeState(normalized);
+    localStorage.setItem('prime_invest_theme', normalized);
   };
 
   const toggleTheme = () => {
-    localStorage.setItem('prime_invest_theme', 'gold');
+    setThemeState((prev) => {
+      const next: ThemeMode = prev === 'dark' || prev === 'apple-dark' ? 'light' : 'dark';
+      localStorage.setItem('prime_invest_theme', next);
+      return next;
+    });
   };
 
-  // Sync theme attribute and class to html root
+  // Sync theme attribute and class to html root (keep admin console on light theme)
   useEffect(() => {
     if (typeof document !== 'undefined') {
       const root = document.documentElement;
-      root.classList.remove('light', 'dark', 'apple-dark', 'apple-light');
-      root.classList.add('gold');
-      root.setAttribute('data-theme', 'gold');
+      const isDarkActive =
+        (theme === 'dark' || theme === 'apple-dark') && currentView !== 'admin';
+      root.classList.remove('gold', 'apple-dark', 'apple-light');
+      if (isDarkActive) {
+        root.classList.add('dark');
+        root.classList.remove('light');
+        root.setAttribute('data-theme', 'dark');
+        root.style.colorScheme = 'dark';
+      } else {
+        root.classList.remove('dark');
+        root.classList.add('light');
+        root.setAttribute('data-theme', 'light');
+        root.style.colorScheme = 'light';
+      }
     }
-  }, []);
+  }, [theme, currentView]);
 
   // Admin Feature Modules State (loaded from server API upon verified admin session)
   const [adminMembers, setAdminMembers] = useState<AdminMember[]>(INITIAL_ADMIN_MEMBERS);
@@ -1825,6 +1847,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // 1-Click Server-Verified Google Admin Sign-In
+  const adminLoginWithGoogle = async (): Promise<boolean> => {
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const result = await signInWithPopup(auth, provider);
+      const idToken = await result.user.getIdToken(true);
+
+      const res = await fetch('/api/admin/google-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.token || !json.admin) {
+        await signOut(auth).catch(() => {});
+        showToast(
+          json.error || 'This Google account is not authorized for administrator access.',
+          'error'
+        );
+        return false;
+      }
+
+      adminTokenRef.current = json.token;
+      isAdminAuthRef.current = true;
+      setAdminToken(json.token);
+      setIsAdminAuthenticated(true);
+      setAdminNeedsSetup(false);
+      setCurrentAdminUser(sanitizeMemberForClient(json.admin));
+      if (Array.isArray(json.members)) {
+        setAdminMembers(json.members.map(sanitizeMemberForClient));
+      }
+      showToast(`Signed in as ${json.admin.name}.`, 'success');
+      return true;
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        showToast('Google sign-in popup was closed before completing.', 'info');
+      } else if (code === 'auth/popup-blocked') {
+        showToast('Popup blocked by browser. Allow popups for this site and try again.', 'error');
+      } else if (code === 'auth/unauthorized-domain') {
+        showToast('This domain is not authorized for Google Sign-In in Firebase.', 'error');
+      } else {
+        showToast('Unable to complete Google sign-in. Please try again.', 'error');
+      }
+      return false;
+    }
+  };
+
   const adminLogout = () => {
     const token = adminTokenRef.current;
     adminTokenRef.current = null;
@@ -1833,6 +1907,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsAdminAuthenticated(false);
     setCurrentAdminUser(null);
     setAdminMembers([]);
+    signOut(auth).catch(() => {});
     if (token) {
       fetch('/api/admin/logout', {
         method: 'POST',
@@ -3167,6 +3242,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userLogout,
         linkUserReferral,
         adminLogin,
+        adminLoginWithGoogle,
         adminSetupFirstRun,
         adminLogout,
         adminLoginAsUser,
