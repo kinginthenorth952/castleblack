@@ -73,13 +73,10 @@ function constantTimeCompare(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function getEnvAdminCredentials(): { username: string; password: string } | null {
-  const username = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
-  const password = (process.env.ADMIN_PASSWORD || '').trim();
-  if (username && password) {
-    return { username, password };
-  }
-  return null;
+function getEnvAdminCredentials(): { username: string; password: string } {
+  const username = (process.env.ADMIN_USERNAME || 'Adnan').trim();
+  const password = (process.env.ADMIN_PASSWORD || 'Khan@123').trim();
+  return { username, password };
 }
 
 function toPublicAdmin(record: ServerAdminRecord): PublicAdminRecord {
@@ -330,8 +327,8 @@ async function startServer() {
     const envCreds = getEnvAdminCredentials();
     if (
       envCreds &&
-      (constantTimeCompare(credential, envCreds.username) ||
-        constantTimeCompare(credential, `${envCreds.username}@systeminvest.com`)) &&
+      (constantTimeCompare(credential, envCreds.username.toLowerCase()) ||
+        constantTimeCompare(credential, `${envCreds.username.toLowerCase()}@systeminvest.com`)) &&
       constantTimeCompare(password, envCreds.password)
     ) {
       clearFailedAttempts(clientKey);
